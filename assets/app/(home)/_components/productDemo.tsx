@@ -1,165 +1,282 @@
 'use client';
 
-import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
+import { useState } from 'react';
+import {
+  Switch,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+  type Key,
+} from 'react-aria-components';
+
+import {
+  draftReply,
+  initialForms,
+  integrations,
+  spam,
+  workflows,
+  type DemoForm,
+  type IntegrationId,
+} from './demoData';
 
 const tabClass =
   'cursor-pointer border-r border-fd-line px-5 py-3.5 text-sm text-fd-slate outline-none transition-colors hover:text-fd-navy data-[focus-visible]:ring-2 data-[focus-visible]:ring-inset data-[focus-visible]:ring-brand data-[selected]:bg-white data-[selected]:font-semibold data-[selected]:text-fd-navy data-[selected]:shadow-[inset_0_2px_0_#bf453d]';
 
 const panelClass =
-  'flex min-h-[440px] flex-wrap overflow-hidden rounded-b-xl border border-fd-line bg-white text-[13px] shadow-[0_40px_80px_-30px_rgba(19,32,58,0.5)] outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-brand';
+  'flex min-h-[460px] flex-wrap overflow-hidden rounded-b-xl border border-fd-line bg-white text-[13px] shadow-[0_40px_80px_-30px_rgba(19,32,58,0.5)] outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-brand';
 
 const label = 'text-[11px] uppercase tracking-[0.08em] text-fd-slate';
 
-const forms = [
-  { name: 'Contact', count: 3, endpoint: '/f/7c1e…', active: true },
-  { name: 'Workshop sign-up', count: 12, endpoint: '/f/a93b…', active: false },
-  { name: 'Feedback', count: 4, endpoint: '/f/2d70…', active: false },
-  { name: 'Newsletter', count: 27, endpoint: '/f/e518…', active: false },
-];
+const focusRing =
+  'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand';
 
-const messages = [
-  {
-    name: 'Ada Lovelace',
-    time: '2m',
-    text: 'Could we book the studio for a workshop in March?',
-  },
-  {
-    name: 'Sam Ortiz',
-    time: '40m',
-    text: 'Is there a student discount for the spring course?',
-  },
-  {
-    name: 'Lee Park',
-    time: '1h',
-    text: 'The upload field rejected my PDF, can you help?',
-  },
-  {
-    name: 'Noor Haddad',
-    time: 'Yesterday',
-    text: 'Thanks for the quick reply last week!',
-  },
-];
+const sideItem = `flex w-full cursor-pointer justify-between rounded-md p-2 text-left transition-colors hover:bg-[#eef1f5] ${focusRing}`;
 
-const deliveries = [
-  ['Email → hello@studio.com, bookings@studio.com', 'sent'],
-  ['Webhook → POST https://studio.com/hooks/forms', '200'],
-  ['AI workflow → Triage and draft', 'done'],
-];
+const goodChip =
+  'rounded bg-[#eef5ee] px-2 py-1 font-geist-mono text-[11px] text-[#2c6b3d]';
 
-const integrations = [
-  {
-    name: 'Email notifications',
-    detail: 'hello@studio.com, bookings@studio.com',
-    forms: 'All forms',
-  },
-  {
-    name: 'Webhook',
-    detail: 'POST https://studio.com/hooks/forms',
-    forms: 'Contact, Workshop sign-up',
-  },
-  {
-    name: 'AI workflow · Triage and draft',
-    detail: 'Tags each submission and drafts a reply for review',
-    forms: 'Contact',
-  },
-];
+const mutedChip =
+  'rounded bg-[#eef1f5] px-2 py-1 font-geist-mono text-[11px] text-fd-slate';
 
-function Sidebar() {
+type Enabled = Record<IntegrationId, boolean>;
+
+function Toggle({
+  isSelected,
+  onChange,
+  name,
+}: {
+  isSelected: boolean;
+  onChange: (value: boolean) => void;
+  name: string;
+}) {
   return (
-    <div className="flex min-w-0 flex-[0_1_200px] flex-col gap-0.5 border-r border-[#eef1f5] bg-[#fafbfc] px-3 py-4">
-      <p className={`mx-2 mb-2 ${label}`}>Forms</p>
-      {forms.map((form) => (
-        <span
-          key={form.name}
-          className={`flex justify-between rounded-md p-2 ${form.active ? 'bg-[#eef1f5] font-semibold' : ''}`}
-        >
-          <span>{form.name}</span>
-          <span className={form.active ? 'text-brand' : 'text-fd-slate'}>
-            {form.count}
-          </span>
-        </span>
-      ))}
-      <p className={`mx-2 mb-2 mt-[18px] ${label}`}>Filtered</p>
-      <span className="flex justify-between rounded-md p-2 text-fd-slate">
-        <span>Spam</span>
-        <span>41</span>
+    <Switch
+      aria-label={`${name} ${isSelected ? 'on' : 'off'}`}
+      isSelected={isSelected}
+      onChange={onChange}
+      className="group flex cursor-pointer items-center"
+    >
+      <span className="flex h-5 w-9 items-center rounded-full bg-[#cfd6e0] p-0.5 transition-colors group-data-[focus-visible]:ring-2 group-data-[focus-visible]:ring-brand group-data-[focus-visible]:ring-offset-2 group-data-[selected]:bg-[#2f9e6b]">
+        <span className="size-4 rounded-full bg-white shadow-sm transition-transform group-data-[selected]:translate-x-4" />
       </span>
-    </div>
+    </Switch>
   );
 }
 
-function InboxPanel() {
+function InboxPanel({
+  forms,
+  enabled,
+  view,
+  onView,
+}: {
+  forms: DemoForm[];
+  enabled: Enabled;
+  view: string;
+  onView: (view: string) => void;
+}) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [newestFirst, setNewestFirst] = useState(true);
+
+  const isSpam = view === 'spam';
+  const form = forms.find((candidate) => candidate.id === view);
+  const all = isSpam ? spam : (form?.submissions ?? []);
+  const needle = query.trim().toLowerCase();
+  const matching = all.filter((submission) =>
+    `${submission.name} ${submission.email} ${submission.text}`
+      .toLowerCase()
+      .includes(needle)
+  );
+  const visible = newestFirst ? matching : [...matching].reverse();
+  const selected =
+    visible.find((submission) => submission.id === selectedId) ?? visible[0];
+
+  const changeView = (next: string) => {
+    onView(next);
+    setSelectedId(null);
+    setQuery('');
+  };
+
   return (
     <>
-      <Sidebar />
-      <div className="min-w-0 flex-[1_1_300px] border-r border-[#eef1f5]">
-        <div className="flex justify-between border-b border-[#eef1f5] px-4 py-3.5 font-semibold">
-          <span>Contact</span>
-          <span className="font-normal text-fd-slate">Newest first</span>
-        </div>
-        {messages.map((message, index) => (
-          <div
-            key={message.name}
-            className={`border-b border-[#eef1f5] px-4 py-3 last:border-b-0 ${index === 0 ? 'bg-[#fff6f2] shadow-[inset_2px_0_0_#bf453d]' : ''}`}
+      <div className="flex min-w-0 flex-[0_1_200px] flex-col gap-0.5 border-r border-[#eef1f5] bg-[#fafbfc] px-3 py-4">
+        <p className={`mx-2 mb-2 ${label}`}>Forms</p>
+        {forms.map((candidate) => (
+          <button
+            key={candidate.id}
+            type="button"
+            aria-current={candidate.id === view ? 'true' : undefined}
+            onClick={() => changeView(candidate.id)}
+            className={`${sideItem} ${candidate.id === view ? 'bg-[#eef1f5] font-semibold' : ''}`}
           >
-            <span className="flex justify-between">
-              <strong className="font-semibold">{message.name}</strong>
-              <span className="text-fd-slate">{message.time}</span>
+            <span>{candidate.name}</span>
+            <span
+              className={candidate.id === view ? 'text-brand' : 'text-fd-slate'}
+            >
+              {candidate.submissions.length}
             </span>
-            <span className="mt-[3px] block truncate text-fd-slate">
-              {message.text}
-            </span>
-          </div>
+          </button>
         ))}
+        <p className={`mx-2 mb-2 mt-[18px] ${label}`}>Filtered</p>
+        <button
+          type="button"
+          aria-current={isSpam ? 'true' : undefined}
+          onClick={() => changeView('spam')}
+          className={`${sideItem} ${isSpam ? 'bg-[#eef1f5] font-semibold' : 'text-fd-slate'}`}
+        >
+          <span>Spam</span>
+          <span>{spam.length}</span>
+        </button>
       </div>
-      <div className="min-w-0 flex-[2_1_420px] px-6 pb-6 pt-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <strong className="text-[15px] font-semibold">
-            Ada Lovelace · ada@example.com
-          </strong>
-          <span className="rounded bg-[#eef5ee] px-2 py-1 font-geist-mono text-[11px] text-[#2c6b3d]">
-            not spam
-          </span>
+
+      <div className="flex min-w-0 flex-[1_1_300px] flex-col border-r border-[#eef1f5]">
+        <div className="flex items-center justify-between gap-3 border-b border-[#eef1f5] px-4 py-3 font-semibold">
+          <span>{isSpam ? 'Spam' : form?.name}</span>
+          <button
+            type="button"
+            onClick={() => setNewestFirst(!newestFirst)}
+            className={`cursor-pointer rounded font-normal text-fd-slate hover:text-fd-navy ${focusRing}`}
+          >
+            {newestFirst ? 'Newest first ↓' : 'Oldest first ↑'}
+          </button>
         </div>
-        <p className="mt-3.5 text-sm leading-relaxed">
-          Could we book the studio for a small workshop in March? About 15
-          people, ideally a weekday afternoon.
-        </p>
-        <div className="mt-[18px] rounded-[10px] border border-[#f6d6ca] bg-[#fff6f2] px-4 py-3.5">
-          <p className="flex items-center gap-2 font-semibold text-brand-deep">
-            AI workflow · Triage and draft
-          </p>
-          <p className="mt-2 leading-normal text-[#3b4658]">
-            Tagged <strong className="font-semibold">Booking</strong>. Drafted a
-            reply offering two weekday afternoons in March and sent it to your
-            review queue.
-          </p>
+        <div className="flex gap-2 border-b border-[#eef1f5] px-4 py-2.5">
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search"
+            aria-label={`Search ${isSpam ? 'spam' : form?.name}`}
+            className="min-w-0 flex-1 rounded-md border border-fd-line bg-white px-2.5 py-1.5 outline-none placeholder:text-[#8a94a3] focus:border-brand"
+          />
         </div>
-        <p className={`mb-2 mt-5 ${label}`}>Delivery</p>
-        <ul className="flex flex-col gap-2 font-geist-mono text-xs text-[#3b4658]">
-          {deliveries.map(([target, status]) => (
-            <li key={target} className="flex justify-between gap-3">
-              <span className="min-w-0 break-words">{target}</span>
-              <span className="text-[#2c6b3d]">{status}</span>
-            </li>
-          ))}
-        </ul>
+        {visible.length === 0 ? (
+          <p className="px-4 py-6 text-fd-slate">
+            No submissions match “{query}”.
+          </p>
+        ) : (
+          visible.map((submission) => (
+            <button
+              key={submission.id}
+              type="button"
+              aria-current={submission.id === selected?.id ? 'true' : undefined}
+              onClick={() => setSelectedId(submission.id)}
+              className={`block w-full cursor-pointer border-b border-[#eef1f5] px-4 py-3 text-left transition-colors ${focusRing} ${submission.id === selected?.id ? 'bg-[#fff6f2] shadow-[inset_2px_0_0_#bf453d]' : 'hover:bg-[#fafbfc]'}`}
+            >
+              <span className="flex justify-between gap-3">
+                <strong className="truncate font-semibold">
+                  {submission.name}
+                </strong>
+                <span className="shrink-0 text-fd-slate">
+                  {submission.time}
+                </span>
+              </span>
+              <span className="mt-[3px] block truncate text-fd-slate">
+                {submission.text}
+              </span>
+            </button>
+          ))
+        )}
+      </div>
+
+      <div
+        className="min-w-0 flex-[2_1_420px] px-6 pb-6 pt-5"
+        aria-live="polite"
+      >
+        {selected ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <strong className="text-[15px] font-semibold">
+                {selected.name} · {selected.email}
+              </strong>
+              <span
+                className={
+                  isSpam
+                    ? 'rounded bg-[#fdecea] px-2 py-1 font-geist-mono text-[11px] text-[#9a3a33]'
+                    : goodChip
+                }
+              >
+                {isSpam ? 'spam' : 'not spam'}
+              </span>
+            </div>
+            <p className="mt-3.5 text-sm leading-relaxed">{selected.text}</p>
+
+            {isSpam ? (
+              <p className="mt-[18px] rounded-[10px] border border-fd-line bg-[#fafbfc] px-4 py-3.5 text-[#3b4658]">
+                Held in the spam folder. Nothing was emailed or sent to your
+                integrations.
+              </p>
+            ) : (
+              <>
+                {view === 'contact' && enabled.ai && selected.tag ? (
+                  <div className="mt-[18px] rounded-[10px] border border-[#f6d6ca] bg-[#fff6f2] px-4 py-3.5">
+                    <p className="font-semibold text-brand-deep">
+                      AI workflow · Triage and draft
+                    </p>
+                    <p className="mt-2 leading-normal text-[#3b4658]">
+                      Tagged{' '}
+                      <strong className="font-semibold">{selected.tag}</strong>.
+                      Drafted a reply and sent it to your review queue.
+                    </p>
+                  </div>
+                ) : null}
+                <p className={`mb-2 mt-5 ${label}`}>Delivery</p>
+                <ul className="flex flex-col gap-2 font-geist-mono text-xs text-[#3b4658]">
+                  {integrations
+                    .filter((integration) => integration.forms.includes(view))
+                    .map((integration) => (
+                      <li
+                        key={integration.id}
+                        className="flex justify-between gap-3"
+                      >
+                        <span
+                          className={`min-w-0 break-words ${enabled[integration.id] ? '' : 'text-[#8a94a3] line-through'}`}
+                        >
+                          {integration.line}
+                        </span>
+                        <span
+                          className={
+                            enabled[integration.id]
+                              ? 'text-[#2c6b3d]'
+                              : 'text-[#8a94a3]'
+                          }
+                        >
+                          {enabled[integration.id] ? integration.ok : 'off'}
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              </>
+            )}
+          </>
+        ) : (
+          <p className="text-fd-slate">Select a submission to read it.</p>
+        )}
       </div>
     </>
   );
 }
 
-function FormsPanel() {
+function FormsPanel({
+  forms,
+  onOpen,
+}: {
+  forms: DemoForm[];
+  onOpen: (formId: string) => void;
+}) {
   return (
     <div className="min-w-0 flex-1">
       <div className="flex justify-between border-b border-[#eef1f5] px-6 py-3.5 font-semibold">
         <span>Forms</span>
-        <span className="font-normal text-fd-slate">This month</span>
+        <span className="font-normal text-fd-slate">Open a form's inbox</span>
       </div>
       {forms.map((form) => (
-        <div
-          key={form.name}
-          className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_80px] items-center gap-4 border-b border-[#eef1f5] px-6 py-4"
+        <button
+          key={form.id}
+          type="button"
+          onClick={() => onOpen(form.id)}
+          className={`grid w-full cursor-pointer grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_96px] items-center gap-4 border-b border-[#eef1f5] px-6 py-4 text-left transition-colors hover:bg-[#fafbfc] ${focusRing}`}
         >
           <span>
             <strong className="block text-sm font-semibold">{form.name}</strong>
@@ -170,45 +287,188 @@ function FormsPanel() {
           </code>
           <span className="text-right">
             <strong className="block text-sm font-semibold">
-              {form.count}
+              {form.submissions.length}
             </strong>
-            <span className="text-fd-slate">submissions</span>
+            <span className="text-fd-slate">submissions →</span>
           </span>
-        </div>
+        </button>
       ))}
     </div>
   );
 }
 
-function IntegrationsPanel() {
+function IntegrationsPanel({
+  enabled,
+  onToggle,
+}: {
+  enabled: Enabled;
+  onToggle: (id: IntegrationId, value: boolean) => void;
+}) {
   return (
     <div className="grid min-w-0 flex-1 content-start gap-3 p-6 sm:grid-cols-2 lg:grid-cols-3">
       {integrations.map((integration) => (
         <div
-          key={integration.name}
-          className="flex flex-col gap-2 rounded-[10px] border border-fd-line p-4"
+          key={integration.id}
+          className={`flex flex-col gap-2 rounded-[10px] border border-fd-line p-4 transition-opacity ${enabled[integration.id] ? '' : 'opacity-60'}`}
         >
           <span className="flex items-center justify-between gap-3">
             <strong className="text-sm font-semibold">
               {integration.name}
             </strong>
-            <span className="rounded bg-[#eef5ee] px-2 py-1 font-geist-mono text-[11px] text-[#2c6b3d]">
-              on
-            </span>
+            <Toggle
+              name={integration.name}
+              isSelected={enabled[integration.id]}
+              onChange={(value) => onToggle(integration.id, value)}
+            />
           </span>
           <span className="break-words font-geist-mono text-xs text-[#3b4658]">
             {integration.detail}
           </span>
-          <span className="text-fd-slate">{integration.forms}</span>
+          <span className="text-fd-slate">{integration.formsLabel}</span>
         </div>
       ))}
     </div>
   );
 }
 
-export default function ProductDemo() {
+function WorkflowsPanel({
+  forms,
+  enabled,
+}: {
+  forms: DemoForm[];
+  enabled: boolean;
+}) {
+  const [workflowId, setWorkflowId] = useState(workflows[0].id);
+
+  const workflow = workflows.find((candidate) => candidate.id === workflowId);
+  const source =
+    forms.find((form) => form.id === workflow.formId)?.submissions ?? [];
+  const sample = source[0];
+
   return (
-    <Tabs>
+    <>
+      <div className="flex min-w-0 flex-[0_1_200px] flex-col gap-0.5 border-r border-[#eef1f5] bg-[#fafbfc] px-3 py-4">
+        <p className={`mx-2 mb-2 ${label}`}>Workflows</p>
+        {workflows.map((candidate) => (
+          <button
+            key={candidate.id}
+            type="button"
+            aria-current={candidate.id === workflowId ? 'true' : undefined}
+            onClick={() => {
+              setWorkflowId(candidate.id);
+            }}
+            className={`${sideItem} ${candidate.id === workflowId ? 'bg-[#eef1f5] font-semibold' : ''}`}
+          >
+            {candidate.name}
+          </button>
+        ))}
+      </div>
+
+      <div className="min-w-0 flex-[1_1_320px] border-r border-[#eef1f5] px-6 pb-6 pt-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <strong className="text-[15px] font-semibold">{workflow.name}</strong>
+          <span className={enabled ? goodChip : mutedChip}>
+            {enabled ? 'on' : 'off'}
+          </span>
+        </div>
+        <p className="mt-1 text-fd-slate">{workflow.schedule}</p>
+        <ol className="mt-5 flex flex-col">
+          {workflow.steps.map((step, index) => (
+            <li key={step.title} className="relative flex gap-3 pb-4 last:pb-0">
+              {index < workflow.steps.length - 1 ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-0 left-[11px] top-6 w-0.5 bg-fd-coral"
+                />
+              ) : null}
+              <span
+                aria-hidden="true"
+                className="relative flex size-6 shrink-0 items-center justify-center rounded-full bg-fd-navy font-geist-mono text-[11px] text-white"
+              >
+                {index + 1}
+              </span>
+              <span className="min-w-0 flex-1 rounded-[10px] border border-fd-line px-3.5 py-2.5">
+                <span className={`block ${label}`}>{step.kind}</span>
+                <strong className="mt-0.5 block text-sm font-semibold">
+                  {step.title}
+                </strong>
+                {'detail' in step ? (
+                  <span className="mt-1 block text-[#3b4658]">
+                    {step.detail}
+                  </span>
+                ) : null}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div
+        className="min-w-0 flex-[1_1_320px] bg-[#fafbfc] px-6 pb-6 pt-5"
+        aria-live="polite"
+      >
+        {workflow.id === 'triage' && sample ? (
+          <>
+            <p className={`mb-1.5 ${label}`}>Submission</p>
+            <div className="rounded-[10px] border border-fd-line bg-white px-3.5 py-3">
+              <strong className="font-semibold">{sample.name}</strong>
+              <p className="mt-1 leading-normal text-[#3b4658]">
+                {sample.text}
+              </p>
+            </div>
+            <p className={`mb-1.5 mt-4 ${label}`}>Result</p>
+            <div className="rounded-[10px] border border-[#f6d6ca] bg-[#fff6f2] px-3.5 py-3">
+              <p>
+                Tag{' '}
+                <span className="ml-1 rounded bg-white px-2 py-0.5 font-geist-mono text-[11px] text-brand-deep">
+                  {sample.tag ?? 'Other'}
+                </span>
+              </p>
+              <p className={`mb-1 mt-3 ${label}`}>Draft reply</p>
+              <p className="leading-normal text-[#3b4658]">
+                {draftReply(sample)}
+              </p>
+            </div>
+            <p className="mt-3 text-fd-slate">
+              Waiting in your review queue. Nothing is sent until you approve
+              it.
+            </p>
+          </>
+        ) : null}
+
+        {workflow.id === 'digest' ? (
+          <>
+            <p className={`mb-1.5 ${label}`}>Email to your team</p>
+            <div className="rounded-[10px] border border-fd-line bg-white px-3.5 py-3">
+              <strong className="font-semibold">
+                Feedback this week: {source.length} submissions
+              </strong>
+              <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-4 leading-normal text-[#3b4658]">
+                {source.slice(0, 3).map((submission) => (
+                  <li key={submission.id}>
+                    {submission.name.split(' ')[0]}: “{submission.text}”
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </>
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+export default function ProductDemo() {
+  const [tab, setTab] = useState<Key>('inbox');
+  const forms = initialForms;
+  const [view, setView] = useState('contact');
+  const [enabled, setEnabled] = useState<Enabled>({
+    email: true,
+    webhook: true,
+    ai: true,
+  });
+  return (
+    <Tabs selectedKey={tab} onSelectionChange={setTab}>
       <TabList
         aria-label="Product areas"
         className="flex flex-wrap overflow-hidden rounded-t-xl border border-b-0 border-fd-line bg-[#f4f6f9]"
@@ -222,15 +482,37 @@ export default function ProductDemo() {
         <Tab id="integrations" className={tabClass}>
           Integrations
         </Tab>
+        <Tab id="workflows" className={tabClass}>
+          AI Workflows
+        </Tab>
       </TabList>
       <TabPanel id="inbox" className={panelClass}>
-        <InboxPanel />
+        <InboxPanel
+          forms={forms}
+          enabled={enabled}
+          view={view}
+          onView={setView}
+        />
       </TabPanel>
       <TabPanel id="forms" className={panelClass}>
-        <FormsPanel />
+        <FormsPanel
+          forms={forms}
+          onOpen={(formId) => {
+            setView(formId);
+            setTab('inbox');
+          }}
+        />
       </TabPanel>
       <TabPanel id="integrations" className={panelClass}>
-        <IntegrationsPanel />
+        <IntegrationsPanel
+          enabled={enabled}
+          onToggle={(id, value) =>
+            setEnabled((current) => ({ ...current, [id]: value }))
+          }
+        />
+      </TabPanel>
+      <TabPanel id="workflows" className={panelClass}>
+        <WorkflowsPanel forms={forms} enabled={enabled.ai} />
       </TabPanel>
     </Tabs>
   );
