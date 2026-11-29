@@ -7,14 +7,14 @@ export default function Error({
   retry: () => void;
 }) {
   return (
-    <div className="mx-4 rounded-lg border bg-white p-6 text-center text-slate-900 md:mx-0">
+    <div className="rounded-[18px] border border-fd-sand bg-white p-7 text-center">
       <h2 className="text-xl font-semibold">Something went wrong</h2>
-      <p className="mt-2 text-sm text-slate-600">
+      <p className="mt-2 text-[15px] text-fd-slate">
         We could not load this page. Please try again.
       </p>
       <button
         type="button"
-        className="mt-5 rounded-md bg-carnation-400 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
+        className="mt-5 inline-flex min-h-11 cursor-pointer items-center rounded-full bg-fd-navy px-5 text-[15px] font-medium text-white transition-colors hover:bg-fd-night"
         onClick={() => retry()}
       >
         Try again

@@ -17,6 +17,14 @@ import {
 } from './messageFormContract';
 
 import { buttonClasses } from '../(app)/_components/button';
+import {
+  alertClass,
+  errorClass,
+  fieldClass,
+  inputClass,
+  labelClass,
+  primaryButtonClass,
+} from '../(site)/_components/formStyles';
 
 type FormField = 'name' | MessageFormField;
 
@@ -29,7 +37,7 @@ interface MessageFormValues {
 interface MessageFormProps {
   endpoint?: string;
   formLabel: string;
-  layout?: 'inline' | 'stacked';
+  layout?: 'site' | 'stacked';
 }
 
 const initialValues: MessageFormValues = {
@@ -41,19 +49,17 @@ const initialValues: MessageFormValues = {
 export default function MessageForm({
   endpoint,
   formLabel,
-  layout = 'inline',
+  layout = 'site',
 }: MessageFormProps) {
   const stacked = layout === 'stacked';
-  const fieldRow = stacked ? 'flex flex-col gap-1.5' : 'flex h-10 items-center';
+  const fieldRow = stacked ? 'flex flex-col gap-1.5' : fieldClass;
   const fieldLabel = stacked
     ? 'text-[11px] font-[650] leading-[1.4] text-[#45464c]'
-    : 'w-1/4 shrink-0';
+    : labelClass;
   const fieldControl = stacked
     ? 'w-full rounded-lg border border-line-strong bg-white px-[11px] py-[9px] text-[13px] leading-[1.4] text-[#303137] shadow-input transition duration-150 focus:border-brand focus:outline-hidden focus:ring-[3px] focus:ring-brand/[0.14]'
-    : 'flex-1 appearance-none rounded-sm border px-3 py-2 leading-tight text-gray-700 shadow-xs focus:outline-hidden focus:ring-2';
-  const fieldErrors = stacked
-    ? 'text-[11px] text-red-700'
-    : 'ml-[25%] mt-1 text-sm text-red-700';
+    : inputClass;
+  const fieldErrors = stacked ? 'text-[11px] text-red-700' : errorClass;
   const [values, setValues] = useState<MessageFormValues>(initialValues);
   const [state, setState] = useState<MessageFormState>({ status: 'idle' });
   const [pending, setPending] = useState(false);
@@ -131,9 +137,9 @@ export default function MessageForm({
       aria-busy={pending}
       aria-label={formLabel}
       onSubmit={handleSubmit}
-      className={stacked ? 'flex flex-col gap-3.5' : 'flex flex-col gap-4'}
+      className={stacked ? 'flex flex-col gap-3.5' : 'flex flex-col gap-5'}
     >
-      <div className={clsx(fieldRow, !stacked && 'max-w-xl')}>
+      <div className={fieldRow}>
         <label className={fieldLabel} htmlFor="message-form-name">
           Name
         </label>
@@ -148,7 +154,7 @@ export default function MessageForm({
         />
       </div>
 
-      <div className={stacked ? 'w-full' : 'max-w-xl'}>
+      <div className="w-full">
         <div className={fieldRow}>
           <label className={fieldLabel} htmlFor="message-form-email">
             Email address
@@ -175,8 +181,8 @@ export default function MessageForm({
         )}
       </div>
 
-      <div className={stacked ? 'w-full' : 'max-w-xl'}>
-        <div className={stacked ? fieldRow : 'flex items-start'}>
+      <div className="w-full">
+        <div className={fieldRow}>
           <label
             className={clsx(fieldLabel, 'self-start')}
             htmlFor="message-form-message"
@@ -196,7 +202,10 @@ export default function MessageForm({
                 ? 'message-form-message-error'
                 : undefined
             }
-            className={clsx(fieldControl, stacked && 'min-h-[132px] resize-y')}
+            className={clsx(
+              fieldControl,
+              stacked ? 'min-h-[132px] resize-y' : 'min-h-[160px] resize-y'
+            )}
           />
         </div>
         {messageErrors.length > 0 && (
@@ -207,7 +216,10 @@ export default function MessageForm({
       </div>
 
       {state.status === 'service_error' && (
-        <p role="alert" className="max-w-xl text-sm text-red-700">
+        <p
+          role="alert"
+          className={stacked ? 'text-sm text-red-700' : alertClass}
+        >
           {state.message}
         </p>
       )}
@@ -216,7 +228,11 @@ export default function MessageForm({
         <p
           role="status"
           aria-live="polite"
-          className="max-w-xl text-sm text-green-800"
+          className={
+            stacked
+              ? 'text-sm text-green-800'
+              : 'rounded-[10px] border border-[#bfe0cd] bg-[#eef7f1] p-3.5 text-sm text-[#1f5c3d]'
+          }
         >
           {state.message}
         </p>
@@ -227,9 +243,7 @@ export default function MessageForm({
           type="submit"
           disabled={pending}
           className={
-            stacked
-              ? buttonClasses({ variant: 'primary' })
-              : 'whitespace-no-wrap inline-block rounded-md border border-gray-200 bg-white px-3 py-1 text-base font-medium leading-6 text-gray-600 shadow-xs hover:cursor-pointer hover:bg-gray-50 focus:outline-hidden focus:ring-2 active:shadow-sm active:shadow-neutral-700 disabled:cursor-not-allowed disabled:opacity-60'
+            stacked ? buttonClasses({ variant: 'primary' }) : primaryButtonClass
           }
         >
           {pending ? 'Sending…' : 'Send Message'}

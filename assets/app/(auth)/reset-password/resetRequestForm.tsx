@@ -2,6 +2,13 @@
 
 import { useActionState } from 'react';
 
+import {
+  errorClass,
+  fieldClass,
+  inputClass,
+  labelClass,
+  primaryButtonClass,
+} from '../../(site)/_components/formStyles';
 import { requestPasswordResetAction } from '../actions';
 
 const initialState = {
@@ -17,39 +24,38 @@ export default function ResetRequestForm() {
 
   return (
     <>
-      <form
-        className="mx-auto flex max-w-xs flex-col gap-y-2"
-        action={formAction}
-      >
-        {!!state?.message && <p className="text-sm">{state.message}</p>}
+      <form className="flex flex-col gap-y-4" action={formAction}>
+        {!!state?.message && (
+          <p className="rounded-[10px] bg-fd-blush p-3.5 text-sm text-fd-navy">
+            {state.message}
+          </p>
+        )}
 
-        <div className="flex w-full flex-col gap-y-2">
-          <label className="font-medium" htmlFor="email">
+        <div className={fieldClass}>
+          <label className={labelClass} htmlFor="email">
             Email
           </label>
           <input
             name="email"
             id="email"
             type="text"
-            className="flex-1 appearance-none rounded-sm border px-3 py-2 leading-tight text-gray-700 shadow-xs focus:outline-hidden focus:ring-2"
+            className={inputClass}
             aria-describedby="email.error"
           />
         </div>
         <div id="email.error" aria-live="polite" aria-atomic="true">
           {state?.errors?.email &&
             state.errors.email._errors.map((error: string) => (
-              <p className="mt-2 text-sm text-red-500" key={error}>
+              <p className={errorClass} key={error}>
                 {error}
               </p>
             ))}
         </div>
 
         <div>
-          <input
-            type="submit"
-            value="Submit Request"
-            className="whitespace-no-wrap inline-block rounded-md border border-gray-200 bg-white px-3 py-1 text-base font-medium leading-6 text-gray-600 shadow-xs hover:cursor-pointer hover:bg-gray-50 focus:outline-hidden focus:ring-2 active:shadow-sm active:shadow-neutral-700 disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
-          />
+          <button type="submit" className={primaryButtonClass}>
+            Submit Request
+          </button>
         </div>
       </form>
     </>

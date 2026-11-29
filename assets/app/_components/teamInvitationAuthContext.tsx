@@ -25,14 +25,16 @@ export function TeamInvitationAuthContext({
 
   return (
     <div className={`space-y-3 text-center ${className}`}>
-      <p className="inline-flex items-center justify-center rounded-full border border-carnation-200 bg-carnation-100/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-carnation-400">
+      <p className="inline-flex items-center justify-center rounded-full bg-fd-blush px-3 py-1 font-geist-mono text-[11px] uppercase tracking-[0.08em] text-brand-deep">
         Team invitation
       </p>
       <div className="space-y-2">
-        <h1 className="text-2xl font-light text-slate-950">{heading}</h1>
-        <p className="text-sm leading-6 text-slate-600">{body}</p>
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-fd-navy">
+          {heading}
+        </h1>
+        <p className="text-[15px] leading-[1.5] text-fd-slate">{body}</p>
       </div>
-      <p className="border-b border-t border-slate-200 py-3 text-sm leading-6 text-slate-700">
+      <p className="border-b border-t border-fd-line py-3 text-sm leading-6 text-fd-slate">
         {help}
       </p>
     </div>
@@ -50,13 +52,13 @@ export function InvitationAuthActions({
     <div className="grid gap-2 sm:grid-cols-2">
       <Link
         href={loginHref}
-        className="inline-flex min-h-10 items-center justify-center rounded-md border border-carnation-400 bg-carnation-400 px-3 py-2 text-sm font-semibold leading-5 text-white shadow-xs hover:bg-red-900 focus:outline-hidden focus:ring-2 focus:ring-carnation-200 active:shadow-sm active:shadow-neutral-700"
+        className="inline-flex min-h-12 items-center justify-center rounded-full bg-fd-navy px-5 text-[15px] font-medium text-white transition-colors hover:bg-fd-night focus:outline-hidden focus-visible:ring-2 focus-visible:ring-fd-coral focus-visible:ring-offset-2"
       >
         Sign in to accept
       </Link>
       <Link
         href={signupHref}
-        className="inline-flex min-h-10 items-center justify-center rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold leading-5 text-slate-700 shadow-xs hover:bg-slate-50 focus:outline-hidden focus:ring-2 focus:ring-carnation-200 active:shadow-sm active:shadow-neutral-700"
+        className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#d5dbe3] bg-white px-5 text-[15px] font-medium text-fd-navy transition-colors hover:border-fd-navy focus:outline-hidden focus-visible:ring-2 focus-visible:ring-fd-coral focus-visible:ring-offset-2"
       >
         Create account
       </Link>
@@ -74,9 +76,12 @@ export function InvitationAccountSwitchLink({
   linkText: string;
 }) {
   return (
-    <div className="text-center text-sm text-slate-600">
+    <div className="text-center text-[15px] text-fd-slate">
       {label}{' '}
-      <Link href={href} className="font-semibold text-slate-900 underline">
+      <Link
+        href={href}
+        className="font-medium text-fd-navy underline decoration-fd-coral decoration-2 underline-offset-4 hover:text-brand"
+      >
         {linkText}
       </Link>
     </div>

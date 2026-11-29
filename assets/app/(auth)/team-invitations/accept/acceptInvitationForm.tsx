@@ -3,6 +3,10 @@
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 
+import {
+  errorClass,
+  primaryButtonClass,
+} from '../../../(site)/_components/formStyles';
 import { acceptInvitationAction, type AcceptInvitationState } from './actions';
 
 const initialState: AcceptInvitationState = {
@@ -19,12 +23,12 @@ export default function AcceptInvitationForm({ token }: { token: string }) {
     <form action={formAction} className="flex flex-col items-center gap-4">
       <input name="token" type="hidden" value={token} />
 
-      <p className="text-center text-sm text-slate-700">
+      <p className="text-center text-[15px] text-fd-slate">
         Accept this invitation to join the team in Form Delegate.
       </p>
 
       {state.message && (
-        <p aria-live="polite" className="text-center text-sm text-red-600">
+        <p aria-live="polite" className={`text-center ${errorClass}`}>
           {state.message}
         </p>
       )}
@@ -40,7 +44,7 @@ function SubmitButton() {
   return (
     <button
       aria-disabled={pending}
-      className="whitespace-no-wrap inline-block rounded-md border border-gray-200 bg-white px-3 py-1 text-base font-medium leading-6 text-gray-600 shadow-xs hover:cursor-pointer hover:bg-gray-50 focus:outline-hidden focus:ring-2 active:shadow-sm active:shadow-neutral-700 disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+      className={primaryButtonClass}
       disabled={pending}
       type="submit"
     >

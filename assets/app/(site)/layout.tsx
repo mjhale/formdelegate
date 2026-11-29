@@ -1,28 +1,17 @@
 import type { Metadata } from 'next';
 
-import { Geist, Geist_Mono } from 'next/font/google';
-
+import { fontVariables } from './_components/fonts';
 import SiteFooter from './_components/siteFooter';
 import SiteHeader from './_components/siteHeader';
 
-const geist = Geist({
-  subsets: ['latin'],
-  variable: '--font-geist',
-});
-
-const geistMono = Geist_Mono({
-  subsets: ['latin'],
-  variable: '--font-geist-mono',
-});
-
-export default function HomeLayout({
+export default function SiteLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
     <div
-      className={`${geist.variable} ${geistMono.variable} min-h-screen w-full overflow-hidden bg-white font-geist text-fd-navy`}
+      className={`${fontVariables} min-h-screen w-full overflow-hidden bg-white font-geist text-fd-navy`}
     >
       <SiteHeader />
       <main>{children}</main>

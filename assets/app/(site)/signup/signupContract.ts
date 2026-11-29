@@ -34,8 +34,10 @@ export const signupInputSchema = z.object({
     .object({
       name: z.string().min(1, { message: 'Full name is required' }),
       email: z.string().email(),
-      password: z.string().min(8),
-      password_confirmation: z.string().min(8),
+      password: z.string().min(8, { message: 'Use at least 8 characters' }),
+      password_confirmation: z
+        .string()
+        .min(8, { message: 'Use at least 8 characters' }),
     })
     .refine((data) => data.password === data.password_confirmation, {
       message: "Passwords don't match",

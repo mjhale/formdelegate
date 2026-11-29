@@ -8,6 +8,8 @@ import {
   safeRedirectPath,
 } from 'utils/destination';
 
+import { textLinkClass } from '../../(site)/_components/formStyles';
+import AuthCard, { authNoteClass } from '../_components/authCard';
 import ResetPassword from './resetPassword';
 import ResetRequest from './resetRequest';
 
@@ -37,41 +39,28 @@ async function ResetPasswordContent({
 
   return (
     <>
-      <div className="mb-4 flex h-32 items-center justify-center align-middle">
-        <Link
-          href="/"
-          className="block text-center text-2xl font-black lowercase italic text-neutral-100 no-underline [font-family:var(--font-lato)] hover:text-white active:animate-scale-increase-fast md:max-w-[4em] md:text-5xl md:leading-8"
-        >
-          Form Delegate
-        </Link>
-      </div>
-      <div className="mb-4 rounded-lg border bg-white p-6 text-black">
+      <AuthCard>
         {token ? (
           <ResetPassword token={token} />
         ) : (
           <ResetRequest isInvitationReset={isInvitationReset} />
         )}
-      </div>
-      <div className="flex justify-center text-sm font-medium text-gray-800">
-        Don't have an account?
-        <Link href={signupHref} className="pl-1 underline">
+      </AuthCard>
+      <p className={authNoteClass}>
+        Don't have an account?{' '}
+        <Link href={signupHref} className={textLinkClass}>
           Sign up
         </Link>
-      </div>
+      </p>
     </>
   );
 }
 
 function ResetPasswordFallback() {
   return (
-    <>
-      <div className="mb-4 flex h-32 items-center justify-center">
-        <span className="text-center text-2xl font-black lowercase italic text-neutral-100 [font-family:var(--font-lato)] md:max-w-[4em] md:text-5xl md:leading-8">
-          Form Delegate
-        </span>
-      </div>
-      <div className="mb-4 h-64 animate-pulse rounded-lg border bg-white/90" />
-    </>
+    <AuthCard>
+      <div className="h-56 animate-pulse rounded-[10px] bg-[#f4f6f9]" />
+    </AuthCard>
   );
 }
 

@@ -1,46 +1,64 @@
 import Link from 'next/link';
 
+import { fontVariables } from '../(site)/_components/fonts';
+import { LogoMark } from '../(site)/_components/logo';
+import { Stripes } from '../(site)/_components/midCentury';
+
+const footerLinks = [
+  { name: 'Privacy Policy', href: '/privacy' },
+  { name: 'Terms of Service', href: '/tos' },
+  { name: 'Contact', href: '/contact' },
+];
+
 export default function AuthLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-carnation-100 py-4 text-white">
-      <div className="mx-auto box-border w-full max-w-lg">
-        <section>{children}</section>
-        <div className="my-4 flex justify-center space-x-4 pb-4 pt-8">
+    <div
+      className={`${fontVariables} flex min-h-screen flex-col bg-fd-cream font-geist text-fd-navy`}
+    >
+      <header className="flex justify-center px-6 pb-9 pt-12">
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 text-xl font-semibold tracking-[-0.03em] text-fd-navy"
+        >
+          <LogoMark size={30} />
+          Form Delegate
+        </Link>
+      </header>
+      <main className="mx-auto w-full max-w-[472px] flex-1 px-6 pb-16">
+        {children}
+      </main>
+      <footer>
+        <nav
+          aria-label="Footer"
+          className="flex flex-wrap justify-center gap-x-6 gap-y-2 px-6 pb-8 text-[13px] text-fd-slate"
+        >
           <a
             href="https://github.com/mjhale/formdelegate"
-            className="text-xs text-gray-800 underline"
             target="_blank"
             rel="noopener"
+            className="transition-colors hover:text-fd-navy"
           >
             GitHub
           </a>
-          <Link
-            href="/privacy"
-            className="text-xs text-gray-800 underline"
-            prefetch={false}
-          >
-            Privacy Policy
-          </Link>
-          <Link
-            href="/tos"
-            className="text-xs text-gray-800 underline"
-            prefetch={false}
-          >
-            Terms of Service
-          </Link>
-          <Link
-            href="/contact"
-            className="text-xs text-gray-800 underline"
-            prefetch={false}
-          >
-            Contact
-          </Link>
+          {footerLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              prefetch={false}
+              className="transition-colors hover:text-fd-navy"
+            >
+              {link.name}
+            </Link>
+          ))}
+        </nav>
+        <div className="relative h-16" aria-hidden="true">
+          <Stripes />
         </div>
-      </div>
+      </footer>
     </div>
   );
 }

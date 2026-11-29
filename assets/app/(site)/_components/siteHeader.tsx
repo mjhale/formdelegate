@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 
-import NavLink from '../../(marketing)/_components/navLink';
+import NavLink from './navLink';
 import { LogoMark } from './logo';
 
 const linkClass = 'text-fd-navy transition-colors hover:text-brand';
