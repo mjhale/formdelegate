@@ -11,8 +11,21 @@ export const palette = {
 
 // tl/tr/br/bl: quarter-circle whose corner sits at that corner of the tile.
 // hT/hB/hL/hR: half-circle hanging from that edge.
+// big: one circle filling a 2x2 block. bigT: a half-circle hanging from the
+// top of a 2x1 block. These are drawn as a single shape, because separate
+// quarter tiles show hairline seams where they meet when the grid is scaled.
 export type Shape =
-  'tl' | 'tr' | 'br' | 'bl' | 'hT' | 'hB' | 'hL' | 'hR' | 'dot';
+  | 'tl'
+  | 'tr'
+  | 'br'
+  | 'bl'
+  | 'hT'
+  | 'hB'
+  | 'hL'
+  | 'hR'
+  | 'dot'
+  | 'big'
+  | 'bigT';
 
 export type TileSpec = {
   col: number;
@@ -22,7 +35,7 @@ export type TileSpec = {
   bg?: string;
 };
 
-function shapePath(shape: Exclude<Shape, 'dot'>, s: number) {
+function shapePath(shape: Exclude<Shape, 'dot' | 'big' | 'bigT'>, s: number) {
   const h = s / 2;
 
   switch (shape) {
@@ -53,30 +66,30 @@ export function Tile({
   size: number;
 }) {
   const { col = 0, row = 0, shape, fill, bg } = tile;
+  const width = shape === 'big' || shape === 'bigT' ? size * 2 : size;
+  const height = shape === 'big' ? size * 2 : size;
 
   return (
     <g transform={`translate(${col * size} ${row * size})`}>
-      {bg ? <rect width={size} height={size} fill={bg} /> : null}
+      {bg ? (
+        // crispEdges snaps the square to whole pixels, so neighbouring
+        // backgrounds meet without an antialiased gap.
+        <rect
+          width={width}
+          height={height}
+          fill={bg}
+          shapeRendering="crispEdges"
+        />
+      ) : null}
       {shape === 'dot' ? (
         <circle cx={size / 2} cy={size / 2} r={size * 0.35} fill={fill} />
+      ) : shape === 'big' ? (
+        <circle cx={size} cy={size} r={size} fill={fill} />
+      ) : shape === 'bigT' ? (
+        <path d={`M0 0A${size} ${size} 0 0 0 ${size * 2} 0Z`} fill={fill} />
       ) : (
         <path d={shapePath(shape, size)} fill={fill} />
       )}
     </g>
   );
-}
-
-// Four quarter-circles in a 2x2 block that join into one large circle.
-export function joinedCircle(
-  col: number,
-  row: number,
-  bg: string,
-  fill: string
-): TileSpec[] {
-  return [
-    { col, row, bg, shape: 'br', fill },
-    { col: col + 1, row, bg, shape: 'bl', fill },
-    { col, row: row + 1, bg, shape: 'tr', fill },
-    { col: col + 1, row: row + 1, bg, shape: 'tl', fill },
-  ];
 }

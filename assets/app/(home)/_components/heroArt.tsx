@@ -1,4 +1,4 @@
-import { Tile, joinedCircle, palette as c, type TileSpec } from './tiles';
+import { Tile, palette as c, type TileSpec } from './tiles';
 
 // 160px tiles in a staircase that leaves the top-left clear for the headline.
 // The first tile of each step is a bare quarter-circle, giving a scalloped edge.
@@ -10,15 +10,15 @@ const tiles: TileSpec[] = [
   { col: 1, row: 4, shape: 'br', fill: c.coral },
 
   { col: 8, row: 0, bg: c.navy, shape: 'dot', fill: c.coral },
-  ...joinedCircle(7, 1, c.peach, c.navy),
+  { col: 7, row: 1, bg: c.peach, shape: 'big', fill: c.navy },
   { col: 6, row: 2, bg: c.brick, shape: 'tl', fill: c.peach },
   { col: 4, row: 3, bg: c.coral, shape: 'hB', fill: c.navy },
   { col: 5, row: 3, bg: c.navy, shape: 'dot', fill: c.flame },
   { col: 6, row: 3, bg: c.peach, shape: 'br', fill: c.brick },
-  ...joinedCircle(7, 3, c.flame, c.cream),
+  { col: 7, row: 3, bg: c.flame, shape: 'big', fill: c.cream },
   { col: 2, row: 4, bg: c.cream, shape: 'tl', fill: c.brick },
   { col: 3, row: 4, bg: c.brick, shape: 'hL', fill: c.coral },
-  ...joinedCircle(4, 4, c.cream, c.brick),
+  { col: 4, row: 4, bg: c.cream, shape: 'big', fill: c.brick },
   { col: 6, row: 4, bg: c.coral, shape: 'dot', fill: c.navy },
 
   { col: 0, row: 5, bg: c.peach, shape: 'br', fill: c.navy },
@@ -30,13 +30,11 @@ const tiles: TileSpec[] = [
   { col: 8, row: 5, bg: c.brick, shape: 'bl', fill: c.peach },
 
   { col: 0, row: 6, bg: c.brick, shape: 'dot', fill: c.peach },
-  { col: 1, row: 6, bg: c.cream, shape: 'tr', fill: c.navy },
-  { col: 2, row: 6, bg: c.cream, shape: 'tl', fill: c.navy },
+  { col: 1, row: 6, bg: c.cream, shape: 'bigT', fill: c.navy },
   { col: 3, row: 6, bg: c.peach, shape: 'bl', fill: c.flame },
   { col: 4, row: 6, bg: c.navy, shape: 'dot', fill: c.coral },
   { col: 5, row: 6, bg: c.coral, shape: 'hT', fill: c.navy },
-  { col: 6, row: 6, bg: c.brick, shape: 'tr', fill: c.cream },
-  { col: 7, row: 6, bg: c.brick, shape: 'tl', fill: c.cream },
+  { col: 6, row: 6, bg: c.brick, shape: 'bigT', fill: c.cream },
   { col: 8, row: 6, bg: c.navy, shape: 'dot', fill: c.flame },
 ];
 
