@@ -35,6 +35,20 @@ module.exports = {
           soft: '#fff4f1',
         },
         canvas: '#fbf6ea',
+        // Home page palette (direction A).
+        fd: {
+          navy: '#13203a',
+          night: '#0c1528',
+          slate: '#556275',
+          mist: '#8fa0ba',
+          peach: '#f9cfae',
+          coral: '#f3a07f',
+          flame: '#e0634f',
+          cream: '#fdf3e7',
+          blush: '#fbeee3',
+          line: '#e3e8ee',
+          sand: '#e8e2dc',
+        },
         surface: '#fffefb',
         muted: '#6d6f78',
         line: {
@@ -50,6 +64,8 @@ module.exports = {
       },
       fontFamily: {
         brand: ['var(--font-lato)', 'Lato', 'sans-serif'],
+        geist: ['var(--font-geist)', 'system-ui', 'sans-serif'],
+        'geist-mono': ['var(--font-geist-mono)', 'ui-monospace', 'monospace'],
         // 'sans': ['-apple-system', 'BlinkMacSystemFont', "Segoe UI", 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', "Fira Sans", "Droid Sans", "Helvetica Neue", 'Arial', 'sans-serif', "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol"],
         // body: ['var(--font-lato)'],
       },
