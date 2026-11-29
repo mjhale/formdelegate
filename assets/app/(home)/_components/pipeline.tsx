@@ -1,4 +1,5 @@
-import { LogoMark } from './logo';
+import { ArrowRight } from 'lucide-react';
+
 import { Tile, palette as c, type TileSpec } from './tiles';
 
 const destinations: {
@@ -83,24 +84,13 @@ function Connector() {
       <span
         className={`${port} -top-1.5 left-1/2 -ml-1.5 lg:-left-1.5 lg:top-1/2 lg:-mt-1.5 lg:ml-0`}
       />
-      <span className="relative flex size-[60px] items-center justify-center rounded-full border-2 border-fd-coral bg-white shadow-[0_12px_28px_-10px_rgba(19,32,58,0.45)]">
-        <LogoMark size={26} />
-      </span>
-      <svg
-        width="12"
-        height="12"
-        viewBox="0 0 12 12"
-        className="absolute bottom-2.5 left-1/2 -ml-1.5 rotate-90 lg:bottom-auto lg:left-auto lg:right-2.5 lg:top-1/2 lg:-mt-1.5 lg:ml-0 lg:rotate-0"
-      >
-        <path
-          d="M3 1.5 8 6l-5 4.5"
-          fill="none"
-          stroke="#f3a07f"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+      <span className="relative flex size-[60px] items-center justify-center rounded-full border-4 border-white bg-fd-navy shadow-[0_12px_28px_-10px_rgba(19,32,58,0.45)]">
+        <ArrowRight
+          size={26}
+          strokeWidth={2.4}
+          className="rotate-90 text-fd-coral lg:rotate-0"
         />
-      </svg>
+      </span>
       <span
         className={`${port} -bottom-1.5 left-1/2 -ml-1.5 lg:-right-1.5 lg:bottom-auto lg:left-auto lg:top-1/2 lg:-mt-1.5 lg:ml-0`}
       />
@@ -113,10 +103,10 @@ function SubmissionCard() {
     <div className="flex min-w-0 flex-col overflow-hidden rounded-2xl bg-white shadow-[0_30px_60px_-20px_rgba(19,32,58,0.45)]">
       <div className="flex items-center justify-between gap-3 border-b border-fd-line px-[18px] py-3">
         <span className="flex items-center gap-2.5 text-sm font-semibold">
-          <span
-            aria-hidden="true"
-            className="size-2 rounded-full bg-[#2f9e6b]"
-          />
+          <span aria-hidden="true" className="relative flex size-2">
+            <span className="absolute inset-0 rounded-full bg-[#2f9e6b] opacity-75 motion-safe:animate-ping" />
+            <span className="relative size-2 rounded-full bg-[#2f9e6b] motion-safe:animate-pulse" />
+          </span>
           New submission
         </span>
         <span className="text-[13px] text-fd-slate">just now</span>
