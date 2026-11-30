@@ -22,6 +22,9 @@ const bandTiles: Omit<TileSpec, 'row'>[] = [
   { col: 14, bg: c.flame, shape: 'tr', fill: c.navy },
 ];
 
+const BAND_WIDTH = bandTiles.length * 96;
+const BAND_REPEATS = 4;
+
 const linkClass = 'text-[#e6ecf5] transition-colors hover:text-fd-coral';
 
 // Below the desktop breakpoint each link is a 44px-tall tap target.
@@ -85,13 +88,22 @@ export default function SiteFooter() {
         © Form Delegate
       </p>
       <div className="relative h-24 overflow-hidden" aria-hidden="true">
+        {/* Drawn at exactly 96px a tile from the left edge, never scaled or
+            centred: either one puts tile edges on fractions of a pixel,
+            which shows as hairlines between the shapes. The row repeats to
+            cover wide screens. */}
         <svg
-          viewBox="0 0 1440 96"
-          preserveAspectRatio="xMidYMid slice"
-          className="absolute inset-0 h-full w-full"
+          width={BAND_WIDTH * BAND_REPEATS}
+          height={96}
+          viewBox={`0 0 ${BAND_WIDTH * BAND_REPEATS} 96`}
+          className="absolute left-0 top-0 max-w-none"
         >
-          {bandTiles.map((tile) => (
-            <Tile key={tile.col} tile={tile} size={96} />
+          {Array.from({ length: BAND_REPEATS }, (_, repeat) => (
+            <g key={repeat} transform={`translate(${repeat * BAND_WIDTH} 0)`}>
+              {bandTiles.map((tile) => (
+                <Tile key={tile.col} tile={tile} size={96} />
+              ))}
+            </g>
           ))}
         </svg>
       </div>
