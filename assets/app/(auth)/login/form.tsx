@@ -4,6 +4,14 @@ import type { LoginField, LoginState } from './loginContract';
 
 import { useActionState, useState } from 'react';
 
+import {
+  alertClass,
+  errorClass,
+  fieldClass,
+  inputClass,
+  labelClass,
+  primaryButtonClass,
+} from '../../(site)/_components/formStyles';
 import { loginUser } from '../actions';
 
 const initialState: LoginState = { status: 'idle' };
@@ -69,7 +77,7 @@ export default function LoginForm({
     <form
       action={formAction}
       aria-busy={pending}
-      className="mx-auto flex max-w-xs flex-col gap-y-4"
+      className="flex flex-col gap-y-5"
       noValidate
       onSubmit={recordSubmission}
     >
@@ -80,8 +88,8 @@ export default function LoginForm({
         value={destination}
       />
 
-      <div className="flex w-full flex-col gap-y-2">
-        <label className="font-medium" htmlFor="email">
+      <div className={fieldClass}>
+        <label className={labelClass} htmlFor="email">
           Email
         </label>
         <input
@@ -91,7 +99,7 @@ export default function LoginForm({
           autoComplete="email"
           value={credentials.email}
           onChange={(event) => updateCredential('email', event.target.value)}
-          className="appearance-none rounded-sm border px-3 py-2 leading-tight text-gray-700 shadow-xs focus:outline-hidden focus:ring-2"
+          className={inputClass}
           aria-describedby={
             emailErrors.length > 0 ? 'login-email-error' : undefined
           }
@@ -99,18 +107,14 @@ export default function LoginForm({
           required
         />
         {emailErrors.length > 0 && (
-          <p
-            id="login-email-error"
-            aria-live="polite"
-            className="mt-2 text-sm text-red-600"
-          >
+          <p id="login-email-error" aria-live="polite" className={errorClass}>
             {emailErrors[0]}
           </p>
         )}
       </div>
 
-      <div className="flex w-full flex-col gap-y-2">
-        <label className="font-medium" htmlFor="password">
+      <div className={fieldClass}>
+        <label className={labelClass} htmlFor="password">
           Password
         </label>
         <input
@@ -120,7 +124,7 @@ export default function LoginForm({
           autoComplete="current-password"
           value={credentials.password}
           onChange={(event) => updateCredential('password', event.target.value)}
-          className="appearance-none rounded-sm border px-3 py-2 leading-tight text-gray-700 shadow-xs focus:outline-hidden focus:ring-2"
+          className={inputClass}
           aria-describedby={
             passwordErrors.length > 0 ? 'login-password-error' : undefined
           }
@@ -131,7 +135,7 @@ export default function LoginForm({
           <p
             id="login-password-error"
             aria-live="polite"
-            className="mt-2 text-sm text-red-600"
+            className={errorClass}
           >
             {passwordErrors[0]}
           </p>
@@ -139,11 +143,7 @@ export default function LoginForm({
       </div>
 
       {formMessage && (
-        <p
-          aria-atomic="true"
-          className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
-          role="alert"
-        >
+        <p aria-atomic="true" className={alertClass} role="alert">
           {formMessage}
         </p>
       )}
@@ -167,7 +167,7 @@ function SubmitButton({
       type="submit"
       aria-disabled={pending}
       disabled={pending}
-      className="whitespace-no-wrap block w-full rounded-md border border-carnation-400 bg-carnation-400 px-3 py-2 text-base font-medium leading-6 text-white shadow-xs hover:cursor-pointer hover:bg-red-900 focus:outline-hidden focus:ring-2 active:shadow-sm active:shadow-neutral-700 disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+      className={primaryButtonClass}
     >
       {pending ? 'Signing in…' : submitLabel}
     </button>

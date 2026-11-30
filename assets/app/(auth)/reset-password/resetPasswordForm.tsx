@@ -2,6 +2,13 @@
 
 import { useActionState } from 'react';
 
+import {
+  errorClass,
+  fieldClass,
+  inputClass,
+  labelClass,
+  primaryButtonClass,
+} from '../../(site)/_components/formStyles';
 import { resetPasswordAction } from '../actions';
 
 const initialState = {
@@ -14,11 +21,12 @@ export default function ResetPasswordForm({ token }) {
 
   return (
     <>
-      <form
-        className="mx-auto flex max-w-xs flex-col gap-y-2"
-        action={formAction}
-      >
-        {!!state?.message && <p className="text-sm">{state.message}</p>}
+      <form className="flex flex-col gap-y-4" action={formAction}>
+        {!!state?.message && (
+          <p className="rounded-[10px] bg-fd-blush p-3.5 text-sm text-fd-navy">
+            {state.message}
+          </p>
+        )}
 
         <input
           id="reset_password_token"
@@ -27,15 +35,15 @@ export default function ResetPasswordForm({ token }) {
           value={token}
         />
 
-        <div className="flex w-full flex-col gap-y-2">
-          <label className="font-medium" htmlFor="password">
+        <div className={fieldClass}>
+          <label className={labelClass} htmlFor="password">
             New Password
           </label>
           <input
             name="password"
             id="password"
             type="password"
-            className="flex-1 appearance-none rounded-sm border px-3 py-2 leading-tight text-gray-700 shadow-xs focus:outline-hidden focus:ring-2"
+            className={inputClass}
             aria-describedby="password.error"
             required
           />
@@ -43,21 +51,21 @@ export default function ResetPasswordForm({ token }) {
         <div id="password.error" aria-live="polite" aria-atomic="true">
           {state?.errors?.password &&
             state.errors.password._errors.map((error: string) => (
-              <p className="mt-2 text-sm text-red-500" key={error}>
+              <p className={errorClass} key={error}>
                 {error}
               </p>
             ))}
         </div>
 
-        <div className="flex w-full flex-col gap-y-2">
-          <label className="font-medium" htmlFor="password_confirmation">
+        <div className={fieldClass}>
+          <label className={labelClass} htmlFor="password_confirmation">
             Password Confirmation
           </label>
           <input
             name="password_confirmation"
             id="password_confirmation"
             type="password"
-            className="flex-1 appearance-none rounded-sm border px-3 py-2 leading-tight text-gray-700 shadow-xs focus:outline-hidden focus:ring-2"
+            className={inputClass}
             aria-describedby="password_confirmation.error"
             required
           />
@@ -69,18 +77,16 @@ export default function ResetPasswordForm({ token }) {
         >
           {state?.errors?.password_confirmation &&
             state.errors.password_confirmation._errors.map((error: string) => (
-              <p className="mt-2 text-sm text-red-500" key={error}>
+              <p className={errorClass} key={error}>
                 {error}
               </p>
             ))}
         </div>
 
         <div>
-          <input
-            type="submit"
-            value="Reset Password"
-            className="whitespace-no-wrap inline-block rounded-md border border-gray-200 bg-white px-3 py-1 text-base font-medium leading-6 text-gray-600 shadow-xs hover:cursor-pointer hover:bg-gray-50 focus:outline-hidden focus:ring-2 active:shadow-sm active:shadow-neutral-700 disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
-          />
+          <button type="submit" className={primaryButtonClass}>
+            Reset Password
+          </button>
         </div>
       </form>
     </>

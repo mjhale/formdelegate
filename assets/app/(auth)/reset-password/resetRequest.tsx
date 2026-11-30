@@ -1,3 +1,4 @@
+import { authTitleClass } from '../_components/authCard';
 import ResetRequestForm from './resetRequestForm';
 
 export default async function ResetRequest({
@@ -7,9 +8,9 @@ export default async function ResetRequest({
 }) {
   return (
     <>
-      <h1 className="mb-4 text-center text-2xl font-light">Reset Password</h1>
-      <div className="mx-auto mb-4 flex max-w-xs flex-col gap-y-4">
-        <p className="text-sm">
+      <h1 className={authTitleClass}>Reset Password</h1>
+      <div className="mb-5">
+        <p className="text-[15px] leading-[1.5] text-fd-slate">
           {isInvitationReset
             ? 'Enter the email address that received this invitation. After resetting your password, return to this invitation link.'
             : "Enter your account's email address and we'll send you a link to reset your password."}

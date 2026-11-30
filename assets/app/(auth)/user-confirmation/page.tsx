@@ -4,6 +4,9 @@ import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { Suspense } from 'react';
 
+import { textLinkClass } from '../../(site)/_components/formStyles';
+import AuthCard from '../_components/authCard';
+
 async function verifyConfirmationToken(token: string) {
   const accessToken = (await cookies()).get('access_token')?.value;
 
@@ -27,10 +30,7 @@ async function verifyConfirmationToken(token: string) {
           message: (
             <>
               Your confirmation link is no longer valid. Please request a{' '}
-              <Link
-                href="/user-confirmation/request"
-                className="font-semibold underline"
-              >
+              <Link href="/user-confirmation/request" className={textLinkClass}>
                 new confirmation link
               </Link>
               .
@@ -42,10 +42,7 @@ async function verifyConfirmationToken(token: string) {
           message: (
             <>
               Error: Unable to verify your confirmation link. Please request a{' '}
-              <Link
-                href="/user-confirmation/request"
-                className="font-semibold underline"
-              >
+              <Link href="/user-confirmation/request" className={textLinkClass}>
                 new confirmation link
               </Link>
               .
@@ -62,14 +59,11 @@ async function verifyConfirmationToken(token: string) {
         <>
           <p>
             Unable to confirm account. Please request a{' '}
-            <Link
-              href="/user-confirmation/request"
-              className="font-semibold underline"
-            >
+            <Link href="/user-confirmation/request" className={textLinkClass}>
               new confirmation link
             </Link>{' '}
             or{' '}
-            <Link href="/support" className="font-semibold underline">
+            <Link href="/support" className={textLinkClass}>
               contact support
             </Link>{' '}
             if the issue persists.
@@ -87,7 +81,6 @@ export default function UserConfirmationPage({
 }) {
   return (
     <>
-      <BrandLink />
       <Suspense fallback={<ConfirmationFallback />}>
         <ConfirmationContent searchParams={searchParams} />
       </Suspense>
@@ -103,34 +96,25 @@ async function ConfirmationContent({
   const { token } = await searchParams;
 
   if (!token) {
-    return <>Please check your email for a verification request.</>;
+    return (
+      <AuthCard className="text-center text-[15px] leading-[1.5]">
+        Please check your email for a verification request.
+      </AuthCard>
+    );
   }
 
   const confirmation = await verifyConfirmationToken(token);
 
   return (
-    <div className="mb-4 rounded-lg border bg-white p-6 text-black">
+    <AuthCard className="text-center text-[15px] leading-[1.5]">
       {!!confirmation?.message && confirmation.message}
-    </div>
-  );
-}
-
-function BrandLink() {
-  return (
-    <div className="mb-4 flex h-32 items-center justify-center align-middle">
-      <Link
-        href="/"
-        className="block text-center text-2xl font-black lowercase italic text-neutral-100 no-underline [font-family:var(--font-lato)] hover:text-white active:animate-scale-increase-fast md:max-w-[4em] md:text-5xl md:leading-8"
-      >
-        Form Delegate
-      </Link>
-    </div>
+    </AuthCard>
   );
 }
 
 function ConfirmationFallback() {
   return (
-    <div className="mb-4 h-24 animate-pulse rounded-lg border bg-white/90" />
+    <div className="h-24 animate-pulse rounded-[18px] border border-fd-sand bg-white/90" />
   );
 }
 

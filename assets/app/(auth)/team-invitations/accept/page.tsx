@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 
 import { cookies } from 'next/headers';
-import Link from 'next/link';
 import { Suspense } from 'react';
 
 import { invitationAcceptancePath, safeRedirectPath } from 'utils/destination';
@@ -10,6 +9,7 @@ import {
   InvitationAuthActions,
   TeamInvitationAuthContext,
 } from '_components/teamInvitationAuthContext';
+import AuthCard, { authTitleClass } from '../../_components/authCard';
 import AcceptInvitationForm from './acceptInvitationForm';
 
 export default function AcceptTeamInvitationPage({
@@ -19,7 +19,6 @@ export default function AcceptTeamInvitationPage({
 }) {
   return (
     <>
-      <BrandLink />
       <Suspense fallback={<InvitationFallback />}>
         <InvitationContent searchParams={searchParams} />
       </Suspense>
@@ -43,46 +42,29 @@ async function InvitationContent({
     : '';
 
   return (
-    <div className="mx-4 rounded-md border bg-white p-6 text-black md:mx-0 md:rounded-lg">
+    <AuthCard>
       {!token ? (
         <>
-          <h1 className="mb-4 text-center text-2xl font-light">
-            Team Invitation
-          </h1>
-          <p className="text-center text-sm text-slate-700">
+          <h1 className={authTitleClass}>Team Invitation</h1>
+          <p className="text-center text-[15px] text-fd-slate">
             Invitation link is missing.
           </p>
         </>
       ) : isSignedIn ? (
         <>
-          <h1 className="mb-4 text-center text-2xl font-light">
-            Team Invitation
-          </h1>
+          <h1 className={authTitleClass}>Team Invitation</h1>
           <AcceptInvitationForm token={token} />
         </>
       ) : (
         <SignedOutInvitation destination={destination} />
       )}
-    </div>
-  );
-}
-
-function BrandLink() {
-  return (
-    <div className="mb-4 flex h-32 items-center justify-center align-middle">
-      <Link
-        href="/"
-        className="block max-w-40 text-center text-4xl font-black lowercase italic leading-7 text-neutral-100 no-underline [font-family:var(--font-lato)] hover:text-white active:animate-scale-increase-fast md:max-w-[4em] md:text-5xl md:leading-8"
-      >
-        Form Delegate
-      </Link>
-    </div>
+    </AuthCard>
   );
 }
 
 function InvitationFallback() {
   return (
-    <div className="mx-4 h-52 animate-pulse rounded-md border bg-white/90 md:mx-0 md:rounded-lg" />
+    <div className="h-52 animate-pulse rounded-[18px] border border-fd-sand bg-white/90" />
   );
 }
 

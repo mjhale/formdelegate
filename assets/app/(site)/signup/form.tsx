@@ -6,6 +6,14 @@ import HCaptcha from '@hcaptcha/react-hcaptcha';
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 
+import {
+  alertClass,
+  errorClass,
+  fieldClass,
+  inputClass,
+  labelClass,
+  primaryButtonClass,
+} from '../_components/formStyles';
 import { createUserAction } from './actions';
 
 const initialState: SignupState = { status: 'idle' };
@@ -23,7 +31,7 @@ function spentCaptcha(state: SignupState) {
 
 export default function SignupForm({
   destination = '',
-  submitLabel = 'Create User',
+  submitLabel = 'Create account',
 }: {
   destination?: string;
   submitLabel?: string;
@@ -73,7 +81,7 @@ export default function SignupForm({
 
   function errorsFor(field: SignupField) {
     return (fieldErrors[field] ?? []).map((error) => (
-      <p className="mt-2 text-sm text-red-500" key={error}>
+      <p className={`mt-1.5 ${errorClass}`} key={error}>
         {error}
       </p>
     ));
@@ -82,8 +90,9 @@ export default function SignupForm({
   return (
     <>
       <form
-        className="flex flex-col gap-y-4"
+        className="flex flex-col gap-y-3"
         action={formAction}
+        noValidate
         aria-busy={pending}
       >
         <input
@@ -93,18 +102,23 @@ export default function SignupForm({
           value={destination}
         />
 
-        <div className="flex h-10 max-w-xl items-center">
+        <div className={fieldClass}>
           {/* Email */}
-          <label className="flex-0 w-1/4" htmlFor="user.email">
+          <label className={labelClass} htmlFor="user.email">
             Email
           </label>
           <input
             name="user.email"
             id="user.email"
+            autoComplete="email"
             value={values.email}
             onChange={(event) => updateValue('email', event.target.value)}
-            type="text"
-            className="flex-1 appearance-none rounded-sm border px-3 py-2 leading-tight text-gray-700 shadow-xs focus:outline-hidden focus:ring-2"
+            type="email"
+            inputMode="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            className={inputClass}
             aria-describedby="user.email.error"
           />
         </div>
@@ -112,18 +126,19 @@ export default function SignupForm({
           {errorsFor('email')}
         </div>
 
-        <div className="flex h-10 max-w-xl items-center">
+        <div className={fieldClass}>
           {/* Name */}
-          <label className="flex-0 w-1/4" htmlFor="user.name">
-            Full Name
+          <label className={labelClass} htmlFor="user.name">
+            Full name
           </label>
           <input
             name="user.name"
             id="user.name"
+            autoComplete="name"
             value={values.name}
             onChange={(event) => updateValue('name', event.target.value)}
             type="text"
-            className="flex-1 appearance-none rounded-sm border px-3 py-2 leading-tight text-gray-700 shadow-xs focus:outline-hidden focus:ring-2"
+            className={inputClass}
             aria-describedby="user.name.error"
           />
         </div>
@@ -131,18 +146,19 @@ export default function SignupForm({
           {errorsFor('name')}
         </div>
 
-        <div className="flex h-10 max-w-xl items-center">
+        <div className={fieldClass}>
           {/* Password */}
-          <label className="flex-0 w-1/4" htmlFor="user.password">
+          <label className={labelClass} htmlFor="user.password">
             Password
           </label>
           <input
             name="user.password"
             id="user.password"
+            autoComplete="new-password"
             value={values.password}
             onChange={(event) => updateValue('password', event.target.value)}
             type="password"
-            className="flex-1 appearance-none rounded-sm border px-3 py-2 leading-tight text-gray-700 shadow-xs focus:outline-hidden focus:ring-2"
+            className={inputClass}
             aria-describedby="user.password.error"
           />
         </div>
@@ -150,20 +166,21 @@ export default function SignupForm({
           {errorsFor('password')}
         </div>
 
-        <div className="flex h-10 max-w-xl items-center">
+        <div className={fieldClass}>
           {/* Password confirmation */}
-          <label className="flex-0 w-1/4" htmlFor="user.password_confirmation">
-            Confirm Password
+          <label className={labelClass} htmlFor="user.password_confirmation">
+            Confirm password
           </label>
           <input
             name="user.password_confirmation"
             id="user.password_confirmation"
+            autoComplete="new-password"
             value={values.password_confirmation}
             onChange={(event) =>
               updateValue('password_confirmation', event.target.value)
             }
             type="password"
-            className="flex-1 appearance-none rounded-sm border px-3 py-2 leading-tight text-gray-700 shadow-xs focus:outline-hidden focus:ring-2"
+            className={inputClass}
             aria-describedby="user.password_confirmation.error"
           />
         </div>
@@ -175,8 +192,10 @@ export default function SignupForm({
           {errorsFor('password_confirmation')}
         </div>
 
-        {/* Captcha */}
-        <div className="flex max-w-xl">
+        {/* Captcha. The widget is 303px wide and 78px tall: the height is
+            reserved so it does not push the button down as it loads, and it
+            is scaled to fit screens narrower than its width. */}
+        <div className="mt-1 flex min-h-[78px] max-[350px]:origin-left max-[350px]:scale-[0.89]">
           <HCaptcha
             key={captchaResets}
             reCaptchaCompat={false}
@@ -197,11 +216,7 @@ export default function SignupForm({
         </div>
 
         {formMessage && (
-          <div
-            aria-atomic="true"
-            className="max-w-xl rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
-            role="alert"
-          >
+          <div aria-atomic="true" className={alertClass} role="alert">
             <p>{formMessage}</p>
             {state.status === 'sign_in_error' && (
               <Link className="mt-2 inline-block underline" href={loginHref}>
@@ -212,13 +227,14 @@ export default function SignupForm({
         )}
 
         <div>
-          <input
+          <button
             type="submit"
-            value={pending ? 'Creating account…' : submitLabel}
             disabled={pending}
             aria-disabled={pending}
-            className="whitespace-no-wrap inline-block rounded-md border border-carnation-400 bg-carnation-400 px-3 py-2 text-base font-medium leading-6 text-white shadow-xs hover:cursor-pointer hover:bg-red-900 focus:outline-hidden focus:ring-2 active:shadow-sm active:shadow-neutral-700 disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
-          />
+            className={primaryButtonClass}
+          >
+            {pending ? 'Creating account…' : submitLabel}
+          </button>
         </div>
       </form>
     </>
