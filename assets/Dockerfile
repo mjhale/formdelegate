@@ -74,6 +74,7 @@ WORKDIR /app
 
 # Set production environment variables
 ENV NODE_ENV=production
+ENV INTERNAL_API_HOST=http://formdelegate-api-1:4000
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 

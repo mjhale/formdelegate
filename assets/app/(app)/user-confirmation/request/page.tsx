@@ -1,3 +1,4 @@
+import { serverApiHost } from 'utils/serverApiHost';
 import type { Metadata } from 'next';
 
 import { cookies } from 'next/headers';
@@ -22,19 +23,16 @@ async function requestUserConfirmationLink(
       };
     }
 
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_HOST}/v1/users/confirm`,
-      {
-        cache: 'no-store',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${accessToken}`,
-        },
-        body: JSON.stringify({}),
-        method: 'POST',
-      }
-    );
+    const response = await fetch(`${serverApiHost}/v1/users/confirm`, {
+      cache: 'no-store',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({}),
+      method: 'POST',
+    });
 
     if (response.status === 429) {
       const retryAfter = Number(response.headers.get('Retry-After')) || 60;

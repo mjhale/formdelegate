@@ -11,6 +11,7 @@ import {
   fetchProfile,
   setCurrentTeamCookie,
 } from 'utils/profile';
+import { serverApiHost } from 'utils/serverApiHost';
 
 import {
   fieldErrorState,
@@ -57,7 +58,7 @@ export async function loginUser(
   let failureStage = 'session_request';
 
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_HOST}/v1/sessions`, {
+    const res = await fetch(`${serverApiHost}/v1/sessions`, {
       body: JSON.stringify({
         session: {
           email: validatedData.data.email,
@@ -143,21 +144,18 @@ export async function requestPasswordResetAction(
   }
 
   try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_HOST}/v1/users/reset-password`,
-      {
-        body: JSON.stringify({
-          user: {
-            ...validatedData.data,
-          },
-        }),
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
+    const res = await fetch(`${serverApiHost}/v1/users/reset-password`, {
+      body: JSON.stringify({
+        user: {
+          ...validatedData.data,
         },
-      }
-    );
+      }),
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+    });
 
     if (!res.ok) {
       throw new Error(
@@ -194,22 +192,19 @@ export async function resetPasswordAction(
   }
 
   try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_HOST}/v1/users/reset-password`,
-      {
-        body: JSON.stringify({
-          user: {
-            password: validatedData.data.password,
-            reset_password_token: validatedData.data.reset_password_token,
-          },
-        }),
-        method: 'PUT',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
+    const res = await fetch(`${serverApiHost}/v1/users/reset-password`, {
+      body: JSON.stringify({
+        user: {
+          password: validatedData.data.password,
+          reset_password_token: validatedData.data.reset_password_token,
         },
-      }
-    );
+      }),
+      method: 'PUT',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+    });
 
     if (!res.ok) {
       return {

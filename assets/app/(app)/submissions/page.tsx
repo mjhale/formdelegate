@@ -20,6 +20,7 @@ import {
 } from './submissionResponse';
 import { formsCacheTag } from 'utils/cacheTags';
 import { getProfileContext } from 'utils/profile';
+import { serverApiHost } from 'utils/serverApiHost';
 
 import { SubmissionsSkeleton } from '../_components/skeletons';
 import Submissions from './submissions';
@@ -33,7 +34,7 @@ async function fetchSubmissions(
   const { accessToken, selectedTeam } = profileContext;
   const params = buildSubmissionApiSearchParams({ page, query, formIds });
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_HOST}/v1/teams/${selectedTeam.id}/submissions?${params.toString()}`,
+    `${serverApiHost}/v1/teams/${selectedTeam.id}/submissions?${params.toString()}`,
     {
       cache: 'no-store',
       headers: {
@@ -62,7 +63,7 @@ async function fetchTeamForms(): Promise<FormFilterMetadata[]> {
   const { accessToken, selectedTeam } = await getProfileContext();
   cacheTag(formsCacheTag(selectedTeam.id));
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_HOST}/v1/teams/${selectedTeam.id}/forms`,
+    `${serverApiHost}/v1/teams/${selectedTeam.id}/forms`,
     {
       cache: 'no-store',
       headers: {

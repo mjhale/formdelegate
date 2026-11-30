@@ -9,6 +9,7 @@ import { Suspense } from 'react';
 import { formsCacheTag } from 'utils/cacheTags';
 import { getProfileContext } from 'utils/profile';
 import { publicFormEndpoint } from 'utils/publicFormEndpoint';
+import { serverApiHost } from 'utils/serverApiHost';
 
 import { ButtonLink } from '../_components/button';
 import {
@@ -29,7 +30,7 @@ async function fetchForms(): Promise<Form[]> {
   cacheTag(formsCacheTag(selectedTeam.id));
 
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_HOST}/v1/teams/${selectedTeam.id}/forms`,
+    `${serverApiHost}/v1/teams/${selectedTeam.id}/forms`,
     {
       cache: 'no-store',
       headers: {

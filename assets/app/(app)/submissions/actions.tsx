@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 
 import { getProfileContext } from 'utils/profile';
+import { serverApiHost } from 'utils/serverApiHost';
 
 export async function markSelectedAsSpam(formData: FormData) {
   const selectedSubmissionIds = formData.getAll('submissionSelect');
@@ -11,7 +12,7 @@ export async function markSelectedAsSpam(formData: FormData) {
   for (const submissionId of selectedSubmissionIds) {
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_HOST}/v1/teams/${selectedTeam.id}/submissions/${submissionId}/spam`,
+        `${serverApiHost}/v1/teams/${selectedTeam.id}/submissions/${submissionId}/spam`,
         {
           method: 'PUT',
           headers: {
@@ -44,7 +45,7 @@ export async function markSelectedAsHam(formData: FormData) {
   for (const submissionId of selectedSubmissionIds) {
     try {
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_HOST}/v1/teams/${selectedTeam.id}/submissions/${submissionId}/ham`,
+        `${serverApiHost}/v1/teams/${selectedTeam.id}/submissions/${submissionId}/ham`,
         {
           method: 'PUT',
           headers: {

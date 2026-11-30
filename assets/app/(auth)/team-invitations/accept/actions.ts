@@ -11,6 +11,7 @@ import {
   fetchProfile,
   setCurrentTeamCookie,
 } from 'utils/profile';
+import { serverApiHost } from 'utils/serverApiHost';
 
 export interface AcceptInvitationState {
   message: string | null;
@@ -46,7 +47,7 @@ export async function acceptInvitationAction(
   }
 
   const response = await fetch(
-    `${process.env.NEXT_PUBLIC_API_HOST}/v1/team-invitations/${encodeURIComponent(token)}/accept`,
+    `${serverApiHost}/v1/team-invitations/${encodeURIComponent(token)}/accept`,
     {
       cache: 'no-store',
       method: 'POST',

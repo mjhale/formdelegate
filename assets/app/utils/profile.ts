@@ -7,6 +7,7 @@ import { cookies } from 'next/headers';
 import { cache } from 'react';
 
 import { profileCacheTag, teamCacheTag } from './cacheTags';
+import { serverApiHost } from './serverApiHost';
 
 export const CURRENT_TEAM_COOKIE = 'current_team_id';
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
@@ -37,16 +38,13 @@ export async function fetchProfile(
   accessToken: string,
   userId: string
 ): Promise<Profile> {
-  const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_HOST}/v1/users/${userId}`,
-    {
-      cache: 'no-store',
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${accessToken}`,
-      },
-    }
-  );
+  const res = await fetch(`${serverApiHost}/v1/users/${userId}`, {
+    cache: 'no-store',
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
 
   if (!res.ok) {
     throw new Error('Unable to fetch user profile.');

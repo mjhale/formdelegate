@@ -16,6 +16,7 @@ import {
   getProfileContext,
   setCurrentTeamCookie,
 } from 'utils/profile';
+import { serverApiHost } from 'utils/serverApiHost';
 
 export interface TeamManagementActionState {
   errors: Record<string, string[]>;
@@ -247,7 +248,7 @@ async function teamRequest(
   path: string,
   options: RequestInit
 ) {
-  return fetch(`${process.env.NEXT_PUBLIC_API_HOST}${path}`, {
+  return fetch(`${serverApiHost}${path}`, {
     ...options,
     cache: 'no-store',
     headers: {

@@ -11,6 +11,7 @@ import { Suspense } from 'react';
 
 import { plansCacheTag } from 'utils/cacheTags';
 import { getProfileContext } from 'utils/profile';
+import { serverApiHost } from 'utils/serverApiHost';
 
 import AccountNav from '../../_components/accountNav';
 import {
@@ -29,7 +30,7 @@ async function fetchPlans() {
   cacheTag(plansCacheTag);
 
   const { accessToken } = await getProfileContext();
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_HOST}/v1/plans`, {
+  const res = await fetch(`${serverApiHost}/v1/plans`, {
     cache: 'no-store',
     headers: {
       Accept: 'application/json',
@@ -46,16 +47,13 @@ async function fetchBillingUsage(
   accessToken: string,
   teamId: string
 ): Promise<BillingUsage> {
-  const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_HOST}/v1/teams/${teamId}/billing/usage`,
-    {
-      cache: 'no-store',
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${accessToken}`,
-      },
-    }
-  );
+  const res = await fetch(`${serverApiHost}/v1/teams/${teamId}/billing/usage`, {
+    cache: 'no-store',
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
 
   if (!res.ok) throw new Error('Unable to fetch billing usage.');
   const { data } = await res.json();

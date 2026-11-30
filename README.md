@@ -256,6 +256,11 @@ Build the frontend image with the public Next.js environment values for your dep
 - `NEXT_PUBLIC_DEPLOYMENT_ENV`
 - `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
 
+Server-side frontend requests use `INTERNAL_API_HOST` at runtime. The web image
+defaults to `http://formdelegate-api-1:4000` on the production Docker network.
+Override it when the API has a different internal address. Outside the image,
+the frontend falls back to `NEXT_PUBLIC_API_HOST`.
+
 ### First Run
 
 On the server, this deployment is managed from:

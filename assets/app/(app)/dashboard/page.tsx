@@ -15,6 +15,7 @@ import { connection } from 'next/server';
 import { Suspense } from 'react';
 
 import { fetchProfile, getProfileContext } from 'utils/profile';
+import { serverApiHost } from 'utils/serverApiHost';
 
 import AsyncPanelErrorBoundary from '../_components/asyncPanelErrorBoundary';
 import { ButtonLink } from '../_components/button';
@@ -39,13 +40,13 @@ async function getDashboardData() {
 
   const [activityResponse, formsResponse] = await Promise.all([
     fetch(
-      `${process.env.NEXT_PUBLIC_API_HOST}/v1/teams/${selectedTeam.id}/submissions/recent_activity`,
+      `${serverApiHost}/v1/teams/${selectedTeam.id}/submissions/recent_activity`,
       { cache: 'no-store', headers }
     ),
-    fetch(
-      `${process.env.NEXT_PUBLIC_API_HOST}/v1/teams/${selectedTeam.id}/forms`,
-      { cache: 'no-store', headers }
-    ),
+    fetch(`${serverApiHost}/v1/teams/${selectedTeam.id}/forms`, {
+      cache: 'no-store',
+      headers,
+    }),
   ]);
 
   if (!activityResponse.ok) {

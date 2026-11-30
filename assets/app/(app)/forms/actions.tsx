@@ -10,6 +10,7 @@ import { createFormSchema, updateFormSchema } from './formSchema';
 import { getReverifyFailureStatusUpdate } from './reverifyPolicy';
 import { formCacheTag, formsCacheTag } from 'utils/cacheTags';
 import { getProfileContext } from 'utils/profile';
+import { serverApiHost } from 'utils/serverApiHost';
 
 const reverifyEmailIntegrationSchema = z.object({
   formId: z.string().uuid(),
@@ -42,7 +43,7 @@ export async function updateForm(_currentState, formData) {
 
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_HOST}/v1/teams/${selectedTeam.id}/forms/${validatedData.data.id}`,
+      `${serverApiHost}/v1/teams/${selectedTeam.id}/forms/${validatedData.data.id}`,
       {
         body: JSON.stringify({
           form: serializeFormPayload(validatedData.data, formData),
@@ -100,7 +101,7 @@ export async function reverifyEmailIntegration(_currentState, payload) {
 
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_HOST}/v1/teams/${selectedTeam.id}/forms/${formId}/email_integrations/${integrationId}/verify`,
+      `${serverApiHost}/v1/teams/${selectedTeam.id}/forms/${formId}/email_integrations/${integrationId}/verify`,
       {
         method: 'POST',
         headers: {
@@ -150,7 +151,7 @@ export async function createForm(_currentState, formData) {
 
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_HOST}/v1/teams/${selectedTeam.id}/forms`,
+      `${serverApiHost}/v1/teams/${selectedTeam.id}/forms`,
       {
         body: JSON.stringify({
           form: serializeFormPayload(validatedData.data, formData),
@@ -249,7 +250,7 @@ export async function deleteForm(formId) {
 
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_HOST}/v1/teams/${selectedTeam.id}/forms/${formId}`,
+      `${serverApiHost}/v1/teams/${selectedTeam.id}/forms/${formId}`,
       {
         method: 'DELETE',
         headers: {

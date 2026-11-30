@@ -1,3 +1,4 @@
+import { serverApiHost } from 'utils/serverApiHost';
 import type { Metadata } from 'next';
 
 import { cookies } from 'next/headers';
@@ -12,7 +13,7 @@ async function verifyConfirmationToken(token: string) {
 
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_HOST}/v1/users/confirm?token=${token}`,
+      `${serverApiHost}/v1/users/confirm?token=${token}`,
       {
         cache: 'no-store',
         headers: {

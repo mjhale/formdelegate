@@ -9,6 +9,7 @@ import {
   fetchProfile,
   setCurrentTeamCookie,
 } from 'utils/profile';
+import { serverApiHost } from 'utils/serverApiHost';
 
 import {
   apiFieldErrorState,
@@ -49,7 +50,7 @@ export async function createUserAction(
   let signupResult: Awaited<ReturnType<typeof parseSignupResponse>>;
 
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_HOST}/v1/users`, {
+    const res = await fetch(`${serverApiHost}/v1/users`, {
       body: JSON.stringify({
         captcha: validatedData.data.captcha,
         user: validatedData.data.user,

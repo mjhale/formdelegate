@@ -6,6 +6,7 @@ import { Suspense } from 'react';
 import { reverifyEmailIntegration, updateForm } from '../../actions';
 import { formCacheTag, formsCacheTag } from 'utils/cacheTags';
 import { getProfileContext } from 'utils/profile';
+import { serverApiHost } from 'utils/serverApiHost';
 
 import { FormEditorSkeleton } from '../../../_components/skeletons';
 import DeleteFormSection from '../../deleteFormSection';
@@ -56,7 +57,7 @@ async function fetchForm(formId: string) {
   );
 
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_HOST}/v1/teams/${selectedTeam.id}/forms/${formId}`,
+    `${serverApiHost}/v1/teams/${selectedTeam.id}/forms/${formId}`,
     {
       cache: 'no-store',
       headers: {
