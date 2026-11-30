@@ -24,7 +24,7 @@ export default function ResetRequestForm() {
 
   return (
     <>
-      <form className="flex flex-col gap-y-4" action={formAction}>
+      <form className="flex flex-col gap-y-4" action={formAction} noValidate>
         {!!state?.message && (
           <p className="rounded-[10px] bg-fd-blush p-3.5 text-sm text-fd-navy">
             {state.message}
@@ -38,7 +38,12 @@ export default function ResetRequestForm() {
           <input
             name="email"
             id="email"
-            type="text"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             className={inputClass}
             aria-describedby="email.error"
           />

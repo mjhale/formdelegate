@@ -8,7 +8,7 @@ import {
   safeRedirectPath,
 } from 'utils/destination';
 
-import { textLinkClass } from '../../(site)/_components/formStyles';
+import { tapLinkClass } from '../../(site)/_components/formStyles';
 import AuthCard, { authNoteClass } from '../_components/authCard';
 import ResetPassword from './resetPassword';
 import ResetRequest from './resetRequest';
@@ -48,7 +48,7 @@ async function ResetPasswordContent({
       </AuthCard>
       <p className={authNoteClass}>
         Don't have an account?{' '}
-        <Link href={signupHref} className={textLinkClass}>
+        <Link href={signupHref} className={tapLinkClass}>
           Sign up
         </Link>
       </p>

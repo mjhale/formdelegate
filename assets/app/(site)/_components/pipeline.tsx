@@ -45,10 +45,16 @@ function CodeCard() {
         />
         <span className="ml-2">contact.html</span>
       </figcaption>
-      <pre className="m-0 flex-1 whitespace-pre-wrap break-words px-[22px] pb-[26px] pt-[22px] font-geist-mono text-sm leading-[1.75] text-[#d7e0ee]">
+      <pre className="m-0 flex-1 whitespace-pre-wrap break-words px-4 pb-[26px] pt-[22px] font-geist-mono text-[12.5px] leading-[1.75] text-[#d7e0ee] sm:px-[22px] sm:text-sm">
         <span className={tag}>{'<form'}</span>{' '}
-        <span className="rounded bg-fd-coral/15 px-1 py-0.5 text-[#ffd9c6]">
-          action="https://www.formdelegate.com/f/7c1e…"
+        <span className="rounded bg-fd-coral/15 box-decoration-clone px-1 py-0.5 text-[#ffd9c6]">
+          action=
+          <wbr />
+          "https://www.
+          <wbr />
+          formdelegate.com
+          <wbr />
+          /f/7c1e…"
         </span>
         {'\n      '}
         <span className={attr}>method="POST"</span>
@@ -146,7 +152,7 @@ function SubmissionCard() {
 
 export default function Pipeline() {
   return (
-    <div className="mt-[72px] grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_96px_minmax(0,1fr)]">
+    <div className="mt-12 grid sm:mt-[72px] grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_96px_minmax(0,1fr)]">
       <CodeCard />
       <Connector />
       <SubmissionCard />

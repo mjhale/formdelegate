@@ -79,41 +79,53 @@ export default function PricingPage() {
 
       <section
         aria-label="Plans"
-        className="mx-auto grid max-w-[1200px] gap-5 px-6 py-20 lg:grid-cols-3"
+        className="mx-auto grid max-w-[1200px] gap-4 px-6 py-12 lg:grid-cols-3 lg:gap-5 lg:py-20"
       >
         {plans.map((plan) => (
           <article
             key={plan.name}
-            className={`flex flex-col rounded-[18px] border p-7 ${
+            className={`flex flex-col rounded-[18px] border p-6 lg:p-7 ${
               plan.featured
                 ? 'border-fd-navy bg-fd-navy text-white shadow-[0_30px_60px_-20px_rgba(19,32,58,0.5)]'
                 : 'border-fd-sand bg-white'
             }`}
           >
-            <h2 className="text-lg font-semibold tracking-[-0.01em]">
-              {plan.name}
-            </h2>
-            <p
-              className={`mt-1 text-[15px] ${plan.featured ? 'text-[#b9c5d8]' : 'text-fd-slate'}`}
-            >
-              {plan.audience}
-            </p>
-            <p className="mt-7 flex items-baseline gap-1.5">
-              <span className="text-[52px] font-semibold leading-none tracking-[-0.04em]">
-                {plan.price}
-              </span>
-              {plan.period ? (
-                <span
-                  className={plan.featured ? 'text-[#b9c5d8]' : 'text-fd-slate'}
+            {/* Below the desktop breakpoint the price sits beside the plan
+                name, so the three stacked plans are shorter to compare. */}
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 lg:block">
+              <div>
+                <h2 className="text-lg font-semibold tracking-[-0.01em]">
+                  {plan.name}
+                </h2>
+                <p
+                  className={`mt-1 text-[15px] ${plan.featured ? 'text-[#b9c5d8]' : 'text-fd-slate'}`}
                 >
-                  {plan.period}
+                  {plan.audience}
+                </p>
+              </div>
+              <p className="flex items-baseline gap-1.5 lg:mt-7">
+                <span className="text-[40px] font-semibold leading-none tracking-[-0.04em] lg:text-[52px]">
+                  {plan.price}
                 </span>
-              ) : null}
-            </p>
+                {plan.period ? (
+                  <span
+                    className={
+                      plan.featured ? 'text-[#b9c5d8]' : 'text-fd-slate'
+                    }
+                  >
+                    {plan.period}
+                  </span>
+                ) : null}
+              </p>
+            </div>
             <ul
-              className={`mt-7 flex flex-1 flex-col gap-3 border-t pt-6 text-[15px] ${plan.featured ? 'border-white/15' : 'border-fd-line'}`}
+              className={`mt-5 flex flex-1 flex-col gap-3 border-t pt-5 text-[15px] lg:mt-7 lg:pt-6 ${plan.featured ? 'border-white/15' : 'border-fd-line'}`}
             >
-              {[...plan.limits, 'Unlimited forms'].map((limit) => (
+              {[
+                ...plan.limits,
+                'Unlimited forms',
+                'Teams and organizations',
+              ].map((limit) => (
                 <li key={limit} className="flex items-start gap-2.5">
                   <Check
                     aria-hidden="true"
@@ -127,7 +139,7 @@ export default function PricingPage() {
             </ul>
             <Link
               href="/signup"
-              className={`mt-8 inline-flex min-h-12 items-center justify-center rounded-full px-[22px] text-base font-medium transition-colors ${
+              className={`mt-6 inline-flex min-h-12 items-center justify-center rounded-full px-[22px] lg:mt-8 text-base font-medium transition-colors ${
                 plan.featured
                   ? 'bg-white text-fd-navy hover:bg-fd-cream'
                   : 'border border-[#d5dbe3] bg-white text-fd-navy hover:border-fd-navy'

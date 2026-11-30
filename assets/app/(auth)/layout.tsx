@@ -22,7 +22,7 @@ export default function AuthLayout({
       <header className="flex justify-center px-6 pb-9 pt-12">
         <Link
           href="/"
-          className="flex items-center gap-2.5 text-xl font-semibold tracking-[-0.03em] text-fd-navy"
+          className="flex min-h-11 items-center gap-2.5 text-xl font-semibold tracking-[-0.03em] text-fd-navy"
         >
           <LogoMark size={30} />
           Form Delegate
@@ -34,13 +34,13 @@ export default function AuthLayout({
       <footer>
         <nav
           aria-label="Footer"
-          className="flex flex-wrap justify-center gap-x-6 gap-y-2 px-6 pb-8 text-[13px] text-fd-slate"
+          className="flex flex-wrap justify-center gap-x-6 gap-y-2 px-6 pb-8 text-[13px] text-fd-slate max-lg:gap-x-2 max-lg:gap-y-0 max-lg:pb-5"
         >
           <a
             href="https://github.com/mjhale/formdelegate"
             target="_blank"
             rel="noopener"
-            className="transition-colors hover:text-fd-navy"
+            className="transition-colors hover:text-fd-navy max-lg:inline-flex max-lg:min-h-11 max-lg:items-center max-lg:px-2"
           >
             GitHub
           </a>
@@ -49,7 +49,7 @@ export default function AuthLayout({
               key={link.href}
               href={link.href}
               prefetch={false}
-              className="transition-colors hover:text-fd-navy"
+              className="transition-colors hover:text-fd-navy max-lg:inline-flex max-lg:min-h-11 max-lg:items-center max-lg:px-2"
             >
               {link.name}
             </Link>

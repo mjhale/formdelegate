@@ -39,16 +39,21 @@ export default function FeatureCards() {
     >
       <div className="flex flex-wrap gap-5">
         <article className={`${card} flex-[2_1_560px]`}>
-          <div className="bg-fd-blush px-7 pt-7" aria-hidden="true">
+          <div
+            className="bg-fd-blush px-5 pt-5 sm:px-7 sm:pt-7"
+            aria-hidden="true"
+          >
             <div className="rounded-t-xl bg-white pt-1.5">
               {inboxRows.map(([email, form, time], index) => (
                 <div
                   key={email}
-                  className={`grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_60px] gap-3 px-[18px] py-3 text-sm ${index > 0 ? 'border-t border-[#eef1f5]' : ''}`}
+                  className={`grid grid-cols-[minmax(0,1fr)_auto] gap-3 px-3.5 py-3 text-sm min-[360px]:grid-cols-[minmax(0,1fr)_64px_32px] sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_60px] sm:px-[18px] ${index > 0 ? 'border-t border-[#eef1f5]' : ''}`}
                 >
                   <span className="truncate font-medium">{email}</span>
                   <span className="text-fd-slate">{form}</span>
-                  <span className="text-right text-fd-slate">{time}</span>
+                  <span className="text-right text-fd-slate max-[359px]:hidden">
+                    {time}
+                  </span>
                 </div>
               ))}
             </div>

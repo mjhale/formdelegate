@@ -1,6 +1,7 @@
 import Link from 'next/link';
 
 import { LogoMark } from './logo';
+import { isExternal, siteNav } from './siteNav';
 import { Tile, palette as c, type TileSpec } from './tiles';
 
 const bandTiles: Omit<TileSpec, 'row'>[] = [
@@ -21,31 +22,10 @@ const bandTiles: Omit<TileSpec, 'row'>[] = [
   { col: 14, bg: c.flame, shape: 'tr', fill: c.navy },
 ];
 
-const columns = [
-  {
-    title: 'Product',
-    links: [
-      { name: 'Pricing', href: '/pricing' },
-      { name: 'FAQ', href: '/faq' },
-    ],
-  },
-  {
-    title: 'Company',
-    links: [
-      { name: 'Contact', href: '/contact' },
-      { name: 'GitHub', href: 'https://github.com/mjhale/formdelegate' },
-    ],
-  },
-  {
-    title: 'Legal',
-    links: [
-      { name: 'Privacy Policy', href: '/privacy' },
-      { name: 'Terms of Service', href: '/tos' },
-    ],
-  },
-];
-
 const linkClass = 'text-[#e6ecf5] transition-colors hover:text-fd-coral';
+
+// Below the desktop breakpoint each link is a 44px-tall tap target.
+const columnLinkClass = `max-lg:inline-flex max-lg:min-h-11 max-lg:items-center ${linkClass}`;
 
 export default function SiteFooter() {
   return (
@@ -54,7 +34,7 @@ export default function SiteFooter() {
         <div className="min-w-0 flex-[1_1_260px]">
           <Link
             href="/"
-            className={`inline-flex items-center gap-2.5 text-xl font-semibold tracking-[-0.03em] ${linkClass}`}
+            className={`inline-flex min-h-11 items-center gap-2.5 text-xl font-semibold tracking-[-0.03em] ${linkClass}`}
           >
             <LogoMark size={30} reversed />
             Form Delegate
@@ -67,19 +47,22 @@ export default function SiteFooter() {
           aria-label="Footer"
           className="flex flex-wrap gap-x-[72px] gap-y-8 text-[15px]"
         >
-          {columns.map((column) => (
-            <div key={column.title} className="flex flex-col gap-3">
-              <span className="text-[13px] font-semibold uppercase tracking-[0.06em] text-fd-mist">
+          {siteNav.map((column) => (
+            <div
+              key={column.title}
+              className="flex flex-col gap-3 max-lg:gap-0"
+            >
+              <span className="text-[13px] font-semibold uppercase tracking-[0.06em] text-fd-mist max-lg:mb-1">
                 {column.title}
               </span>
               {column.links.map((link) =>
-                link.href.startsWith('http') ? (
+                isExternal(link.href) ? (
                   <a
                     key={link.name}
                     href={link.href}
                     target="_blank"
                     rel="noopener"
-                    className={linkClass}
+                    className={columnLinkClass}
                   >
                     {link.name}
                   </a>
@@ -88,7 +71,7 @@ export default function SiteFooter() {
                     key={link.name}
                     href={link.href}
                     prefetch={false}
-                    className={linkClass}
+                    className={columnLinkClass}
                   >
                     {link.name}
                   </Link>

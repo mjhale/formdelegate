@@ -17,3 +17,7 @@ export const primaryButtonClass =
 
 export const textLinkClass =
   'font-medium text-fd-navy underline decoration-fd-coral decoration-2 underline-offset-4 hover:text-brand';
+
+// For a text link that is the only route to a page ("Sign up", "Reset it"):
+// the same look, with a 44px-tall hit area that does not move the text.
+export const tapLinkClass = `-my-3 inline-block py-3 ${textLinkClass}`;

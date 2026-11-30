@@ -12,7 +12,7 @@ import {
   InvitationAccountSwitchLink,
   TeamInvitationAuthContext,
 } from '_components/teamInvitationAuthContext';
-import { textLinkClass } from '../../(site)/_components/formStyles';
+import { tapLinkClass } from '../../(site)/_components/formStyles';
 import AuthCard, {
   authNoteClass,
   authTitleClass,
@@ -60,7 +60,7 @@ async function LoginPageContent({
         />
         <p className="pt-5 text-right text-sm text-fd-slate">
           Forgot your password?{' '}
-          <Link href={resetHref} className={textLinkClass}>
+          <Link href={resetHref} className={tapLinkClass}>
             Reset it
           </Link>
           {isInvitationLogin ? ', then return to this invitation.' : null}
@@ -77,7 +77,7 @@ async function LoginPageContent({
       ) : (
         <p className={authNoteClass}>
           Don't have an account?{' '}
-          <Link href={signupHref} className={textLinkClass}>
+          <Link href={signupHref} className={tapLinkClass}>
             Sign up
           </Link>
         </p>

@@ -13,6 +13,7 @@ import {
   InvitationAccountSwitchLink,
   TeamInvitationAuthContext,
 } from '_components/teamInvitationAuthContext';
+import { tapLinkClass } from '../_components/formStyles';
 import { Waves } from '../_components/midCentury';
 import SignupForm from './form';
 
@@ -20,7 +21,28 @@ const benefits = [
   'Free for up to 100 submissions a month',
   'No credit card required',
   'Unlimited forms',
+  'Invite your team to share forms and submissions',
 ];
+
+// Shown inside the cream panel on wide screens and below the form on
+// narrow ones, so a phone visitor reaches the first field sooner.
+function Benefits({ className }: { className: string }) {
+  return (
+    <ul className={`flex-col gap-3 text-[15px] ${className}`}>
+      {benefits.map((benefit) => (
+        <li key={benefit} className="flex items-start gap-2.5">
+          <Check
+            aria-hidden="true"
+            size={18}
+            strokeWidth={2.4}
+            className="mt-0.5 shrink-0 text-brand"
+          />
+          {benefit}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function SignupPage({
   searchParams,
@@ -68,33 +90,21 @@ async function SignupPageContent({
   }
 
   return (
-    <div className="mx-auto grid max-w-[1200px] gap-10 px-6 py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-16 lg:py-20">
-      <section className="relative flex min-h-[320px] flex-col overflow-hidden rounded-[24px] bg-fd-cream lg:min-h-[640px]">
-        <div className="relative z-[1] p-8 lg:p-11">
+    <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-7 px-6 pb-14 pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-16 lg:py-20">
+      <section className="relative flex flex-col overflow-hidden rounded-[24px] bg-fd-cream lg:min-h-[640px]">
+        <div className="relative z-[1] p-6 lg:p-11">
           <p className="font-geist-mono text-xs uppercase tracking-[0.1em] text-brand">
             Sign up
           </p>
           <h1 className="mt-4 text-[clamp(34px,4.2vw,54px)] font-semibold leading-[1] tracking-[-0.04em]">
             Create your account.
           </h1>
-          <p className="mt-5 max-w-[420px] text-lg leading-[1.5] text-fd-slate">
+          <p className="mt-3 max-w-[420px] text-lg leading-[1.5] text-fd-slate lg:mt-5">
             Your first form can be taking submissions in a few minutes.
           </p>
-          <ul className="mt-7 flex flex-col gap-3 text-[15px]">
-            {benefits.map((benefit) => (
-              <li key={benefit} className="flex items-start gap-2.5">
-                <Check
-                  aria-hidden="true"
-                  size={18}
-                  strokeWidth={2.4}
-                  className="mt-0.5 shrink-0 text-brand"
-                />
-                {benefit}
-              </li>
-            ))}
-          </ul>
+          <Benefits className="mt-7 hidden lg:flex" />
         </div>
-        <div className="relative mt-auto h-40 lg:h-[300px]">
+        <div className="relative mt-auto hidden h-[300px] lg:block">
           <Waves />
         </div>
       </section>
@@ -103,13 +113,20 @@ async function SignupPageContent({
         <SignupForm destination={safeDestination} />
         <p className="mt-6 text-center text-[15px] text-fd-slate">
           Already have an account?{' '}
-          <Link
-            href={loginHref}
-            className="font-medium text-fd-navy underline decoration-fd-coral decoration-2 underline-offset-4 hover:text-brand"
-          >
+          <Link href={loginHref} className={tapLinkClass}>
             Sign in
           </Link>
         </p>
+        {/* The cream panel's second half on narrow screens: the benefits
+            over the same wave art the wide layout uses. */}
+        <div className="relative mt-8 overflow-hidden rounded-[24px] bg-fd-cream lg:hidden">
+          <div className="relative z-[1] p-6">
+            <Benefits className="flex" />
+          </div>
+          <div className="relative h-[150px]">
+            <Waves />
+          </div>
+        </div>
       </section>
     </div>
   );
@@ -117,8 +134,8 @@ async function SignupPageContent({
 
 function SignupPageFallback() {
   return (
-    <div className="mx-auto grid max-w-[1200px] gap-10 px-6 py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-16 lg:py-20">
-      <div className="min-h-[320px] animate-pulse rounded-[24px] bg-fd-cream lg:min-h-[640px]" />
+    <div className="mx-auto grid max-w-[1200px] gap-7 px-6 pb-14 pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-16 lg:py-20">
+      <div className="min-h-[190px] animate-pulse rounded-[24px] bg-fd-cream lg:min-h-[640px]" />
       <div className="h-96 animate-pulse rounded-[18px] bg-[#f4f6f9]" />
     </div>
   );

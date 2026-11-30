@@ -92,6 +92,7 @@ export default function SignupForm({
       <form
         className="flex flex-col gap-y-3"
         action={formAction}
+        noValidate
         aria-busy={pending}
       >
         <input
@@ -112,7 +113,11 @@ export default function SignupForm({
             autoComplete="email"
             value={values.email}
             onChange={(event) => updateValue('email', event.target.value)}
-            type="text"
+            type="email"
+            inputMode="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             className={inputClass}
             aria-describedby="user.email.error"
           />
@@ -187,8 +192,10 @@ export default function SignupForm({
           {errorsFor('password_confirmation')}
         </div>
 
-        {/* Captcha */}
-        <div className="mt-1 flex">
+        {/* Captcha. The widget is 303px wide and 78px tall: the height is
+            reserved so it does not push the button down as it loads, and it
+            is scaled to fit screens narrower than its width. */}
+        <div className="mt-1 flex min-h-[78px] max-[350px]:origin-left max-[350px]:scale-[0.89]">
           <HCaptcha
             key={captchaResets}
             reCaptchaCompat={false}

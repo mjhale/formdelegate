@@ -11,7 +11,7 @@ export default function IndexPage() {
     <>
       <section className="relative overflow-hidden">
         <HeroArt />
-        <div className="relative mx-auto max-w-[1200px] px-6 pb-24 pt-[88px]">
+        <div className="relative mx-auto max-w-[1200px] px-6 pb-24 pt-10 sm:pt-[88px]">
           <div className="max-w-[640px] xl:max-w-[min(660px,50%)]">
             <h1 className="text-[clamp(44px,5.8vw,84px)] font-semibold leading-[0.96] tracking-[-0.045em]">
               <span className="block whitespace-nowrap">HTML forms,</span>
