@@ -133,7 +133,7 @@ export default function FeatureCards() {
                 Webhook
               </span>
               <Arrow />
-              <span className="rounded-full bg-fd-navy px-4 py-2.5 text-sm font-medium text-white">
+              <span className="rounded-full bg-white px-4 py-2.5 text-sm font-medium">
                 AI workflow
               </span>
             </div>
