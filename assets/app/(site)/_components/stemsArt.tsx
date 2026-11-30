@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 import { palette as c } from './tiles';
 
@@ -58,13 +58,18 @@ function stemPath(x: number, height: number) {
   return `M${x} ${-height}V${-BASE - turn}Q${x} ${-BASE} ${inward} ${-BASE}H0`;
 }
 
-// One run of the animation: a ring closes in on the hub (a submission arriving),
-// the hub beats, then a pulse travels up every stem at the same speed and
-// disappears into its cup (the submission being delivered).
-const CYCLE = 4.6; // seconds
-const INTAKE = 0.6; // seconds before the pulses leave the hub
+// One run of the animation: a ring closes in on the hub (a submission
+// arriving), the hub beats, then a streak of light runs up every stem at the
+// same speed. As each streak lands, its cup sweeps open into a full circle,
+// a dot settles in its centre and a ring ripples outward.
+const CYCLE = 5.4; // seconds
+const INTAKE = 0.6; // seconds before the streaks leave the hub
 const SPEED = 600; // pixels per second
-const SCROLL_DELAY = 700; // milliseconds between scrolling in and playing
+const STREAK = 110; // length of each streak, in pixels
+const SCROLL_DELAY = 350; // milliseconds between scrolling in and playing
+// Playing it again first runs the whole thing backwards, much faster: dots
+// shrink, cups fold shut and the streaks run back down into the hub.
+const REWIND = 1.3; // seconds
 
 function stemLength(x: number, height: number) {
   if (x === 0) {
@@ -77,18 +82,31 @@ function stemLength(x: number, height: number) {
   return height - BASE - turn + 1.62 * turn + (Math.abs(x) - turn);
 }
 
-// The stem paths are drawn cup-to-hub, so the pulse runs them backwards.
-function pulseTiming(x: number, height: number) {
-  const start = INTAKE / CYCLE;
-  const end = Math.min(0.98, start + stemLength(x, height) / SPEED / CYCLE);
-  const fade = 0.012;
-  const t = (value: number) => value.toFixed(3);
+const t = (value: number) => value.toFixed(3);
+// A moment of the run, as the matching moment of the rewind.
+const back = (value: number) => t(1 - value);
 
-  return {
-    motion: `0;${t(start)};${t(end)};1`,
-    opacity: `0;${t(start)};${t(start + fade)};${t(end - fade)};${t(end)};1`,
-  };
+// Key moments for one stem, as fractions of the whole run.
+function stemTiming(x: number, height: number) {
+  const length = stemLength(x, height);
+  const start = INTAKE / CYCLE;
+  // When the streak's head reaches the cup.
+  const arrive = Math.min(0.8, start + length / SPEED / CYCLE);
+
+  return { length, start, arrive };
 }
+
+// Dot that settles in the middle of a filled cup: always a contrasting colour.
+function centreColor(fill: string) {
+  if (fill === c.navy) {
+    return c.coral;
+  }
+
+  return fill === c.peach || fill === c.coral ? c.navy : c.cream;
+}
+
+const EASE = '0.3 0 0.2 1';
+const LINEAR = '0 0 1 1';
 
 const beat = `0;${(INTAKE / CYCLE).toFixed(3)};${((INTAKE + 0.5) / CYCLE).toFixed(3)};1`;
 
@@ -96,13 +114,39 @@ export default function StemsArt() {
   const svgRef = useRef<SVGSVGElement>(null);
   const hubRef = useRef<HTMLSpanElement>(null);
 
+  const phase = useRef<'fresh' | 'busy' | 'played'>('fresh');
+  const phaseTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
   // The animation plays once each time it is triggered: a moment after the
-  // hub scrolls into view, and whenever the pointer moves onto the hub.
-  const play = () => {
-    svgRef.current
-      ?.querySelectorAll<SVGAnimationElement>('animate, animateMotion')
-      .forEach((animation) => animation.beginElement());
-  };
+  // hub scrolls into view, and whenever the pointer moves onto the hub. If it
+  // has already played, it rewinds first and then plays straight away.
+  const play = useCallback(() => {
+    const begin = (selector: string) => {
+      svgRef.current
+        ?.querySelectorAll<SVGAnimationElement>(selector)
+        .forEach((animation) => animation.beginElement());
+    };
+
+    if (phase.current === 'busy') {
+      return;
+    }
+
+    const forward = () => {
+      begin('animate:not(.rewind)');
+      phaseTimer.current = setTimeout(() => {
+        phase.current = 'played';
+      }, CYCLE * 1000);
+    };
+
+    if (phase.current === 'played') {
+      begin('animate.rewind');
+      phaseTimer.current = setTimeout(forward, REWIND * 1000);
+    } else {
+      forward();
+    }
+
+    phase.current = 'busy';
+  }, []);
 
   useEffect(() => {
     const hub = hubRef.current;
@@ -121,17 +165,18 @@ export default function StemsArt() {
           timer = setTimeout(play, SCROLL_DELAY);
         }
       },
-      // Only counts once the hub is a quarter of the way up the screen.
-      { rootMargin: '0px 0px -25% 0px' }
+      // Only counts once the hub has cleared the bottom edge of the screen.
+      { rootMargin: '0px 0px -8% 0px' }
     );
 
     observer.observe(hub);
 
     return () => {
       clearTimeout(timer);
+      clearTimeout(phaseTimer.current);
       observer.disconnect();
     };
-  }, []);
+  }, [play]);
 
   return (
     <>
@@ -156,32 +201,54 @@ export default function StemsArt() {
             {/* Moving parts are hidden for visitors who ask for less motion. */}
             <g className="motion-reduce:hidden">
               {stems.map((stem) => {
-                const timing = pulseTiming(stem.x, stem.height);
+                const { length, start, arrive } = stemTiming(
+                  stem.x,
+                  stem.height
+                );
+                // The stem paths run cup-to-hub and are measured as length 1,
+                // so the streak starts past the hub end and slides to the cup.
+                const streak = STREAK / length;
+                const drained = Math.min(0.99, arrive + streak / 2);
+                const values = `-1.05;-1.05;0;${t(streak + 0.05)};${t(streak + 0.05)}`;
+                const keyTimes = `0;${t(start)};${t(arrive)};${t(drained)};1`;
 
-                return (
-                  <circle
-                    key={`pulse-${stem.x}`}
-                    r={4}
-                    fill={c.flame}
-                    opacity={0}
+                return [
+                  { width: 10, opacity: 0.22 },
+                  { width: 3.5, opacity: 1 },
+                ].map((layer) => (
+                  <path
+                    key={`streak-${stem.x}-${layer.width}`}
+                    d={stemPath(stem.x, stem.height)}
+                    pathLength={1}
+                    fill="none"
+                    stroke={c.flame}
+                    strokeWidth={layer.width}
+                    strokeOpacity={layer.opacity}
+                    strokeLinecap="round"
+                    strokeDasharray={`${t(streak)} 3`}
+                    strokeDashoffset={-1.05}
                   >
-                    <animateMotion
-                      path={stemPath(stem.x, stem.height)}
+                    <animate
+                      attributeName="stroke-dashoffset"
                       dur={`${CYCLE}s`}
                       begin="indefinite"
-                      calcMode="linear"
-                      keyPoints="1;1;0;0"
-                      keyTimes={timing.motion}
+                      calcMode="spline"
+                      values={values}
+                      keyTimes={keyTimes}
+                      keySplines={`${LINEAR};0.35 0 0.35 1;${LINEAR};${LINEAR}`}
                     />
                     <animate
-                      attributeName="opacity"
-                      dur={`${CYCLE}s`}
+                      className="rewind"
+                      attributeName="stroke-dashoffset"
+                      dur={`${REWIND}s`}
                       begin="indefinite"
-                      values="0;0;1;1;0;0"
-                      keyTimes={timing.opacity}
+                      calcMode="spline"
+                      values={`${t(streak + 0.05)};${t(streak + 0.05)};0;-1.05;-1.05`}
+                      keyTimes={`0;${back(drained)};${back(arrive)};${back(start)};1`}
+                      keySplines={`${LINEAR};${LINEAR};0.35 0 0.35 1;${LINEAR}`}
                     />
-                  </circle>
-                );
+                  </path>
+                ));
               })}
             </g>
             {stems.map((stem) => (
@@ -191,6 +258,114 @@ export default function StemsArt() {
                 fill={stem.fill}
               />
             ))}
+            {/* Delivered: as its streak lands, each cup sweeps open from one
+                side to the other into a full circle, a ring ripples out from
+                it and a dot settles in its centre. The circle and dot stay
+                until the animation is played again. */}
+            <g className="motion-reduce:hidden">
+              {stems.map((stem) => {
+                const { arrive } = stemTiming(stem.x, stem.height);
+                const y = -stem.height;
+                const half = stem.r / 2;
+                // A thick arc at half the radius covers the top half-disc, so
+                // revealing the stroke sweeps it open like a fan. It starts
+                // 1.5px below the flat edge to overlap the lower half and
+                // avoid a hairline between the two.
+                const sweepsFromLeft = stem.x <= 0;
+                const from = sweepsFromLeft ? stem.x - half : stem.x + half;
+                const to = sweepsFromLeft ? stem.x + half : stem.x - half;
+                const arc = `M${from} ${y + 1.5}V${y}A${half} ${half} 0 0 ${sweepsFromLeft ? 1 : 0} ${to} ${y}V${y + 1.5}`;
+                const dot = stem.r * 0.3;
+
+                return (
+                  <g key={`bloom-${stem.x}`}>
+                    <circle
+                      cx={stem.x}
+                      cy={y}
+                      r={stem.r}
+                      fill="none"
+                      stroke={stem.fill}
+                      strokeWidth={2}
+                      opacity={0}
+                    >
+                      <animate
+                        attributeName="r"
+                        dur={`${CYCLE}s`}
+                        begin="indefinite"
+                        calcMode="spline"
+                        values={`${stem.r};${stem.r};${t(stem.r * 1.9)};${t(stem.r * 1.9)}`}
+                        keyTimes={`0;${t(arrive + 0.05)};${t(arrive + 0.19)};1`}
+                        keySplines={`${LINEAR};0.1 0.6 0.3 1;${LINEAR}`}
+                      />
+                      <animate
+                        attributeName="opacity"
+                        dur={`${CYCLE}s`}
+                        begin="indefinite"
+                        values="0;0;0.6;0;0"
+                        keyTimes={`0;${t(arrive + 0.05)};${t(arrive + 0.06)};${t(arrive + 0.19)};1`}
+                      />
+                    </circle>
+                    <path
+                      d={arc}
+                      pathLength={1}
+                      fill="none"
+                      stroke={stem.fill}
+                      strokeWidth={stem.r}
+                      strokeDasharray="1 1"
+                      strokeDashoffset={1}
+                    >
+                      <animate
+                        attributeName="stroke-dashoffset"
+                        dur={`${CYCLE}s`}
+                        begin="indefinite"
+                        fill="freeze"
+                        calcMode="spline"
+                        values="1;1;0;0"
+                        keyTimes={`0;${t(arrive)};${t(arrive + 0.085)};1`}
+                        keySplines={`${LINEAR};${EASE};${LINEAR}`}
+                      />
+                      <animate
+                        className="rewind"
+                        attributeName="stroke-dashoffset"
+                        dur={`${REWIND}s`}
+                        begin="indefinite"
+                        fill="freeze"
+                        calcMode="spline"
+                        values="0;0;1;1"
+                        keyTimes={`0;${back(arrive + 0.085)};${back(arrive)};1`}
+                        keySplines={`${LINEAR};${EASE};${LINEAR}`}
+                      />
+                    </path>
+                    <circle
+                      cx={stem.x}
+                      cy={y}
+                      r={0}
+                      fill={centreColor(stem.fill)}
+                    >
+                      <animate
+                        attributeName="r"
+                        dur={`${CYCLE}s`}
+                        begin="indefinite"
+                        fill="freeze"
+                        calcMode="spline"
+                        values={`0;0;${t(dot * 1.45)};${t(dot)};${t(dot)}`}
+                        keyTimes={`0;${t(arrive + 0.06)};${t(arrive + 0.11)};${t(arrive + 0.16)};1`}
+                        keySplines={`${LINEAR};0.2 0.8 0.3 1;0.4 0 0.6 1;${LINEAR}`}
+                      />
+                      <animate
+                        className="rewind"
+                        attributeName="r"
+                        dur={`${REWIND}s`}
+                        begin="indefinite"
+                        fill="freeze"
+                        values={`${t(dot)};${t(dot)};0;0`}
+                        keyTimes={`0;${back(arrive + 0.16)};${back(arrive + 0.06)};1`}
+                      />
+                    </circle>
+                  </g>
+                );
+              })}
+            </g>
             <g className="motion-reduce:hidden">
               {/* Arriving: a ring closes in on the hub. */}
               <circle
@@ -214,6 +389,23 @@ export default function StemsArt() {
                   begin="indefinite"
                   values="0;0.8;0;0"
                   keyTimes={`0;${(INTAKE / CYCLE / 2).toFixed(3)};${(INTAKE / CYCLE).toFixed(3)};1`}
+                />
+                {/* Rewinding: the ring opens back out as the streaks return. */}
+                <animate
+                  className="rewind"
+                  attributeName="r"
+                  dur={`${REWIND}s`}
+                  begin="indefinite"
+                  values="15;15;46"
+                  keyTimes={`0;${back(INTAKE / CYCLE)};1`}
+                />
+                <animate
+                  className="rewind"
+                  attributeName="opacity"
+                  dur={`${REWIND}s`}
+                  begin="indefinite"
+                  values="0;0;0.8;0"
+                  keyTimes={`0;${back(INTAKE / CYCLE)};${back(INTAKE / CYCLE / 2)};1`}
                 />
               </circle>
               {/* Delivering: a ring spreads out as the pulses leave. */}
@@ -267,12 +459,15 @@ export default function StemsArt() {
           </g>
         </svg>
       </svg>
-      {/* Sits over the hub: hovering it replays the animation, and it marks
-          where the hub is for the scroll check above. */}
+      {/* Sits over the hub: hovering it with a mouse replays the animation
+          (a tap does nothing), and it marks where the hub is for the scroll
+          check above. */}
       <span
         ref={hubRef}
         aria-hidden="true"
-        onMouseEnter={play}
+        onPointerEnter={(event) => {
+          if (event.pointerType === 'mouse') play();
+        }}
         className="absolute bottom-[18px] left-1/2 z-10 -ml-[22px] size-11 rounded-full max-md:bottom-[6px]"
       />
     </>
