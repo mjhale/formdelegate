@@ -2,6 +2,12 @@
  * @type {import('next').NextConfig}
  */
 const nextConfig = {
+  // Extra hostnames allowed to load the dev server, comma separated, such as
+  // a tunnel or tailnet name used to test on a phone. Set in a local env file.
+  allowedDevOrigins: (process.env.DEV_ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
   cacheComponents: true,
   distDir: process.env.NEXT_DIST_DIR || '.next',
   partialPrefetching: true,
