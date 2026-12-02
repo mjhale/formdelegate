@@ -415,7 +415,7 @@ defmodule FormDelegate.BillingCounts do
 
   defp usage_status(used, limit) do
     cond do
-      used > grace_limit(limit) -> :blocked
+      used >= grace_limit(limit) -> :blocked
       used >= limit -> :over_limit
       used >= warning_limit(limit) -> :warning
       true -> :ok
