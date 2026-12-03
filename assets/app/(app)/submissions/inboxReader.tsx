@@ -11,6 +11,7 @@ import ModerationDetails, {
   isHeld,
   moderationLabel,
 } from './moderationDetails';
+import { AttachmentLinks } from './submission';
 
 type Message = {
   id: string;
@@ -230,14 +231,7 @@ export default function InboxReader({
                             ) : typeof value === 'string' ? (
                               value
                             ) : (
-                              <a
-                                href={value.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="underline"
-                              >
-                                {value.file_name}
-                              </a>
+                              <AttachmentLinks files={value} />
                             )}
                           </dd>
                         </div>

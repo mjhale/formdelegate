@@ -1,15 +1,15 @@
 import Form from 'types/form';
 
-interface FileUploadField {
+export interface FileUploadField {
   field_name: string;
   file_name: string;
-  file_size: string;
+  file_size: number;
   url: string;
 }
 
 export default interface Submission {
   body: string;
-  data: Record<string, string | FileUploadField>;
+  data: Record<string, string | FileUploadField | FileUploadField[]>;
   flagged_at: string | null;
   flagged_type: { type: string } | string | null;
   moderation_status?:

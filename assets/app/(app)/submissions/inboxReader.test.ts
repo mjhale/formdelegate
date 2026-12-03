@@ -14,7 +14,7 @@ const submission: Submission = {
     attachment: {
       field_name: 'attachment',
       file_name: 'request.pdf',
-      file_size: '1200',
+      file_size: 1200,
       url: 'https://example.com/request.pdf',
     },
   },
@@ -68,6 +68,28 @@ describe('real submissions inbox', () => {
     assert.ok(!markup.includes('draft a reply'));
     assert.ok(!markup.includes('Drafts stay here'));
     assert.ok(!markup.includes('Email sending not connected'));
+  });
+
+  it('links each attachment from a multi-file field', () => {
+    const file = {
+      field_name: 'docs',
+      file_size: 100,
+      file_name: 'one.txt',
+      url: 'https://example.test/one',
+    };
+    const markup = renderInbox([
+      {
+        ...submission,
+        data: {
+          docs: [
+            file,
+            { ...file, file_name: 'two.txt', url: 'https://example.test/two' },
+          ],
+        },
+      },
+    ]);
+    assert.match(markup, /href="https:\/\/example\.test\/one"/);
+    assert.match(markup, /href="https:\/\/example\.test\/two"/);
   });
 
   it('shows the non-sending composer only when explicitly enabled', () => {

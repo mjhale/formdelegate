@@ -4,6 +4,8 @@ const host = '127.0.0.1';
 const port = 3101;
 const frontendOrigin = 'http://127.0.0.1:3100';
 const preservedMessage = '  Symbols &=+ stay\non two lines  ';
+const notificationTeamId = '30303030-3030-4030-8030-303030303030';
+const notificationSubmissionId = '40404040-4040-4040-8040-404040404040';
 
 const corsHeaders = {
   'Access-Control-Allow-Headers': 'Accept, Content-Type',
@@ -246,7 +248,18 @@ const server = createServer(async (request, response) => {
       data: {
         current_membership: membership,
         current_team: team,
-        memberships: [membership],
+        memberships: [
+          membership,
+          {
+            ...membership,
+            id: 'membership-notifications',
+            team: {
+              ...team,
+              id: notificationTeamId,
+              name: 'Notifications team',
+            },
+          },
+        ],
         user: {
           confirmed_at: null,
           email: 'member@example.test',
@@ -255,6 +268,31 @@ const server = createServer(async (request, response) => {
           is_admin: false,
           name: 'E2E Member',
         },
+      },
+    });
+    return;
+  }
+
+  if (
+    request.method === 'GET' &&
+    url.pathname ===
+      `/v1/teams/${notificationTeamId}/submissions/${notificationSubmissionId}`
+  ) {
+    if (request.headers.authorization !== 'Bearer e2e-token-member') {
+      sendJson(response, 401, { error: { code: 401, type: 'UNAUTHORIZED' } });
+      return;
+    }
+
+    sendJson(response, 200, {
+      data: {
+        id: notificationSubmissionId,
+        form: {
+          name: 'Notifications contact form',
+          team_id: notificationTeamId,
+        },
+        data: { message: 'Message for the notifications team' },
+        inserted_at: '2026-12-01T10:00:00Z',
+        moderation_status: 'accepted',
       },
     });
     return;

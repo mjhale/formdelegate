@@ -1,10 +1,5 @@
 'use client';
 
-import ModerationDetails, {
-  isHeld,
-  moderationLabel,
-} from './moderationDetails';
-
 import type SubmissionType from 'types/submission';
 
 import clsx from 'clsx';
@@ -13,6 +8,11 @@ import { useState } from 'react';
 
 import formatRelativeTime from 'utils/formatRelativeTime';
 import { useInterval } from 'utils/useInterval';
+
+import ModerationDetails, {
+  isHeld,
+  moderationLabel,
+} from './moderationDetails';
 
 export default function Submission({
   submission,
@@ -120,7 +120,7 @@ export default function Submission({
   );
 }
 
-function ExpandedSubmissionView({
+export function ExpandedSubmissionView({
   id,
   submission,
 }: {
@@ -163,12 +163,7 @@ function ExpandedSubmissionView({
         <Detail key={key} label={key} value={value} />
       ))}
       {fileFields.map(([key, value]) => {
-        if (
-          value &&
-          typeof value === 'object' &&
-          'url' in value &&
-          'file_name' in value
-        ) {
+        if (value && typeof value === 'object') {
           return (
             <div
               className="min-w-0 [&_dd]:m-0 [&_dd]:text-[11px] [&_dd]:text-[#424349] [&_dd]:[overflow-wrap:anywhere] [&_dt]:mb-1 [&_dt]:text-[9px] [&_dt]:font-[760] [&_dt]:uppercase [&_dt]:tracking-[0.06em] [&_dt]:text-[#888990]"
@@ -176,9 +171,7 @@ function ExpandedSubmissionView({
             >
               <dt>{key}</dt>
               <dd>
-                <a className="underline" href={value.url}>
-                  {value.file_name}
-                </a>
+                <AttachmentLinks files={value} />
               </dd>
             </div>
           );
@@ -190,6 +183,26 @@ function ExpandedSubmissionView({
       })}
     </dl>
   );
+}
+
+export function AttachmentLinks({
+  files,
+}: {
+  files: Exclude<SubmissionType['data'][string], string>;
+}) {
+  const attachments = Array.isArray(files) ? files : [files];
+
+  return attachments.map((file, index) => (
+    <a
+      className="block underline"
+      href={file.url}
+      key={index}
+      target="_blank"
+      rel="noreferrer"
+    >
+      {file.file_name}
+    </a>
+  ));
 }
 
 function Detail({ label, value }: { label: string; value: string }) {
