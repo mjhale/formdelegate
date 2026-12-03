@@ -194,11 +194,15 @@ async function getBackendValidationErrorState(
     reverifyRequestId?: string;
   } = {}
 ) {
-  if (res.status !== 400 && res.status !== 422) {
+  if (![400, 422, 503].includes(res.status)) {
     return null;
   }
 
   const body = await getJsonResponseBody(res);
+  if (res.status === 503 && body?.error?.type !== 'PLAN_GRACE_LIMIT_EXCEEDED') {
+    return null;
+  }
+
   const messages = getBackendValidationMessages(body);
   const errorMessages = messages.length > 0 ? messages : [fallbackMessage];
   const statusUpdate =
