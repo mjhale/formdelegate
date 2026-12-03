@@ -1,6 +1,38 @@
 defmodule FormDelegateWeb.ErrorView do
   use FormDelegateWeb, :view
 
+  def render("403.html", %{type: "SUBMISSION_SOURCE_NOT_ALLOWED"} = assigns) do
+    render(
+      "submission_error.html",
+      Map.put(
+        assigns,
+        :message,
+        "This form cannot accept submissions from this website. Return to the original form or contact the site owner."
+      )
+    )
+  end
+
+  def render("403.html", assigns) do
+    render(
+      "submission_error.html",
+      Map.put(assigns, :message, "This form cannot accept submissions. Contact the site owner.")
+    )
+  end
+
+  def render("404.html", assigns) do
+    render(
+      "submission_error.html",
+      Map.put(assigns, :message, "This form could not be found. Contact the site owner.")
+    )
+  end
+
+  def render("503.html", assigns) do
+    render(
+      "submission_error.html",
+      Map.put(assigns, :message, "This form has reached its usage limit. Contact the site owner.")
+    )
+  end
+
   def render("400.json", %{type: type}) do
     %{
       error: %{

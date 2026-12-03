@@ -8,7 +8,7 @@
   <body>
     <main>
       <h1>Submission not accepted</h1>
-      <p>This form cannot accept submissions from this website. Return to the original form or contact the site owner.</p>
+      <p><%= @message %></p>
     </main>
   </body>
 </html>

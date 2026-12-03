@@ -198,6 +198,35 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
       assert URI.parse(redirected_to(response)).path == "/submissions/success"
     end
 
+    test "native form posts render missing form, invalid fields and quota errors", %{
+      conn: conn,
+      form: form
+    } do
+      html = put_req_header(conn, "accept", "text/html")
+
+      for id <- ["invalid-id", Ecto.UUID.generate()] do
+        assert html_response(post(html, "/v1/submissions/#{id}", @valid_attrs), 404) =~
+                 "could not be found"
+
+        assert json_response(post(conn, "/v1/submissions/#{id}", @valid_attrs), 404)["error"][
+                 "type"
+               ] == "PAGE_NOT_FOUND"
+      end
+
+      path = "/v1/submissions/#{form.id}"
+      assert html_response(post(html, path, %{}), 422) =~ "Check the form fields"
+      period = BillingCounts.current_period_for_team!(form.team_id)
+      {:ok, _} = BillingCounts.update_billing_count(period, %{submission_count: 224})
+      assert json_response(post(conn, path, @valid_attrs), 202)
+      assert html_response(post(html, path, @valid_attrs), 503) =~ "usage limit"
+
+      assert json_response(post(conn, path, @valid_attrs), 503)["error"]["type"] ==
+               "PLAN_GRACE_LIMIT_EXCEEDED"
+
+      assert Repo.reload!(period).submission_count == 225
+      assert Repo.reload!(form).submission_count == 1
+    end
+
     @tag :debug
     test "Responds with accepted with @valid_attrs_with_spam", %{
       conn: conn,
