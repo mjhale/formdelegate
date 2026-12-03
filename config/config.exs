@@ -90,7 +90,7 @@ config :stripity_stripe, api_version: "2025-11-17.clover"
 config :form_delegate, :stripe_api, FormDelegate.Services.Stripe.Impl
 
 # Configures frontend URL for user-targetted actions and messaging
-config :form_delegate, frontend_url: System.get_env("FRONTEND_URL")
+config :form_delegate, frontend_url: System.get_env("FRONTEND_URL", "http://localhost:3000")
 
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.

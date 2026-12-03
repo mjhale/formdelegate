@@ -156,6 +156,48 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
       assert Repo.reload!(form).submission_count == 1
     end
 
+    test "custom confirmation page is for browsers and preserves owner parameters", %{
+      conn: conn,
+      form: form
+    } do
+      url = "https://example.test/thanks?lang=en&tag=a&tag=b#receipt"
+      form |> Form.changeset(%{callback_success_url: url}) |> Repo.update!()
+      path = "/v1/submissions/#{form.id}"
+      html = put_req_header(conn, "accept", "text/html")
+      attrs = %{message: "Hello & thanks +", lang: "other"}
+      assert redirected_to(post(html, path, attrs)) == url
+      assert json_response(post(conn, path, attrs), 202) == %{"submission" => "Accepted"}
+
+      Repo.reload!(form)
+      |> Form.changeset(%{callback_success_includes_data: true})
+      |> Repo.update!()
+
+      redirect = post(html, path, attrs) |> redirected_to() |> URI.parse()
+      assert redirect.fragment == "receipt"
+
+      assert Enum.to_list(URI.query_decoder(redirect.query)) ==
+               [{"lang", "en"}, {"tag", "a"}, {"tag", "b"}, {"message", "Hello & thanks +"}]
+    end
+
+    test "rejects invalid success URLs on save and uses the default for old invalid URLs", %{
+      conn: conn,
+      form: form
+    } do
+      for invalid <- [
+            "/thanks",
+            "https://",
+            "mailto:hello@example.test",
+            "https://example.test:70000"
+          ] do
+        refute Form.changeset(form, %{callback_success_url: invalid}).valid?
+      end
+
+      form |> Ecto.Changeset.change(callback_success_url: "/old-local-path") |> Repo.update!()
+      html = put_req_header(conn, "accept", "text/html")
+      response = post(html, "/v1/submissions/#{form.id}", @valid_attrs)
+      assert URI.parse(redirected_to(response)).path == "/submissions/success"
+    end
+
     @tag :debug
     test "Responds with accepted with @valid_attrs_with_spam", %{
       conn: conn,

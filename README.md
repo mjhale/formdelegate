@@ -37,6 +37,19 @@ And that's it. You can configure your endpoint to automatically send an email wh
 received, and you can also set up integration hooks with services such as Zapier. Submissions are
 automatically filtered for spam via [Akismet](https://akismet.com/).
 
+## Submission responses
+
+In the form editor, leave **Success page URL** blank to send visitors to the
+public Form Delegate confirmation page. Enter an absolute HTTP or HTTPS URL to
+send them to your own page. The optional checkbox adds submitted fields and
+attachment links to that URL. Existing destination query parameters take
+precedence and fragments are preserved.
+
+Clients requesting `Accept: application/json` receive HTTP 202 with
+`{"submission":"Accepted"}` after successful intake, including when a custom page
+is configured. Acceptance records the submission. Email delivery depends on
+moderation and the form’s enabled, verified integrations.
+
 ## Inbox Reply Feature Flag
 
 The inbox reply composer is hidden by default. To show it for development, set

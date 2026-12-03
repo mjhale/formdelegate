@@ -391,10 +391,38 @@ defmodule FormDelegateWeb.OnboardingFlowTest do
     assert counts.submission_count == 1
     assert Repo.get!(Form, form_id).submission_count == 1
 
+    form = Repo.get!(Form, form_id)
+
+    form
+    |> Form.changeset(%{
+      callback_success_url: "https://example.test/thanks#files",
+      callback_success_includes_data: true
+    })
+    |> Repo.update!()
+
+    second = %{upload | filename: "second.txt"}
+
+    redirect =
+      build_conn()
+      |> put_req_header("accept", "text/html")
+      |> post("/v1/submissions/#{form_id}", %{message: "Two files", document: [upload, second]})
+      |> redirected_to()
+      |> URI.parse()
+
+    urls = for {"document", url} <- URI.query_decoder(redirect.query), do: url
+    assert Enum.sort(Enum.map(urls, &Path.basename/1)) == ["probe.txt", "second.txt"]
+    assert redirect.fragment == "files"
+
+    assert BillingCounts.get_latest_billing_count_of_team(team.id).storage_count ==
+             3 * byte_size(body)
+
     plan =
       FormDelegate.Plans.get_free_plan()
       |> Ecto.Changeset.change(limit_storage: 1_000_000_000)
       |> Repo.update!()
+
+    stored_files = Path.wildcard(Path.join(root, "uploads/submissions/*/document/*"))
+    assert length(stored_files) == 3
 
     ceiling = 2_250_000_000
     {:ok, _} = BillingCounts.update_billing_count(counts, %{storage_count: ceiling - 1})
@@ -408,9 +436,9 @@ defmodule FormDelegateWeb.OnboardingFlowTest do
              |> json_response(503)
 
     assert Repo.reload!(counts).storage_count == ceiling - 1
-    assert Repo.aggregate(Attachment, :count) == 1
+    assert Repo.aggregate(Attachment, :count) == 3
     assert Repo.reload!(other_form).submission_count == 0
-    assert Path.wildcard(Path.join(root, "uploads/submissions/*/document/*")) == [stored]
+    assert Path.wildcard(Path.join(root, "uploads/submissions/*/document/*")) == stored_files
 
     assert json_response(post(json(), other_path, %{message: "Last byte", document: upload}), 202)
 
@@ -422,10 +450,10 @@ defmodule FormDelegateWeb.OnboardingFlowTest do
              |> json_response(503)
 
     assert Repo.reload!(counts).storage_count == ceiling
-    assert Repo.reload!(counts).submission_count == 2
-    assert Repo.aggregate(Attachment, :count) == 2
-    assert Repo.aggregate(Submission, :count) == 2
-    assert Repo.get!(Form, form_id).submission_count == 1
+    assert Repo.reload!(counts).submission_count == 3
+    assert Repo.aggregate(Attachment, :count) == 4
+    assert Repo.aggregate(Submission, :count) == 3
+    assert Repo.get!(Form, form_id).submission_count == 2
   end
 
   defp configured_form(jwt, team, overrides \\ %{}) do

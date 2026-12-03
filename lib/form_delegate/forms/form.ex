@@ -60,6 +60,10 @@ defmodule FormDelegate.Forms.Form do
       :hosts,
       :submission_source_policy
     ])
+    |> validate_length(:callback_success_url, max: 255)
+    |> validate_change(:callback_success_url, fn field, url ->
+      if success_page_uri(url), do: [], else: [{field, "must be an absolute HTTP or HTTPS URL"}]
+    end)
     |> update_change(:hosts, &normalize_hosts/1)
     |> validate_required([:name, :submission_source_policy, :spam_filter_mode])
     |> check_constraint(:spam_filter_mode, name: :forms_spam_filter_mode_check)
@@ -68,6 +72,20 @@ defmodule FormDelegate.Forms.Form do
       name: :forms_submission_source_policy_check
     )
   end
+
+  # Also used on intake since older forms could save an invalid URL.
+  def success_page_uri(url) when is_binary(url) do
+    case URI.new(url) do
+      {:ok, %URI{scheme: scheme, host: host, port: port} = uri}
+      when scheme in ["http", "https"] and is_binary(host) and host != "" and port in 1..65_535 ->
+        uri
+
+      _ ->
+        nil
+    end
+  end
+
+  def success_page_uri(_url), do: nil
 
   defp normalize_hosts(nil), do: nil
 
