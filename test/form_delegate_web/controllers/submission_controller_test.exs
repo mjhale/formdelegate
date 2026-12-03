@@ -84,7 +84,7 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
       {user, team, _membership} = FormDelegate.Factory.insert_user_with_membership()
       assert is_nil(user.confirmed_at)
       form = FormDelegate.Factory.insert(:form, user: user, team: team)
-      FormDelegateWeb.Endpoint.subscribe("user_form_submissions:#{form.user_id}")
+      FormDelegateWeb.Endpoint.subscribe("form_submission:#{form.user_id}")
 
       schemas = [Submission, Attachment, FormDelegate.BillingCounts.BillingCount, Oban.Job]
       counts = Enum.map(schemas, &Repo.aggregate(&1, :count, :id))
@@ -352,7 +352,7 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
 
       on_exit(fn -> :telemetry.detach(handler_id) end)
 
-      FormDelegateWeb.Endpoint.subscribe("user_form_submissions:#{form.user_id}")
+      FormDelegateWeb.Endpoint.subscribe("form_submission:#{form.user_id}")
 
       submission_count = Repo.aggregate(Submission, :count, :id)
       attachment_count = Repo.aggregate(Attachment, :count, :id)

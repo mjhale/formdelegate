@@ -16,6 +16,7 @@ defmodule FormDelegateWeb.SubmissionController do
   alias FormDelegate.Submissions
   alias FormDelegate.Submissions.{Moderation, Submission}
   alias FormDelegateWeb.Authorizer
+  alias FormDelegateWeb.FormSubmissionChannel
   alias FormDelegateWeb.SubmissionView
 
   action_fallback FormDelegateWeb.FallbackController
@@ -232,7 +233,7 @@ defmodule FormDelegateWeb.SubmissionController do
     %Submission{form: %{user_id: user_id}} = submission
 
     FormDelegateWeb.Endpoint.broadcast!(
-      "user_form_submissions:" <> to_string(user_id),
+      FormSubmissionChannel.topic(user_id),
       "new_msg",
       Phoenix.View.render(SubmissionView, "show.json", submission: submission)
     )

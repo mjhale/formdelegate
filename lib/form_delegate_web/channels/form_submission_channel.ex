@@ -3,20 +3,14 @@ defmodule FormDelegateWeb.FormSubmissionChannel do
 
   alias FormDelegate.Accounts.User
 
-  def join("form_submission:" <> form_user_id, _submission, socket) do
-    current_user = Guardian.Phoenix.Socket.current_resource(socket)
+  def topic(user_id), do: "form_submission:#{user_id}"
 
-    if authorized?(String.to_integer(form_user_id), current_user) do
+  def join("form_submission:" <> _id = requested_topic, _params, socket) do
+    with %User{id: id} <- Guardian.Phoenix.Socket.current_resource(socket),
+         ^requested_topic <- topic(id) do
       {:ok, socket}
     else
-      {:error, "Not authorized"}
-    end
-  end
-
-  defp authorized?(form_user_id, current_user) do
-    case current_user do
-      %User{id: ^form_user_id} -> true
-      _ -> false
+      _ -> {:error, %{reason: "Not authorized"}}
     end
   end
 end
