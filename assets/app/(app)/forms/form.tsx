@@ -31,6 +31,8 @@ import {
 interface IFormInput {
   id: string;
   name: string;
+  callback_success_url: string;
+  callback_success_includes_data: boolean;
   email_integrations: Array<EmailIntegrationInput>;
   webhook_integrations: Array<WebhookIntegrationInput>;
   host_rules: Array<{ value: string }>;
@@ -41,6 +43,8 @@ interface IFormInput {
 interface IFormActionPayload {
   id: string;
   name: string;
+  callback_success_url: string;
+  callback_success_includes_data: boolean;
   email_integrations: Array<EmailIntegrationInput>;
   webhook_integrations: Array<WebhookIntegrationInput>;
   hosts: Array<string>;
@@ -59,6 +63,7 @@ interface FormActionState {
   message: ReactNode | null;
   errors: {
     _errors?: Array<string>;
+    callback_success_url?: { _errors: Array<string> };
     name?: {
       _errors: Array<string>;
     };
@@ -160,6 +165,9 @@ export default function Form({
     defaultValues: {
       id: form?.id ?? '',
       name: form?.name ?? '',
+      callback_success_url: form?.callback_success_url ?? '',
+      callback_success_includes_data:
+        form?.callback_success_includes_data ?? false,
       spam_filter_mode: form?.spam_filter_mode ?? 'balanced',
       host_rules:
         (form?.hosts?.length ?? 0) > 0
@@ -178,6 +186,8 @@ export default function Form({
     append: appendHostRule,
     remove: removeHostRule,
   } = useFieldArray({ control, name: 'host_rules' });
+
+  const successUrl = useWatch({ control, name: 'callback_success_url' });
   const submissionSourcePolicy = useWatch({
     control,
     name: 'submission_source_policy',
@@ -188,6 +198,10 @@ export default function Form({
       formAction({
         id: data.id,
         name: data.name,
+        callback_success_url: data.callback_success_url,
+        callback_success_includes_data: Boolean(
+          data.callback_success_url && data.callback_success_includes_data
+        ),
         spam_filter_mode: data.spam_filter_mode,
         email_integrations: data.email_integrations,
         webhook_integrations: data.webhook_integrations,
@@ -315,6 +329,53 @@ export default function Form({
                 {error}
               </p>
             ))}
+
+          <div className="mt-4 grid min-w-0 gap-2 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-5">
+            <label
+              className="text-xs font-medium leading-5 text-[#53545c]"
+              htmlFor="success-url"
+            >
+              Success page URL
+            </label>
+
+            <div>
+              <input
+                {...register('callback_success_url')}
+                id="success-url"
+                type="url"
+                maxLength={255}
+                placeholder="https://example.com/thanks"
+                className={textControl}
+                aria-describedby="success-url-hint success-url-error"
+                aria-invalid={Boolean(state?.errors?.callback_success_url)}
+              />
+
+              <p id="success-url-hint" className="mt-1 text-sm text-muted">
+                Leave blank to show Form Delegate’s confirmation page.
+              </p>
+
+              <p
+                id="success-url-error"
+                role="alert"
+                className="text-sm text-red-500"
+              >
+                {state?.errors?.callback_success_url?._errors.join(' ')}
+              </p>
+
+              {successUrl && (
+                <label className="mt-3 flex items-start gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    className={choiceControl}
+                    {...register('callback_success_includes_data')}
+                  />
+                  Include submitted fields and attachment links in the
+                  destination URL
+                </label>
+              )}
+            </div>
+          </div>
+
           {state?.errors?._errors &&
             state.errors._errors.map((error: string) => (
               <p className="mt-2 text-sm text-red-500" key={error}>
