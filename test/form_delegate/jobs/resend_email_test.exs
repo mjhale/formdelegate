@@ -65,7 +65,7 @@ defmodule FormDelegate.Jobs.ResendEmailTest do
           {UserConfirmationEmail, 102, "Confirm Your Form Delegate Account",
            "/user-confirmation?token=confirmation-secret"},
           {ResetPasswordEmail, 103, "Password Reset Request for Form Delegate",
-           "/reset?token=reset-secret"}
+           "/reset-password?token=reset-secret"}
         ] do
       job = %Oban.Job{
         id: id,
