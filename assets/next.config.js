@@ -15,8 +15,8 @@ const nextConfig = {
   async rewrites() {
     return [
       {
-        source: '/f/:formId*',
-        destination: `${process.env.NEXT_PUBLIC_API_HOST}/v1/submissions/:formId*`,
+        source: '/f/:formId([a-zA-Z0-9-]+)',
+        destination: `${process.env.INTERNAL_API_HOST || process.env.NEXT_PUBLIC_API_HOST}/v1/submissions/:formId`,
       },
     ];
   },
