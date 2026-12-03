@@ -54,7 +54,7 @@ defmodule FormDelegateWeb.Mailers.NewSubmissionMailerTest do
     struct!(
       %Submission{
         id: Ecto.UUID.generate(),
-        form: %Form{name: "Support"}
+        form: %Form{name: "Support", team_id: Ecto.UUID.generate()}
       },
       attrs
     )

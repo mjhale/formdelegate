@@ -10,7 +10,10 @@ defmodule FormDelegateWeb.Mailers.NewSubmissionMailer do
     |> cc(Map.get(recipient_groups, "cc"))
     |> bcc(Map.get(recipient_groups, "bcc"))
     |> subject("New Form Submission")
-    |> assign(:submission_frontend_url, "#{frontend_url()}/submissions/#{submission.id}")
+    |> assign(
+      :submission_frontend_url,
+      "#{frontend_url()}/submissions/#{submission.form.team_id}/#{submission.id}"
+    )
     |> assign(:submission, submission)
     |> assign(:form, submission.form)
     |> render(:new_submission)

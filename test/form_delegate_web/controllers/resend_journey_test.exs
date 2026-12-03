@@ -147,7 +147,9 @@ defmodule FormDelegateWeb.ResendJourneyTest do
         for body <- [notification["html"], notification["text"]] do
           assert body =~ form.name
           assert body =~ "A controlled message"
-          assert body =~ "https://frontend.example.test/submissions/#{submission.id}"
+
+          assert body =~
+                   "https://frontend.example.test/submissions/#{form.team_id}/#{submission.id}"
         end
 
         assert :ok =
@@ -351,7 +353,7 @@ defmodule FormDelegateWeb.ResendJourneyTest do
     for body <- [notification["html"], notification["text"]] do
       assert body =~ "A detailed submission"
       assert body =~ "billing"
-      assert body =~ "https://frontend.example.test/submissions/#{submission.id}"
+      assert body =~ "https://frontend.example.test/submissions/#{form.team_id}/#{submission.id}"
     end
   end
 
