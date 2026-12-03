@@ -36,18 +36,7 @@ defmodule FormDelegate.Plans do
   end
 
   def get_free_plan do
-    case Repo.get_by(Plan, name: "Free") do
-      nil ->
-        %Plan{
-          name: "Free",
-          limit_submissions: 100,
-          limit_forms: 0,
-          limit_storage: 5_000_000
-        }
-
-      %Plan{} = plan ->
-        plan
-    end
+    Repo.get_by(Plan, name: "Free") || %Plan{name: "Free"}
   end
 
   @doc """

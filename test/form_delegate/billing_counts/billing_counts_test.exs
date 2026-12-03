@@ -74,6 +74,47 @@ defmodule FormDelegate.BillingCountsTest do
                end)
     end
 
+    test "paid storage accepts the last byte of grace above 2 GiB and rejects the next" do
+      {_user, team, _membership} = Factory.insert_user_with_membership()
+      plan = plan(limit_storage: 20_000_000_000)
+      limit = 45_000_000_000
+      period = BillingCounts.current_period_for_team!(team.id)
+      {:ok, _} = BillingCounts.update_billing_count(period, %{storage_count: limit - 1})
+      path = Path.join(System.tmp_dir!(), "formdelegate-quota-#{Ecto.UUID.generate()}")
+      on_exit(fn -> File.rm(path) end)
+      File.write!(path, "x")
+      attachments = [%{"file" => %Plug.Upload{path: path}}]
+
+      assert {:ok, :created} =
+               BillingCounts.create_submission_with_usage(team.id, plan, attachments, fn ->
+                 {:ok, :created}
+               end)
+
+      assert {:error, :plan_grace_limit_exceeded} =
+               BillingCounts.create_submission_with_usage(team.id, plan, attachments, fn ->
+                 flunk("over quota")
+               end)
+
+      assert BillingCounts.usage_summary(team, plan).usage.storage.status == :blocked
+      assert Repo.reload!(period).storage_count == limit
+      assert Repo.reload!(period).submission_count == 1
+    end
+
+    test "finite form allowance accepts exactly the grace limit" do
+      {_user, team, _membership} = Factory.insert_user_with_membership()
+      plan = plan(limit_forms: 4)
+      period = BillingCounts.current_period_for_team!(team.id)
+      {:ok, _} = BillingCounts.update_billing_count(period, %{form_count: 8})
+
+      assert {:ok, :created} =
+               BillingCounts.create_form_with_usage(team.id, plan, fn -> {:ok, :created} end)
+
+      assert {:error, :plan_grace_limit_exceeded} =
+               BillingCounts.create_form_with_usage(team.id, plan, fn -> flunk("over quota") end)
+
+      assert Repo.reload!(period).form_count == 9
+    end
+
     test "allows unlimited form counts when limit_forms is zero" do
       {_user, team, _membership} = Factory.insert_user_with_membership()
       plan = plan(limit_forms: 0)

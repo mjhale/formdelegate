@@ -14,7 +14,7 @@ defmodule FormDelegate.Plans.Plan do
 
     field :limit_submissions, :integer, default: 100
     field :limit_forms, :integer, default: 0
-    field :limit_storage, :integer, default: 5_000_000
+    field :limit_storage, :integer, default: 1_000_000_000
 
     timestamps()
   end
@@ -32,6 +32,10 @@ defmodule FormDelegate.Plans.Plan do
       :limit_forms,
       :limit_storage
     ])
+    |> validate_required([:name, :limit_forms, :limit_submissions, :limit_storage])
+    |> validate_number(:limit_forms, greater_than_or_equal_to: 0)
+    |> validate_number(:limit_submissions, greater_than_or_equal_to: 0)
+    |> validate_number(:limit_storage, greater_than_or_equal_to: 0)
     |> unique_constraint(:stripe_price_id)
   end
 end

@@ -321,8 +321,8 @@ FormDelegate.BillingCounts.create_billing_count(%FormDelegate.BillingCounts.Bill
 FormDelegate.Repo.insert!(%FormDelegate.Plans.Plan{
   name: "Free",
   limit_submissions: 100,
-  limit_forms: 5,
-  limit_storage: 1000000000,
+  limit_forms: 0,
+  limit_storage: 1_000_000_000,
   # Replace with your Stripe product ID
   stripe_product_id: ""
 })

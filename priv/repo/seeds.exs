@@ -78,9 +78,6 @@ Repo.insert!(%BillingCount{
 # Plans
 Repo.insert!(%Plan{
   name: "Free",
-  limit_submissions: 100,
-  limit_forms: 5,
-  limit_storage: 5_000_000,
   stripe_product_id: "prod_LbAPNMP79ulNj4"
 })
 
@@ -89,8 +86,8 @@ Repo.insert!(%Plan{
   name: "Professional",
   limit_submissions: 5000,
   limit_forms: 0,
-  # 10 GB
-  limit_storage: 10_000_000_000,
+  # 20 GB
+  limit_storage: 20_000_000_000,
   stripe_product_id: "prod_KVODnj3MBjuDTJ",
   stripe_price_id: "price_1JqNR8AZx7ESoF8IrQIAiTGr"
 })
@@ -100,8 +97,8 @@ Repo.insert!(%Plan{
   name: "Enterprise",
   limit_submissions: 100_000,
   limit_forms: 0,
-  # 100 GB
-  limit_storage: 100_000_000_000,
+  # 1 TB
+  limit_storage: 1_000_000_000_000,
   stripe_product_id: "prod_Pw8LFemakwJiNG",
   stripe_price_id: "price_1P6G51AZx7ESoF8IEhPmTT4u"
 })

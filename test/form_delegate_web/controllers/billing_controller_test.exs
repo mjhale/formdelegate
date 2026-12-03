@@ -9,6 +9,58 @@ defmodule FormDelegateWeb.BillingControllerTest do
     {:ok, jwt: jwt}
   end
 
+  @tag :as_inserted_user
+  test "active and trialing teams use their plan at intake, canceled teams fall back to Free",
+       %{conn: conn, jwt: jwt, team: team, user: user} do
+    user |> FormDelegate.Accounts.User.confirmed_changeset() |> FormDelegate.Repo.update!()
+    {:ok, plan} = FormDelegate.Plans.create_plan(%{name: "Paid", limit_submissions: 1_000})
+
+    {:ok, subscription} =
+      FormDelegate.Subscriptions.create_subscription(%{
+        team_id: team.id,
+        plan_id: plan.id,
+        stripe_subscription_id: "sub_review",
+        stripe_subscription_status: "trialing"
+      })
+
+    form = FormDelegate.Factory.insert(:form, user: user, team: team)
+    path = "/v1/submissions/#{form.id}"
+    period = BillingCounts.current_period_for_team!(team.id)
+    {:ok, _} = BillingCounts.update_billing_count(period, %{submission_count: 225})
+    json = put_req_header(conn, "accept", "application/json")
+    auth = put_req_header(json, "authorization", "Bearer " <> jwt)
+    usage = "/v1/teams/#{team.id}/billing/usage"
+
+    assert Enum.any?(json_response(get(auth, "/v1/plans"), 200)["data"], &(&1["id"] == plan.id))
+
+    assert [%{"id" => listed_id}] =
+             json_response(get(auth, "/v1/teams/#{team.id}/subscriptions"), 200)["data"]
+
+    assert listed_id == subscription.id
+
+    for status <- ["trialing", "active"] do
+      {:ok, _} =
+        FormDelegate.Subscriptions.update_subscription(subscription, %{
+          stripe_subscription_status: status
+        })
+
+      assert get_in(json_response(get(auth, usage), 200), ["data", "plan", "name"]) == "Paid"
+      assert json_response(post(json, path, %{message: status}), 202)
+    end
+
+    {:ok, _} =
+      FormDelegate.Subscriptions.update_subscription(subscription, %{
+        stripe_subscription_status: "canceled"
+      })
+
+    assert get_in(json_response(get(auth, usage), 200), ["data", "plan", "name"]) == "Free"
+
+    assert json_response(post(json, path, %{message: "after cancellation"}), 503)["error"]["type"] ==
+             "PLAN_GRACE_LIMIT_EXCEEDED"
+
+    assert FormDelegate.Repo.reload!(period).submission_count == 227
+  end
+
   describe "GET /v1/teams/:team_id/billing/usage" do
     @tag :as_inserted_user
     test "returns current plan, period, and usage counters", %{
@@ -35,7 +87,11 @@ defmodule FormDelegateWeb.BillingControllerTest do
                  "usage" => %{
                    "forms" => %{"used" => 1, "status" => "unlimited"},
                    "submissions" => %{"used" => 0, "status" => "ok"},
-                   "storage" => %{"used_bytes" => 0, "status" => "ok"}
+                   "storage" => %{
+                     "used_bytes" => 0,
+                     "limit_bytes" => 1_000_000_000,
+                     "status" => "ok"
+                   }
                  }
                }
              } = response

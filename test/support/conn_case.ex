@@ -85,12 +85,7 @@ defmodule FormDelegateWeb.ConnCase do
   defp ensure_free_plan_exists do
     case Repo.get_by(Plan, name: "Free") do
       nil ->
-        Repo.insert!(%Plan{
-          name: "Free",
-          limit_submissions: 100,
-          limit_forms: 0,
-          limit_storage: 5_000_000
-        })
+        Repo.insert!(%Plan{name: "Free"})
 
       _plan ->
         :ok
