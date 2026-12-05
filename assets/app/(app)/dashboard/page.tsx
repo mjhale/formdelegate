@@ -186,14 +186,15 @@ async function DashboardContent() {
         />
       </div>
 
-      <div className="mt-4 flex flex-wrap items-start gap-4">
+      {/* Side by side, the two cards stretch to the same height. */}
+      <div className="mt-4 flex flex-wrap gap-4">
         <SubmissionActivity
           activity={activity}
-          className="min-w-0 flex-[3_1_520px]"
+          className="flex min-w-0 flex-[3_1_520px] flex-col"
         />
         <SpamAnalysis
           activity={activity}
-          className="min-w-0 flex-[1_1_300px]"
+          className="flex min-w-0 flex-[1_1_300px] flex-col"
         />
       </div>
 

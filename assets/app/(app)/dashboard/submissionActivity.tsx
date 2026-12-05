@@ -57,7 +57,7 @@ export default function SubmissionActivity({
           {desktopCalendar.totalSubmissions.toLocaleString()} submissions
         </p>
       </CardHeader>
-      <div className="p-5">
+      <div className="flex flex-1 flex-col justify-center p-5">
         {desktopCalendar.weeks.length === 0 ? (
           <p className="m-0 text-sm text-fd-slate">
             No submission activity to show yet.
