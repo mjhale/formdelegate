@@ -1,4 +1,4 @@
-import { monoLabelClass } from '../_components/appStyles';
+import { monoTypeClass } from '../_components/appStyles';
 
 // The page's eyebrow and title. On phones the top bar names the page, so
 // the title stays for screen readers only.
@@ -10,7 +10,7 @@ export default function SubmissionsHeading({
   return (
     <div className="min-w-0 app-bar:sr-only">
       <p
-        className={`${monoLabelClass} min-h-[18px] text-xs tracking-[0.1em] text-brand`}
+        className={`${monoTypeClass} min-h-[18px] text-xs tracking-[0.1em] text-brand`}
       >
         {teamName}
       </p>

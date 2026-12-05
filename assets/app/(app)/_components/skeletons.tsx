@@ -4,7 +4,7 @@ function Block({ className = '' }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={`max-w-full animate-pulse rounded-md bg-[#e9e3d9] motion-reduce:animate-none ${className}`}
+      className={`max-w-full animate-pulse rounded-md bg-[#f1ebe4] motion-reduce:animate-none ${className}`}
     />
   );
 }
@@ -20,8 +20,8 @@ function Loading({ label, children }: { label: string; children: ReactNode }) {
 }
 function Panel({ children }: { children: ReactNode }) {
   return (
-    <div className="min-w-0 overflow-hidden rounded-xl border border-line bg-white">
-      <div className="border-b border-[#e7e1d6] p-5">
+    <div className="min-w-0 overflow-hidden rounded-[18px] border border-fd-sand bg-white">
+      <div className="bg-fd-blush px-5 py-4">
         <Block className="h-4 w-40" />
       </div>
       <div className="space-y-4 p-5">{children}</div>
@@ -67,7 +67,7 @@ export function DashboardSkeleton() {
         {Array.from({ length: 4 }, (_, i) => (
           <div
             key={i}
-            className="space-y-4 rounded-xl border border-line bg-white p-5"
+            className="space-y-4 rounded-[18px] border border-fd-sand bg-white p-5"
           >
             <Block className="h-3 w-24" />
             <Block className="h-8 w-16" />
@@ -93,8 +93,8 @@ export function SubmissionsSkeleton() {
         <Block className="h-10 w-full" />
         <Block className="h-8 w-48" />
       </Panel>
-      <div className="grid overflow-hidden rounded-xl border border-line bg-white lg:grid-cols-[0.85fr_1.65fr]">
-        <div className="divide-y divide-[#e7e1d6] lg:border-r lg:border-line">
+      <div className="grid overflow-hidden rounded-[18px] border border-fd-sand bg-white lg:grid-cols-[0.85fr_1.65fr]">
+        <div className="divide-y divide-[#e7e1d6] lg:border-r lg:border-fd-sand">
           {Array.from({ length: 5 }, (_, i) => (
             <div key={i} className="space-y-3 p-5">
               <div className="flex justify-between gap-4">
@@ -124,7 +124,7 @@ export function FormsSkeleton() {
         {Array.from({ length: 3 }, (_, i) => (
           <div
             key={i}
-            className="grid gap-4 border-b border-[#e7e1d6] pb-4 last:border-0 sm:grid-cols-[1fr_1.4fr]"
+            className="grid gap-4 border-b border-fd-line pb-4 last:border-0 sm:grid-cols-[1fr_1.4fr]"
           >
             <div className="space-y-3">
               <Block className="h-4 w-32" />

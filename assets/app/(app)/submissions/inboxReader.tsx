@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from 'react';
 import { textLinkClass } from '../../(site)/_components/formStyles';
 import {
   monoLabelClass,
+  monoTypeClass,
   pillClass,
   primaryPillClass,
 } from '../_components/appStyles';
@@ -230,7 +231,7 @@ export default function InboxReader({
                       </span>
                     </span>
                     <span
-                      className={`${monoLabelClass} mt-[3px] block truncate tracking-[0.06em]`}
+                      className={`${monoTypeClass} mt-[3px] block truncate text-[11px] tracking-[0.06em] text-fd-slate`}
                     >
                       {m.form}
                     </span>

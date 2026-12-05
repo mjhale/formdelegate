@@ -9,6 +9,7 @@ import { fontVariables } from '../(site)/_components/fonts';
 import { initials } from './_components/appStyles';
 import MobileMenu from './_components/mobileMenu';
 import NavBar, { sidebarClass } from './_components/navbar';
+import { TileBand } from './_components/tileBand';
 
 const footerLinkClass =
   'inline-flex min-h-11 items-center hover:text-fd-navy hover:underline';
@@ -51,6 +52,14 @@ export default function DashboardLayout({
             Contact
           </Link>
         </footer>
+
+        {/* Phones close each page with the marketing site's band of tiles. */}
+        <div
+          aria-hidden="true"
+          className="hidden overflow-hidden app-bar:block"
+        >
+          <TileBand size={64} />
+        </div>
       </div>
     </div>
   );
