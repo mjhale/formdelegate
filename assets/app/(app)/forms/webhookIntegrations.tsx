@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { useFieldArray, useWatch } from 'react-hook-form';
 
+import { Plus } from 'lucide-react';
+
+import EditorSection, {
+  editorHintClass,
+  editorLabelClass,
+} from './editorSection';
 import { MAX_WEBHOOK_INTEGRATIONS } from './webhookPayload';
 
 export default function WebhookIntegrations({
@@ -19,7 +25,7 @@ export default function WebhookIntegrations({
   });
   const [notice, setNotice] = useState('');
   const integrations = useWatch({ control, name: 'webhook_integrations' });
-  const buttonClass = `${editorButton} border bg-white font-medium hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60`;
+  const buttonClass = editorButton;
 
   function generateSecret(index: number) {
     try {
@@ -54,34 +60,24 @@ export default function WebhookIntegrations({
   }
 
   return (
-    <section
-      className="min-w-0 rounded-xl border border-line bg-white p-5 sm:p-7"
-      aria-labelledby="outbound-webhooks-heading"
-    >
-      <div className="mb-6 flex items-start gap-3 border-b border-[#e7e1d6] pb-5">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#fbefeb] text-xs font-semibold text-brand-deep">
-          04
-        </span>
-        <div>
-          <h2
-            id="outbound-webhooks-heading"
-            className="text-base font-semibold text-[#303137]"
-          >
-            Outbound webhooks
-          </h2>
-          <p className="mt-1 text-sm leading-6 text-muted">
+    <EditorSection
+      id="outbound-webhooks-heading"
+      title="Webhooks"
+      description={
+        <>
+          <p>
             Send a signed JSON POST to your server after a submission is
-            accepted or approved. Held submissions and spam are not delivered.
-            Retries may produce duplicates; deduplicate using the stable event
-            ID.
+            accepted or approved. Up to 3 webhooks.
           </p>
-          <p className="mt-2 text-sm leading-6 text-muted">
-            Use a public HTTPS endpoint. Enabled destinations are checked when
-            saved and before delivery. These settings are separate from the
-            browser success redirect.
+          <p className="text-[13px]">
+            Held submissions and spam are not delivered. Retries may produce
+            duplicates; deduplicate using the stable event ID. Use a public
+            HTTPS endpoint. Enabled destinations are checked when saved and
+            before delivery.
           </p>
-        </div>
-      </div>
+        </>
+      }
+    >
       {fields.map((field, index) => {
         const prefix = `webhook_integrations.${index}`;
         const existing = Boolean(getValues(`${prefix}.id`));
@@ -89,9 +85,9 @@ export default function WebhookIntegrations({
         return (
           <fieldset
             key={field.id}
-            className="mb-4 flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-surface p-4 sm:p-5"
+            className="flex min-w-0 flex-col gap-3.5 rounded-xl border border-fd-line p-4"
           >
-            <legend className="px-1 text-sm font-semibold">
+            <legend className="px-1 font-geist-mono text-[11px] uppercase tracking-[0.08em] text-fd-slate">
               Webhook {index + 1}
             </legend>
             <input
@@ -112,7 +108,7 @@ export default function WebhookIntegrations({
               />
               Enabled
             </label>
-            <label className="text-xs font-medium" htmlFor={`${prefix}.url`}>
+            <label className={editorLabelClass} htmlFor={`${prefix}.url`}>
               Destination URL
             </label>
             <input
@@ -128,13 +124,13 @@ export default function WebhookIntegrations({
             />
             <div id={`${prefix}.url.errors`} role="alert">
               {fieldErrors?.url?._errors?.map((message: string) => (
-                <p className="text-sm text-red-500" key={message}>
+                <p className="text-sm text-[#b3261e]" key={message}>
                   {message}
                 </p>
               ))}
             </div>
             <label
-              className="text-xs font-medium"
+              className={editorLabelClass}
               htmlFor={`${prefix}.signing_secret`}
             >
               {existing
@@ -151,10 +147,7 @@ export default function WebhookIntegrations({
               aria-invalid={Boolean(fieldErrors?.signing_secret)}
               aria-describedby={`${prefix}.secret.help ${prefix}.secret.errors`}
             />
-            <p
-              id={`${prefix}.secret.help`}
-              className="text-xs leading-5 text-muted"
-            >
+            <p id={`${prefix}.secret.help`} className={editorHintClass}>
               {existing
                 ? 'Leave blank to keep the existing signing secret. '
                 : ''}
@@ -163,7 +156,7 @@ export default function WebhookIntegrations({
             </p>
             <div id={`${prefix}.secret.errors`} role="alert">
               {fieldErrors?.signing_secret?._errors?.map((message: string) => (
-                <p className="text-sm text-red-500" key={message}>
+                <p className="text-sm text-[#b3261e]" key={message}>
                   {message}
                 </p>
               ))}
@@ -186,7 +179,7 @@ export default function WebhookIntegrations({
               </button>
               <button
                 type="button"
-                className={`${buttonClass} text-red-600`}
+                className={buttonClass}
                 onClick={() => {
                   remove(index);
                   setNotice('');
@@ -197,12 +190,12 @@ export default function WebhookIntegrations({
             </div>
             <div role="alert">
               {fieldErrors?._errors?.map((message: string) => (
-                <p className="text-sm text-red-500" key={message}>
+                <p className="text-sm text-[#b3261e]" key={message}>
                   {message}
                 </p>
               ))}
               {fieldErrors?.id?._errors?.map((message: string) => (
-                <p className="text-sm text-red-500" key={message}>
+                <p className="text-sm text-[#b3261e]" key={message}>
                   {message}
                 </p>
               ))}
@@ -212,29 +205,30 @@ export default function WebhookIntegrations({
       })}
       <div role="alert">
         {errors?._errors?.map((message: string) => (
-          <p className="mb-3 text-sm text-red-500" key={message}>
+          <p className="mb-3 text-sm text-[#b3261e]" key={message}>
             {message}
           </p>
         ))}
       </div>
-      <p className="mb-3 text-xs leading-5 text-muted">
+      <p className={editorHintClass}>
         Up to 3 webhooks. Each saved webhook needs a valid URL and signing
         secret, even when disabled. Remove an unfinished webhook before saving.
       </p>
       <button
         type="button"
-        className={buttonClass}
+        className={`${buttonClass} self-start`}
         disabled={fields.length >= MAX_WEBHOOK_INTEGRATIONS}
         onClick={() => {
           append({ id: null, enabled: true, url: '', signing_secret: '' });
           setNotice('');
         }}
       >
+        <Plus aria-hidden="true" />
         Add webhook
       </button>
-      <p role="status" className="mt-3 text-sm text-muted">
+      <p role="status" className={editorHintClass}>
         {notice}
       </p>
-    </section>
+    </EditorSection>
   );
 }

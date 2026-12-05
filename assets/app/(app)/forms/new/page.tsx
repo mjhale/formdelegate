@@ -1,22 +1,35 @@
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
+import { Suspense } from 'react';
 
 import { createForm } from '../actions';
 
-import EditorHeader from '../editorHeader';
+import {
+  FormEditorSkeleton,
+  PageHeaderSkeleton,
+} from '../../_components/skeletons';
 import Form from '../form';
 
-export default async function NewFormPage() {
+export default function NewFormPage() {
+  return (
+    <Suspense
+      fallback={
+        <>
+          <PageHeaderSkeleton />
+          <FormEditorSkeleton />
+        </>
+      }
+    >
+      <NewForm />
+    </Suspense>
+  );
+}
+
+async function NewForm() {
   // Prerendering otherwise leaves this action-backed editor empty.
   await connection();
 
-  return (
-    <>
-      <EditorHeader />
-
-      <Form form={null} saveFormAction={createForm} />
-    </>
-  );
+  return <Form form={null} saveFormAction={createForm} />;
 }
 
 export const metadata: Metadata = {
