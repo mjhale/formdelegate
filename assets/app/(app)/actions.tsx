@@ -6,15 +6,14 @@ import { redirect } from 'next/navigation';
 
 import {
   assertTeamMembership,
-  CURRENT_TEAM_COOKIE,
-  fetchProfile,
+  AUTH_COOKIES,
+  fetchSignedInProfile,
   setCurrentTeamCookie,
 } from 'utils/profile';
 
 export async function logoutUser() {
-  (await cookies()).delete('access_token');
-  (await cookies()).delete('user_id');
-  (await cookies()).delete(CURRENT_TEAM_COOKIE);
+  const cookieStore = await cookies();
+  AUTH_COOKIES.forEach((name) => cookieStore.delete(name));
 
   redirect('/');
 }
@@ -25,11 +24,11 @@ export async function selectTeam(formData: FormData) {
   const accessToken = cookieStore.get('access_token')?.value;
   const userId = cookieStore.get('user_id')?.value;
 
-  if (!teamId || !accessToken || !userId) {
+  if (!teamId) {
     throw new Error('Unable to select team.');
   }
 
-  const profile = await fetchProfile(accessToken, userId);
+  const profile = await fetchSignedInProfile(accessToken, userId);
   assertTeamMembership(profile, teamId);
   await setCurrentTeamCookie(teamId);
 

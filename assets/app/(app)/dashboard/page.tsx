@@ -14,7 +14,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 
-import { fetchProfile, getProfileContext } from 'utils/profile';
+import { fetchSignedInProfile, getProfileContext } from 'utils/profile';
 import { serverApiHost } from 'utils/serverApiHost';
 
 import AsyncPanelErrorBoundary from '../_components/asyncPanelErrorBoundary';
@@ -109,12 +109,8 @@ async function EmailVerificationWarning() {
   const accessToken = cookieStore.get('access_token')?.value;
   const userId = cookieStore.get('user_id')?.value;
 
-  if (!accessToken || !userId) {
-    throw new Error('Missing authenticated user cookies.');
-  }
-
   // Bypass the private profile cache so confirmation is reflected on reload.
-  const { user } = await fetchProfile(accessToken, userId);
+  const { user } = await fetchSignedInProfile(accessToken, userId);
 
   if (user.confirmed_at) return null;
 

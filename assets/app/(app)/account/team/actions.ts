@@ -12,7 +12,7 @@ import {
 } from 'utils/cacheTags';
 import {
   CURRENT_TEAM_COOKIE,
-  fetchProfile,
+  fetchSignedInProfile,
   getProfileContext,
   setCurrentTeamCookie,
 } from 'utils/profile';
@@ -265,7 +265,7 @@ async function refreshTeamState(
   userId: string,
   preferredTeamId: string
 ) {
-  const profile = await fetchProfile(accessToken, userId);
+  const profile = await fetchSignedInProfile(accessToken, userId);
 
   const selectedMembership =
     profile.memberships.find(
