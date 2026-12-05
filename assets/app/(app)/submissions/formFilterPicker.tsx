@@ -2,7 +2,7 @@
 
 import type { FormFilterMetadata } from './formFilterSummary';
 
-import { ChevronDown, Filter, Search, X } from 'lucide-react';
+import { ChevronDown, Search, X } from 'lucide-react';
 import {
   useEffect,
   useId,
@@ -13,7 +13,9 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
-import { Input } from '../_components/input';
+import { fontVariables } from '../../(site)/_components/fonts';
+import { inputClass, textLinkClass } from '../../(site)/_components/formStyles';
+import { pillClass, primaryPillClass } from '../_components/appStyles';
 
 export default function FormFilterPicker({
   forms,
@@ -105,30 +107,28 @@ export default function FormFilterPicker({
   const hasFormOptions = Boolean(forms?.length);
   const triggerLabel = forms
     ? hasFormOptions
-      ? 'Form name'
+      ? selectedFormIds.length > 0
+        ? 'Add a form'
+        : 'All forms'
       : 'No forms available'
     : 'Forms unavailable';
 
   return (
     <section
       aria-label={summary || 'Submission form filters'}
-      className="relative flex min-h-14 items-center gap-2.5 border-t border-t-[#e5ded3] bg-[rgba(247,_240,_226,_0.38)] px-3.5 py-[9px] max-[820px]:flex-wrap max-[820px]:items-center max-[520px]:p-3"
+      className="relative flex min-w-0 flex-wrap items-center gap-2"
     >
-      <div className="mr-0.5 flex flex-[0_0_auto] items-center gap-[7px] text-xs font-[650] text-[#4a4b50] max-[520px]:min-h-[34px] [&_svg]:h-[15px] [&_svg]:w-[15px]">
-        <Filter aria-hidden="true" />
-        Filters
-      </div>
-
       {selectedFormIds.map((formId) => {
         const formName = formNamesById.get(formId) || 'Unavailable form';
         return (
           <span
-            className="inline-flex min-h-8 min-w-0 items-center gap-[7px] rounded-[999px] border border-[#efc9c4] bg-brand-soft pb-1.5 pl-2.5 pr-[7px] pt-1.5 text-[11px] font-[650] text-brand-dark [&_button:hover]:bg-[rgba(191,_69,_61,_0.1)] [&_button]:grid [&_button]:h-[18px] [&_button]:w-[18px] [&_button]:flex-[0_0_18px] [&_button]:place-items-center [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-transparent [&_button]:p-0 [&_button]:text-inherit [&_svg]:h-3 [&_svg]:w-3"
+            className="inline-flex min-h-11 min-w-0 max-w-full items-center gap-1 rounded-full border border-fd-navy bg-fd-navy pl-3.5 pr-1 text-sm font-medium text-white"
             key={formId}
           >
-            <span className="truncate">Form: {formName}</span>
+            <span className="truncate">{formName}</span>
             <button
               aria-label={`Remove ${formName} filter`}
+              className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-fd-coral"
               onClick={() =>
                 onApply(
                   selectedFormIds.filter((selectedId) => selectedId !== formId)
@@ -136,14 +136,14 @@ export default function FormFilterPicker({
               }
               type="button"
             >
-              <X aria-hidden="true" />
+              <X aria-hidden="true" className="size-3.5" />
             </button>
           </span>
         );
       })}
 
       <div
-        className="relative w-[190px] max-[520px]:min-w-0 max-[520px]:max-w-[240px] max-[520px]:flex-[1_1_140px]"
+        className="relative"
         onBlur={(event) => {
           if (
             event.relatedTarget &&
@@ -165,7 +165,11 @@ export default function FormFilterPicker({
           aria-controls={panelId}
           aria-expanded={isOpen}
           aria-haspopup="dialog"
-          className="flex min-h-[34px] w-full items-center justify-between gap-2.5 rounded-[7px] border border-[#d7cfc2] bg-white pb-1.5 pl-2.5 pr-[9px] pt-1.5 text-left text-xs text-[#56575d] hover:border-[#c8bdae] hover:bg-white focus-visible:outline-offset-1 focus-visible:[outline:3px_solid_rgba(191,_69,_61,_0.16)] disabled:cursor-not-allowed disabled:opacity-[0.55] [&_svg]:h-[15px] [&_svg]:w-[15px] [&_svg]:flex-[0_0_15px]"
+          className={
+            selectedFormIds.length === 0 && hasFormOptions
+              ? `${primaryPillClass} pr-3`
+              : `${pillClass} pr-3`
+          }
           disabled={!hasFormOptions}
           onClick={() => (isOpen ? closePicker() : openPicker())}
           ref={triggerRef}
@@ -178,7 +182,7 @@ export default function FormFilterPicker({
           createPortal(
             <div
               aria-label="Choose forms"
-              className="absolute left-0 top-[calc(100%_+_8px)] z-20 w-[288px] overflow-hidden rounded-[9px] border border-[#ded8cb] bg-white shadow-[0_18px_42px_rgba(61,_38,_26,_0.16)]"
+              className={`${fontVariables} absolute left-0 top-[calc(100%_+_8px)] z-20 w-[288px] overflow-hidden rounded-xl border border-fd-line bg-white font-geist text-fd-navy shadow-[0_18px_42px_rgba(19,_32,_58,_0.16)]`}
               id={panelId}
               role="dialog"
               ref={panelRef}
@@ -191,11 +195,10 @@ export default function FormFilterPicker({
                 <div className="relative">
                   <Search
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-3 top-1/2 z-[1] size-[17px] -translate-y-1/2 text-[#8a8b91]"
+                    className="pointer-events-none absolute left-3.5 top-1/2 z-[1] size-4 -translate-y-1/2 text-fd-slate"
                   />
-                  <Input
-                    search
-                    compact
+                  <input
+                    className={`${inputClass} rounded-full pl-10`}
                     id={`${panelId}-search`}
                     onChange={(event) => setFormSearch(event.target.value)}
                     placeholder="Search forms"
@@ -210,12 +213,12 @@ export default function FormFilterPicker({
                 {visibleForms.length > 0 ? (
                   visibleForms.map((form) => (
                     <label
-                      className="flex min-h-9 cursor-pointer items-center gap-2 rounded-sm px-2 text-sm text-slate-800 hover:bg-[#f8f5ef]"
+                      className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-sm hover:bg-[#fafbfc]"
                       key={form.id}
                     >
                       <input
                         checked={draftSelection.has(form.id)}
-                        className="h-4 w-4 rounded-sm border-slate-300 text-[#b83f38] focus:ring-[#b83f38]"
+                        className="size-4 accent-fd-navy"
                         onChange={(event) =>
                           setDraftSelection((previousSelection) => {
                             const nextSelection = new Set(previousSelection);
@@ -231,14 +234,14 @@ export default function FormFilterPicker({
                     </label>
                   ))
                 ) : (
-                  <p className="px-2 py-3 text-sm text-slate-500">
+                  <p className="px-2 py-3 text-sm text-fd-slate">
                     No forms match your search.
                   </p>
                 )}
               </fieldset>
-              <div className="border-t border-[#e7e1d6] p-2">
+              <div className="border-t border-fd-line p-3">
                 <button
-                  className="flex h-9 w-full items-center justify-center rounded-md text-sm font-semibold text-[#a93631] hover:bg-red-50"
+                  className={`${primaryPillClass} w-full`}
                   onClick={() => {
                     onApply([...draftSelection]);
                     closePicker();
@@ -254,7 +257,7 @@ export default function FormFilterPicker({
       </div>
       {selectedFormIds.length > 0 && (
         <button
-          className="ml-auto border-0 bg-[none] text-[11px] font-[650] text-muted hover:text-brand-deep max-[820px]:ml-0"
+          className={`min-h-11 px-1 text-sm ${textLinkClass}`}
           onClick={onClear}
           type="button"
         >

@@ -39,60 +39,81 @@ export function isHeld(submission: Submission): boolean {
   );
 }
 
+// The spam check for one submission. A held submission shows it as a
+// highlighted box with its actions; otherwise it is a quiet note.
 export default function ModerationDetails({
   submission,
+  children,
 }: {
   submission: Submission;
+  children?: React.ReactNode;
 }) {
   const assessment = submission.spam_assessment;
+  const held = isHeld(submission);
   return (
     <section
       aria-label="Spam review"
-      className="rounded-lg border border-line bg-[#faf7f1] p-4 text-xs leading-5"
+      className={
+        held
+          ? 'rounded-xl border border-[#f6d6ca] bg-[#fff6f2] px-4 py-3.5'
+          : 'text-[13px] text-[#3b4658]'
+      }
     >
-      <h3 className="font-semibold">{moderationLabel(submission)}</h3>
-      {isHeld(submission) && (
-        <p className="mt-1">
-          Email delivery is on hold. Select this submission and choose Approve
-          to release it. Its original content is preserved.
-        </p>
-      )}
-      {submission.moderation_status === 'approved' && (
-        <p className="mt-1">
-          Approved for delivery. Approving again will not resend completed
-          deliveries.
-        </p>
-      )}
-      {assessment && (
-        <>
-          <p className="mt-2 text-muted">
-            Original assessment: {assessment.decision}. Rule score:{' '}
-            {assessment.score} (not a probability).
-          </p>
-          {assessment.reasons.length > 0 ? (
-            <ul className="mt-1 list-disc pl-4">
-              {assessment.reasons.map((reason) => (
-                <li key={reason}>
-                  {reasons[reason] ?? reason.replaceAll('_', ' ')}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>No configured spam signals were found.</p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+        <div className="min-w-0 flex-[1_1_260px]">
+          <h3
+            className={
+              held ? 'text-[15px] font-semibold' : 'font-medium text-fd-navy'
+            }
+          >
+            {moderationLabel(submission)}
+          </h3>
+          {held && (
+            <p className="mt-1 text-[#3b4658]">
+              Email delivery is on hold until you choose Approve. Its original
+              content is preserved.
+            </p>
           )}
-        </>
-      )}
-      {!assessment && (
-        <p className="mt-1 text-muted">
-          No automatic assessment is available. For submissions created before
-          built-in filtering, approval does not replay historical notifications.
-        </p>
-      )}
-      {submission.reviewed_at && (
-        <p className="mt-2 text-muted">
-          Last reviewed: <LocalTime dateTime={submission.reviewed_at} />
-        </p>
-      )}
+          {submission.moderation_status === 'approved' && (
+            <p className="mt-1">
+              Approved for delivery. Approving again will not resend completed
+              deliveries.
+            </p>
+          )}
+          {assessment && (
+            <>
+              {assessment.reasons.length > 0 ? (
+                <ul className="mt-1.5 list-disc pl-[18px] text-[#3b4658]">
+                  {assessment.reasons.map((reason) => (
+                    <li key={reason}>
+                      {reasons[reason] ?? reason.replaceAll('_', ' ')}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-1">No configured spam signals were found.</p>
+              )}
+              <p className="mt-1.5 font-geist-mono text-xs text-fd-slate">
+                Original assessment: {assessment.decision}. Rule score:{' '}
+                {assessment.score} (not a probability).
+              </p>
+            </>
+          )}
+          {!assessment && (
+            <p className="mt-1 text-fd-slate">
+              No automatic assessment is available. For submissions created
+              before built-in filtering, approval does not replay historical
+              notifications.
+            </p>
+          )}
+          {submission.reviewed_at && (
+            <p className="mt-1 font-geist-mono text-xs text-fd-slate">
+              Last reviewed: <LocalTime dateTime={submission.reviewed_at} />
+            </p>
+          )}
+        </div>
+        {children}
+      </div>
     </section>
   );
 }

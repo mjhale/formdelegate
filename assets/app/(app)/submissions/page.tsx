@@ -22,7 +22,9 @@ import { formsCacheTag } from 'utils/cacheTags';
 import { getProfileContext } from 'utils/profile';
 import { serverApiHost } from 'utils/serverApiHost';
 
+import { textLinkClass } from '../../(site)/_components/formStyles';
 import { SubmissionsSkeleton } from '../_components/skeletons';
+import SubmissionsHeading from './heading';
 import Submissions from './submissions';
 
 async function fetchSubmissions(
@@ -84,23 +86,9 @@ export default function SubmissionsPage({
   searchParams?: Promise<SubmissionsSearchParams>;
 }) {
   return (
-    <>
-      <header className="mb-[25px] flex items-start justify-between gap-6 max-lg:flex-col max-lg:items-stretch max-lg:gap-[15px] [&_h1]:mb-[7px] [&_h1]:ml-0 [&_h1]:mr-0 [&_h1]:mt-0 [&_h1]:text-[clamp(27px,_2.3vw,_34px)] [&_h1]:font-bold [&_h1]:leading-[1.15] [&_h1]:tracking-[-0.035em] [&_h1]:text-[#202126]">
-        <div className="min-w-0">
-          <p className="mb-1.5 ml-0 mr-0 mt-0 text-[11px] font-extrabold uppercase tracking-[0.09em] text-[#a33a34]">
-            Incoming messages
-          </p>
-          <h1>Submissions</h1>
-          <p className="m-0 max-w-[660px] text-sm leading-[1.45] text-muted">
-            Review, search, filter, and classify submissions without leaving the
-            main workspace.
-          </p>
-        </div>
-      </header>
-      <Suspense fallback={<SubmissionsSkeleton />}>
-        <SubmissionsContent searchParams={searchParams} />
-      </Suspense>
-    </>
+    <Suspense fallback={<SubmissionsSkeleton />}>
+      <SubmissionsContent searchParams={searchParams} />
+    </Suspense>
   );
 }
 
@@ -122,21 +110,27 @@ async function SubmissionsContent({
     fetchSubmissions(profileContext, currentPage, query, selectedForms),
     formsPromise,
   ]);
+  const teamName = profileContext.selectedTeam.name || undefined;
   if ('errorType' in result) {
     return (
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-900">
-        <p>The form filter in this URL is invalid.</p>
-        <Link
-          className="mt-2 inline-block font-medium underline"
-          href={submissionFilterRecoveryHref(query)}
-        >
-          View all submissions
-        </Link>
-      </div>
+      <>
+        <SubmissionsHeading teamName={teamName} />
+        <div className="mt-6 rounded-xl border border-[#f6d6ca] bg-[#fff6f2] p-4">
+          <p>The form filter in this URL is invalid.</p>
+          <Link
+            className={`mt-2 inline-block ${textLinkClass}`}
+            href={submissionFilterRecoveryHref(query)}
+          >
+            View all submissions
+          </Link>
+        </div>
+      </>
     );
   }
   return (
     <Submissions
+      teamName={teamName}
+      positionOffset={(currentPage - 1) * result.pagination.limit}
       repliesEnabled={process.env.FORMDELEGATE_ENABLE_INBOX_REPLIES === 'true'}
       submissions={result.data}
       pagination={result.pagination}

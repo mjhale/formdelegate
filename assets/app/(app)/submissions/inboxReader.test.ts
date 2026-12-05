@@ -101,11 +101,12 @@ describe('real submissions inbox', () => {
     assert.match(markup, /<button[^>]*type="submit"[^>]*disabled=""/);
   });
 
-  it('expands submission details and attachments by default', () => {
+  it('shows fields and attachments without expanding anything', () => {
     const markup = renderInbox([submission]);
-    assert.match(markup, /<details[^>]*open=""/);
-    assert.ok(markup.includes('Submission details &amp; attachments'));
+    assert.ok(markup.includes('sender@example.com'));
     assert.ok(markup.includes('request.pdf'));
+    assert.match(markup, /<summary[^>]*>Sender details and spam check/);
+    assert.doesNotMatch(markup, /<details[^>]*open=""/);
   });
 
   it('hides the reply composer when explicitly disabled', () => {

@@ -5,16 +5,21 @@ import type SubmissionType from 'types/submission';
 
 import { useState } from 'react';
 
+import { markSelectedAsHam, markSelectedAsSpam } from './actions';
 import InboxReader from './inboxReader';
 import SubmissionsToolbar from './toolbar';
 
 export default function Submissions({
+  teamName,
+  positionOffset = 0,
   submissions,
   pagination,
   formFilterSummary,
   forms,
   repliesEnabled = false,
 }: {
+  teamName?: string;
+  positionOffset?: number;
   repliesEnabled?: boolean;
   submissions: SubmissionType[];
   pagination: { limit: number; total: number; offset: number };
@@ -37,8 +42,9 @@ export default function Submissions({
   };
 
   return (
-    <>
+    <div className="flex flex-col gap-4">
       <SubmissionsToolbar
+        teamName={teamName}
         selectedSubmissionList={selectedSubmissionList}
         setSelectedSubmissionList={setSelectedSubmissionList}
         paginationMetadata={pagination}
@@ -47,12 +53,16 @@ export default function Submissions({
       />
       <InboxReader
         repliesEnabled={repliesEnabled}
+        positionOffset={positionOffset}
+        onApprove={markSelectedAsHam}
+        onJunk={markSelectedAsSpam}
+        total={pagination.total}
         submissions={submissions}
         selected={selectedSubmissionList}
         onSelection={setSelectedSubmissionList}
         allSelected={allSelected}
         toggleAll={toggleAll}
       />
-    </>
+    </div>
   );
 }
