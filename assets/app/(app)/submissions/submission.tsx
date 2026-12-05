@@ -1,227 +1,166 @@
-'use client';
-
 import type SubmissionType from 'types/submission';
+import type { FileUploadField } from 'types/submission';
 
-import clsx from 'clsx';
-import { ChevronDown } from 'lucide-react';
-import { useState } from 'react';
+import { Paperclip } from 'lucide-react';
 
-import formatRelativeTime from 'utils/formatRelativeTime';
-import { useInterval } from 'utils/useInterval';
+import { monoLabelClass } from '../_components/appStyles';
+import { Card, CardHeader, CardTitle } from '../_components/card';
+import LocalTime from './localTime';
+import ModerationDetails, { isHeld } from './moderationDetails';
 
-import ModerationDetails, {
-  isHeld,
-  moderationLabel,
-} from './moderationDetails';
-
-export default function Submission({
-  submission,
-  selectedSubmissionList,
-  setSelectedSubmissionList,
-}) {
-  const [showExpandedView, setShowExpandedView] = useState<boolean>(false);
-  const [dateInsertedFromNow, setDateInsertedFromNow] = useState<string>(
-    formatRelativeTime(new Date(submission.inserted_at))
-  );
-  const selected = selectedSubmissionList.has(submission.id);
-  const detailsId = `submission-${submission.id}-details`;
-
-  useInterval(
-    () =>
-      setDateInsertedFromNow(
-        formatRelativeTime(new Date(submission.inserted_at))
-      ),
-    60_000
-  );
-
-  return (
-    <article
-      className={clsx(
-        'border-b border-line-subtle last:border-b-0',
-        selected ? 'bg-[#fff7f5]' : 'bg-white/[0.65]'
-      )}
-    >
-      <div
-        className={clsx(
-          'duration-fast grid grid-cols-[44px_minmax(0,_1fr)] items-stretch px-[13px] py-0 transition-colors hover:bg-[rgba(247,_240,_226,_0.45)] max-lg:grid-cols-[40px_minmax(0,_1fr)] max-[820px]:grid-cols-[34px_minmax(0,_1fr)] max-[820px]:px-[13px] max-[820px]:py-0',
-          showExpandedView && 'bg-[#f7f0e2]/[0.45]'
-        )}
-      >
-        <span className="grid place-items-center [&_input]:h-4 [&_input]:w-4 [&_input]:cursor-pointer [&_input]:accent-[#bf453d]">
-          <input
-            aria-label={`Select submission from ${submission.sender}`}
-            checked={selected}
-            name="submissionSelect"
-            onChange={() =>
-              setSelectedSubmissionList((prevSelectedSubmissionList) => {
-                const nextSelectedSubmissionList = new Set(
-                  prevSelectedSubmissionList
-                );
-                if (prevSelectedSubmissionList.has(submission.id))
-                  nextSelectedSubmissionList.delete(submission.id);
-                else nextSelectedSubmissionList.add(submission.id);
-                return nextSelectedSubmissionList;
-              })
-            }
-            type="checkbox"
-            value={submission.id}
-          />
-        </span>
-
-        <button
-          aria-controls={detailsId}
-          aria-expanded={showExpandedView}
-          aria-label={`${showExpandedView ? 'Collapse' : 'Expand'} submission from ${submission.sender || 'Unknown sender'}`}
-          className="group/trigger grid min-h-[60px] min-w-0 cursor-pointer grid-cols-[minmax(155px,_0.9fr)_minmax(260px,_2.15fr)_100px_28px] items-center gap-x-2.5 border-0 bg-transparent p-0 text-left text-inherit outline-hidden focus-visible:shadow-[inset_0_0_0_2px_rgba(191,_69,_61,_0.45)] max-lg:grid-cols-[minmax(135px,_0.8fr)_minmax(220px,_1.8fr)_85px_26px] max-lg:gap-x-[7px] max-[820px]:min-h-[78px] max-[820px]:grid-cols-[minmax(0,_1fr)_28px] max-[820px]:grid-rows-[auto_auto] max-[820px]:gap-[5px_9px] max-[820px]:px-0 max-[820px]:py-3"
-          onClick={() => setShowExpandedView((previous) => !previous)}
-          type="button"
-        >
-          <span className="min-w-0 max-[820px]:col-start-1 max-[820px]:row-start-1 [&_small]:mt-0.5 [&_small]:block [&_small]:overflow-hidden [&_small]:text-ellipsis [&_small]:whitespace-nowrap [&_small]:text-[10px] [&_small]:text-[#888990] [&_strong]:block [&_strong]:overflow-hidden [&_strong]:text-ellipsis [&_strong]:whitespace-nowrap [&_strong]:text-xs [&_strong]:font-[680] [&_strong]:text-[#2f3035]">
-            <strong title={submission.sender}>
-              {submission.sender || 'Unknown sender'}
-            </strong>
-            <small>{submission.form?.name || 'Unknown form'}</small>
-          </span>
-          <span
-            className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-xs text-[#4c4d53] max-[820px]:col-[1_/_3] max-[820px]:row-start-2 [&_>_span:last-child]:overflow-hidden [&_>_span:last-child]:text-ellipsis"
-            title={messagePreview(submission)}
-          >
-            {isHeld(submission) && (
-              <span className="inline-flex min-h-[22px] flex-[0_0_auto] items-center rounded-[4px_7px_7px_4px] border border-l-[3px] border-[#efc2bc] border-l-[#bf453d] bg-[#fff1ef] px-2 py-[3px] text-[9px] font-extrabold uppercase leading-none tracking-[0.045em] text-brand-deep">
-                {moderationLabel(submission)}
-              </span>
-            )}
-            <span>{messagePreview(submission)}</span>
-          </span>
-          <time
-            className="whitespace-nowrap text-right text-[11px] text-muted max-[820px]:hidden"
-            dateTime={submission.inserted_at}
-            suppressHydrationWarning={true}
-          >
-            {dateInsertedFromNow}
-          </time>
-          <span
-            className="grid h-7 w-7 place-items-center rounded-md text-[#888990] group-hover/trigger:bg-brand-soft group-hover/trigger:text-brand-deep max-[820px]:col-start-2 max-[820px]:row-start-1"
-            aria-hidden="true"
-          >
-            <ChevronDown
-              className={clsx(
-                'size-3.5 transition-transform duration-150',
-                showExpandedView && 'rotate-180'
-              )}
-            />
-          </span>
-        </button>
-      </div>
-      {showExpandedView && (
-        <ExpandedSubmissionView id={detailsId} submission={submission} />
-      )}
-    </article>
-  );
-}
-
-export function ExpandedSubmissionView({
+// One submission on its own page: the message, its files and fields, then
+// the spam check and what was recorded about the sender.
+export function SubmissionDetailsView({
   id,
   submission,
 }: {
   id: string;
   submission: SubmissionType;
 }) {
-  const stringFields = Object.entries(submission.data || {}).filter(
-    ([, value]) => typeof value === 'string'
-  ) as Array<[string, string]>;
-  const fileFields = Object.entries(submission.data || {}).filter(
-    ([, value]) => typeof value !== 'string'
+  const entries = Object.entries(submission.data || {});
+  const stringFields = entries.filter(
+    (entry): entry is [string, string] => typeof entry[1] === 'string'
   );
+  const fileFields = entries.filter(([, value]) => typeof value !== 'string');
+  const files = fileFields.flatMap(([, value]) =>
+    value && typeof value === 'object'
+      ? Array.isArray(value)
+        ? value
+        : [value]
+      : []
+  );
+  const unreadable = fileFields.filter(
+    ([, value]) => !value || typeof value !== 'object'
+  );
+  const held = isHeld(submission);
 
   return (
-    <dl
-      className="grid grid-cols-3 gap-3.5 border-t border-t-[#e5ded3] bg-[rgba(247,_240,_226,_0.5)] pb-[18px] pl-[70px] pr-[19px] pt-4 max-[820px]:grid-cols-1 max-[820px]:pb-4 max-[820px]:pl-[60px] max-[820px]:pr-4 max-[820px]:pt-3.5"
-      id={id}
-    >
-      <div className="col-span-full">
-        <ModerationDetails submission={submission} />
-      </div>
-      <Detail label="Form" value={submission.form.name} />
-      <Detail
-        label="Submission date"
-        value={new Date(submission.inserted_at).toLocaleString()}
-      />
-      <Detail
-        label="Sender IP"
-        value={submission.sender_ip || 'Not recorded'}
-      />
-      <Detail
-        label="Referrer"
-        value={submission.sender_referrer || 'Not recorded'}
-      />
-      <Detail
-        label="User agent"
-        value={submission.sender_user_agent || 'Not recorded'}
-      />
-      {stringFields.map(([key, value]) => (
-        <Detail key={key} label={key} value={value} />
-      ))}
-      {fileFields.map(([key, value]) => {
-        if (value && typeof value === 'object') {
-          return (
-            <div
-              className="min-w-0 [&_dd]:m-0 [&_dd]:text-[11px] [&_dd]:text-[#424349] [&_dd]:[overflow-wrap:anywhere] [&_dt]:mb-1 [&_dt]:text-[9px] [&_dt]:font-[760] [&_dt]:uppercase [&_dt]:tracking-[0.06em] [&_dt]:text-[#888990]"
-              key={key}
-            >
-              <dt>{key}</dt>
-              <dd>
-                <AttachmentLinks files={value} />
-              </dd>
+    <div className="mt-8 flex flex-col gap-6" id={id}>
+      {held && <ModerationDetails submission={submission} />}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Message</CardTitle>
+          <span className="font-geist-mono text-xs text-fd-slate">
+            <LocalTime
+              dateTime={submission.inserted_at}
+              options={{ dateStyle: 'medium', timeStyle: 'short' }}
+            />
+          </span>
+        </CardHeader>
+        <div className="px-5 py-5">
+          <p className="max-w-[680px] whitespace-pre-wrap text-[17px] leading-[1.6] [overflow-wrap:anywhere]">
+            {messageBody(submission)}
+          </p>
+
+          {files.length > 0 && (
+            <div className="mt-[22px] flex flex-wrap gap-2.5">
+              {files.map((file, index) => (
+                <Attachment file={file} key={`${file.url}-${index}`} />
+              ))}
             </div>
-          );
-        }
+          )}
 
-        return (
-          <Detail key={key} label={key} value="Unable to load this field." />
-        );
-      })}
-    </dl>
-  );
-}
+          {(stringFields.length > 0 || unreadable.length > 0) && (
+            <>
+              <h2 className={`${monoLabelClass} mt-[30px]`}>Fields</h2>
+              <dl className="mt-2.5 flex flex-col gap-2.5">
+                {stringFields.map(([key, value]) => (
+                  <Field key={key} label={key} value={value} />
+                ))}
+                {unreadable.map(([key]) => (
+                  <Field
+                    key={key}
+                    label={key}
+                    value="Unable to load this field."
+                  />
+                ))}
+              </dl>
+            </>
+          )}
+        </div>
+      </Card>
 
-export function AttachmentLinks({
-  files,
-}: {
-  files: Exclude<SubmissionType['data'][string], string>;
-}) {
-  const attachments = Array.isArray(files) ? files : [files];
-
-  return attachments.map((file, index) => (
-    <a
-      className="block underline"
-      href={file.url}
-      key={index}
-      target="_blank"
-      rel="noreferrer"
-    >
-      {file.file_name}
-    </a>
-  ));
-}
-
-function Detail({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0 [&_dd]:m-0 [&_dd]:text-[11px] [&_dd]:text-[#424349] [&_dd]:[overflow-wrap:anywhere] [&_dt]:mb-1 [&_dt]:text-[9px] [&_dt]:font-[760] [&_dt]:uppercase [&_dt]:tracking-[0.06em] [&_dt]:text-[#888990]">
-      <dt>{label}</dt>
-      <dd>{value}</dd>
+      <Card>
+        <CardHeader>
+          <CardTitle>Sender details and spam check</CardTitle>
+        </CardHeader>
+        <div className="flex flex-col gap-5 px-5 py-5">
+          <dl className="flex flex-col gap-2 font-geist-mono text-xs text-[#3b4658]">
+            <Field label="Form" value={submission.form.name} />
+            <Field
+              label="IP address"
+              value={submission.sender_ip || 'Not recorded'}
+            />
+            <Field
+              label="Referrer"
+              value={submission.sender_referrer || 'Not recorded'}
+            />
+            <Field
+              label="User agent"
+              value={submission.sender_user_agent || 'Not recorded'}
+            />
+          </dl>
+          {!held && (
+            <div className="border-t border-fd-line pt-4">
+              <ModerationDetails submission={submission} />
+            </div>
+          )}
+        </div>
+      </Card>
     </div>
   );
 }
 
-function messagePreview(submission: SubmissionType) {
+function Attachment({ file }: { file: FileUploadField }) {
+  return (
+    <a
+      className="flex min-h-[52px] max-w-full items-center gap-2.5 rounded-[10px] border border-fd-line px-3.5 py-2 text-fd-navy no-underline hover:border-fd-slate"
+      href={file.url}
+      rel="noreferrer"
+      target="_blank"
+    >
+      <Paperclip aria-hidden="true" className="size-3.5 shrink-0" />
+      <span className="min-w-0">
+        <span className="block font-medium [overflow-wrap:anywhere]">
+          {file.file_name}
+        </span>
+        <span className="block font-geist-mono text-[11px] text-fd-slate">
+          {[file.field_name, formatBytes(file.file_size)]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
+      </span>
+    </a>
+  );
+}
+
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-1">
+      <dt className="flex-[0_0_120px] pt-0.5 font-geist-mono text-xs text-fd-slate [overflow-wrap:anywhere]">
+        {label}
+      </dt>
+      <dd className="min-w-0 flex-[1_1_220px] [overflow-wrap:anywhere]">
+        {value}
+      </dd>
+    </div>
+  );
+}
+
+function messageBody(submission: SubmissionType) {
   if (submission.body?.trim()) return submission.body;
 
-  const firstStringValue = Object.values(submission.data || {}).find(
-    (value) => typeof value === 'string' && value.trim().length > 0
-  );
+  const text = Object.values(submission.data || {})
+    .filter((value) => typeof value === 'string' && value.trim().length > 0)
+    .join('\n');
 
-  return typeof firstStringValue === 'string'
-    ? firstStringValue
-    : 'No message preview available.';
+  return text || 'No message text was provided.';
+}
+
+function formatBytes(size?: number) {
+  if (typeof size !== 'number' || !Number.isFinite(size)) return '';
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${Math.round(size / 1024)} KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }

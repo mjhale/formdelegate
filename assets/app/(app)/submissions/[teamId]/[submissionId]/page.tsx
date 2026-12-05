@@ -7,10 +7,10 @@ import { z } from 'zod';
 import { getProfileContext } from 'utils/profile';
 import { serverApiHost } from 'utils/serverApiHost';
 
-import Link from 'next/link';
-
+import { pillClass } from '../../../_components/appStyles';
+import PageHeader from '../../../_components/pageHeader';
 import { SubmissionsSkeleton } from '../../../_components/skeletons';
-import { ExpandedSubmissionView } from '../../submission';
+import { SubmissionDetailsView } from '../../submission';
 
 type Params = Promise<{ teamId: string; submissionId: string }>;
 
@@ -52,15 +52,30 @@ async function SubmissionDetails({ params }: { params: Params }) {
   if (!response.ok) throw new Error('Unable to load submission.');
   const { data: submission }: { data: Submission } = await response.json();
 
+  const email =
+    typeof submission.data?.email === 'string'
+      ? submission.data.email
+      : submission.sender?.includes('@')
+        ? submission.sender
+        : undefined;
+
   return (
     <section>
-      <Link className="text-sm text-brand-deep underline" href="/submissions">
-        Back to submissions
-      </Link>
+      <PageHeader
+        actions={
+          email && (
+            <a className={pillClass} href={`mailto:${email}`}>
+              Reply in your mail app
+            </a>
+          )
+        }
+        back={{ href: '/submissions', label: 'Submissions' }}
+        description={email && email !== submission.sender ? email : undefined}
+        eyebrow={submission.form.name}
+        title={submission.sender || 'Anonymous'}
+      />
 
-      <h1 className="my-4 text-2xl font-semibold">{submission.form.name}</h1>
-
-      <ExpandedSubmissionView id="submission-details" submission={submission} />
+      <SubmissionDetailsView id="submission-details" submission={submission} />
     </section>
   );
 }
