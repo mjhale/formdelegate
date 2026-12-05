@@ -50,7 +50,7 @@ export default function RootLayout({
       lang="en"
       className={`${lato.variable} bg-[#fbf6ea] selection:bg-[#f2c7c2] selection:text-[#431715]`}
     >
-      <body className="group/app min-w-[320px] antialiased max-lg:data-[menu-open=true]:overflow-hidden">
+      <body className="group/app min-w-[320px] antialiased data-[menu-open=true]:overflow-hidden">
         {children}
       </body>
     </html>

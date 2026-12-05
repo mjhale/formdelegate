@@ -1,15 +1,42 @@
 import { LogOut } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
 
+import { LogoMark } from '../../(site)/_components/logo';
 import { logoutUser } from '../actions';
 
+import { initials } from './appStyles';
+import { MenuCloseButton } from './mobileMenu';
 import NavLink from './navLink';
 import TeamSwitcher from './teamSwitcher';
+import { RailTile, TileBand } from './tileBand';
 
 interface TeamOption {
   id: string;
   name: string;
+}
+
+// The navy sidebar, pinned to the left edge. Below the desktop breakpoint it
+// becomes an icon rail on a tall screen (a portrait tablet) or a menu that
+// slides over the page from the top bar's menu button.
+export const sidebarClass = [
+  'fixed inset-y-0 left-0 z-40 flex flex-col overflow-hidden bg-fd-navy text-fd-cream',
+  'lg:w-[240px]',
+  'app-rail:w-[72px]',
+  'app-bar:w-full app-bar:max-w-[420px] app-bar:-translate-x-full app-bar:invisible app-bar:transition-[transform,visibility] app-bar:duration-drawer app-bar:ease-drawer motion-reduce:transition-none',
+  'app-bar:group-data-[menu-open=true]/app:visible app-bar:group-data-[menu-open=true]/app:translate-x-0',
+].join(' ');
+
+const sectionClass =
+  'mx-3 mb-1.5 mt-[18px] font-geist-mono text-[11px] uppercase tracking-[0.08em] text-fd-mist app-rail:hidden';
+
+// On the rail, a short rule stands in for each section name.
+function RailDivider() {
+  return (
+    <span
+      aria-hidden="true"
+      className="mx-auto my-2 hidden h-px w-7 bg-[#2b3b5c] app-rail:block"
+    />
+  );
 }
 
 export default function Navbar({
@@ -28,92 +55,77 @@ export default function Navbar({
   return (
     <aside
       aria-label="Primary navigation"
-      className="max-lg:duration-drawer max-lg:ease-drawer motion-reduce:transition-none fixed inset-y-0 left-0 z-40 flex w-[256px] flex-col border-r border-r-[rgba(77,_19,_17,_0.32)] bg-sidebar text-[rgba(255,_255,_255,_0.94)] shadow-[8px_0_30px_rgba(59,_22,_17,_0.08)] max-lg:w-[min(276px,_calc(100vw_-_44px))] max-lg:-translate-x-[102%] max-lg:shadow-none max-lg:transition-transform max-lg:group-data-[menu-open=true]/app:translate-x-0"
+      className={sidebarClass}
+      id="primary-navigation"
     >
-      <div className="border-b border-b-[rgba(255,_255,_255,_0.13)] pb-4 pl-[18px] pr-[18px] pt-5">
+      <div className="flex items-center justify-between px-4 pt-[22px] app-bar:min-h-14 app-bar:pl-[18px] app-bar:pr-2 app-bar:pt-0 app-rail:justify-center app-rail:px-0 app-rail:pt-4">
         <Link
           aria-label="Form Delegate dashboard"
-          className="inline-flex items-center gap-2.5 text-white no-underline active:animate-scale-increase-fast motion-reduce:active:animate-none"
+          className="flex min-h-11 items-center gap-2.5 px-2 text-lg font-semibold tracking-[-0.03em] text-fd-cream no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fd-coral app-bar:px-0 app-rail:size-12 app-rail:justify-center app-rail:px-0"
           href="/dashboard"
         >
-          <Image
-            alt=""
-            className="h-11 w-11 flex-[0_0_44px] [filter:drop-shadow(0_2px_3px_rgba(70,_17,_15,_0.22))]"
-            height={72}
-            priority
-            src="/images/form-delegate-logo.png"
-            width={72}
-          />
-          <span className="flex flex-col font-brand text-[26px] font-black lowercase italic leading-[0.9] tracking-[-0.025em] text-[#fffaf4] [&_span:last-child]:ml-[13px]">
-            <span>form</span>
-            <span>delegate</span>
+          <LogoMark reversed size={26} />
+          <span aria-hidden="true" className="app-rail:hidden">
+            Form Delegate
           </span>
         </Link>
+        <MenuCloseButton />
       </div>
 
-      <TeamSwitcher
-        selectedTeamId={selectedTeamId}
-        teams={teams}
-        workspaceSubtitle={workspaceSubtitle}
-      />
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 [scrollbar-color:rgba(255,_255,_255,_0.2)_transparent] [scrollbar-width:thin] app-bar:px-3.5 app-rail:px-0 app-rail:pt-2">
+        <div className="app-rail:hidden">
+          <TeamSwitcher
+            selectedTeamId={selectedTeamId}
+            teams={teams}
+            workspaceSubtitle={workspaceSubtitle}
+          />
+        </div>
 
-      <nav className="min-h-0 flex-1 overflow-y-auto pb-4 pl-3 pr-3 pt-3.5 [scrollbar-color:rgba(255,_255,_255,_0.2)_transparent] [scrollbar-width:thin]">
-        <div className="[&+div]:mt-5">
-          <div className="pb-[7px] pl-2.5 pr-2.5 pt-0 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[rgba(255,_255,_255,_0.52)]">
-            Workspace
-          </div>
+        <nav
+          aria-label="Sections"
+          className="flex flex-col gap-0.5 app-rail:gap-1.5"
+        >
+          <p className={sectionClass}>Workspace</p>
           <NavLink exact href="/dashboard" icon="dashboard" label="Dashboard" />
           <NavLink exact href="/submissions" icon="inbox" label="Submissions" />
           <NavLink href="/forms" icon="forms" label="Forms" />
-        </div>
 
-        <div className="[&+div]:mt-5">
-          <div className="pb-[7px] pl-2.5 pr-2.5 pt-0 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[rgba(255,_255,_255,_0.52)]">
-            Account
-          </div>
+          <RailDivider />
+          <p className={sectionClass}>Account</p>
           <NavLink exact href="/account" icon="profile" label="Profile" />
           <NavLink href="/account/billing" icon="billing" label="Billing" />
           <NavLink href="/account/team" icon="team" label="Team" />
-        </div>
 
-        <div className="[&+div]:mt-5">
-          <div className="pb-[7px] pl-2.5 pr-2.5 pt-0 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[rgba(255,_255,_255,_0.52)]">
-            Help
-          </div>
+          <p className={sectionClass}>Help</p>
           <NavLink href="/support" icon="support" label="Support" />
-        </div>
-      </nav>
-
-      <div className="border-t border-t-[rgba(255,_255,_255,_0.13)] p-3">
-        <div className="flex items-center gap-2.5 rounded-[9px] px-[9px] py-2">
-          <span className="grid h-8 w-8 flex-[0_0_32px] place-items-center rounded-full border border-[rgba(255,_255,_255,_0.3)] bg-[#f8e8ce] text-xs font-extrabold text-brand-dark">
-            {initials(name || email)}
-          </span>
-          <span className="min-w-0 flex-1 [&_span]:block [&_span]:overflow-hidden [&_span]:text-ellipsis [&_span]:whitespace-nowrap [&_span]:text-[10px] [&_span]:text-[rgba(255,_255,_255,_0.6)] [&_strong]:block [&_strong]:overflow-hidden [&_strong]:text-ellipsis [&_strong]:whitespace-nowrap [&_strong]:text-xs [&_strong]:font-bold">
-            <strong>{name || email}</strong>
-            <span>{email}</span>
-          </span>
-          <form action={logoutUser}>
-            <button
-              aria-label="Sign out"
-              className="grid h-8 w-8 place-items-center rounded-[7px] border-0 bg-transparent p-0 text-[rgba(255,_255,_255,_0.72)] hover:bg-[rgba(255,_255,_255,_0.12)] hover:text-white [&_svg]:h-[17px] [&_svg]:w-[17px]"
-              type="submit"
-            >
-              <LogOut aria-hidden="true" />
-            </button>
-          </form>
-        </div>
+        </nav>
       </div>
+
+      <div className="flex items-center gap-2.5 py-4 pl-6 pr-3 app-rail:flex-col app-rail:gap-1.5 app-rail:px-0 app-rail:pb-3.5 app-rail:pt-2">
+        <span
+          aria-hidden="true"
+          className="grid size-[34px] shrink-0 place-items-center rounded-full bg-fd-peach text-xs font-semibold text-fd-navy"
+          title={name || email}
+        >
+          {initials(name || email)}
+        </span>
+        <span className="min-w-0 flex-1 app-rail:sr-only">
+          <span className="block truncate font-semibold">{name || email}</span>
+          <span className="block truncate text-xs text-[#b9c5d8]">{email}</span>
+        </span>
+        <form action={logoutUser}>
+          <button
+            aria-label="Sign out"
+            className="grid size-11 place-items-center rounded-[10px] text-[#b9c5d8] transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fd-coral"
+            title="Sign out"
+            type="submit"
+          >
+            <LogOut aria-hidden="true" className="size-[18px]" />
+          </button>
+        </form>
+      </div>
+      <TileBand className="app-rail:hidden" size={58} />
+      <RailTile className="hidden app-rail:block" />
     </aside>
   );
-}
-
-function initials(value: string) {
-  const parts = value.trim().split(/\s+/).filter(Boolean);
-
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toLocaleUpperCase();
-  }
-
-  return value.slice(0, 2).toLocaleUpperCase();
 }

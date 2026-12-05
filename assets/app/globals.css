@@ -1,6 +1,22 @@
 @import 'tailwindcss';
 @config '../tailwind.config.js';
 
+/*
+ * Signed-in app shell breakpoints. Desktop (lg and up) shows the full
+ * sidebar. A tall screen between md and lg, such as a portrait tablet, shows
+ * the icon rail. Anything narrower, or a short screen between md and lg such
+ * as an unfolded iPhone Duo (890 x 626), shows the top bar and menu.
+ */
+@custom-variant app-rail (@media (min-width: 768px) and (max-width: 1023.98px) and (min-height: 700px));
+@custom-variant app-bar {
+  @media (max-width: 767.98px) {
+    @slot;
+  }
+  @media (min-width: 768px) and (max-width: 1023.98px) and (max-height: 699.98px) {
+    @slot;
+  }
+}
+
 /* Preserve the existing form and focus appearance across the v4 preflight change. */
 @theme {
   --default-ring-color: #3b82f6;

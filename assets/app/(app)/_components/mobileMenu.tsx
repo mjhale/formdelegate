@@ -2,78 +2,132 @@
 
 import clsx from 'clsx';
 import { Menu, X } from 'lucide-react';
-import Image from 'next/image';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
-export default function MobileMenu() {
+import { LogoMark } from '../../(site)/_components/logo';
+
+import { setMenuOpen, useMenuOpen } from './menuState';
+
+const titles: Array<[string, string]> = [
+  ['/dashboard', 'Dashboard'],
+  ['/submissions', 'Submissions'],
+  ['/forms', 'Forms'],
+  ['/account/billing', 'Billing'],
+  ['/account/team', 'Team'],
+  ['/account', 'Profile'],
+  ['/support', 'Support'],
+];
+
+function pageTitle(pathname: string) {
+  return (
+    titles.find(
+      ([href]) => pathname === href || pathname.startsWith(`${href}/`)
+    )?.[1] || 'Form Delegate'
+  );
+}
+
+const iconButtonClass =
+  'grid size-11 shrink-0 place-items-center rounded-[10px] text-fd-cream focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-fd-coral [&_svg]:size-[22px]';
+
+// The navy top bar shown on phones and on short screens below the desktop
+// breakpoint, with the button that opens the sidebar as a menu.
+export default function MobileMenu({ avatar }: { avatar: string }) {
   const pathname = usePathname();
-  const [openAtPathname, setOpenAtPathname] = useState<string | null>(null);
-  const isOpen = openAtPathname === pathname;
+  const isOpen = useMenuOpen();
+  const openButtonRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+
+  // A new page closes the menu.
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
-    document.body.dataset.menuOpen = String(isOpen);
-
-    return () => {
-      delete document.body.dataset.menuOpen;
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    const closeOnDesktop = () => {
-      if (window.innerWidth >= 1024) setOpenAtPathname(null);
+    const barQuery = window.matchMedia(
+      '(max-width: 767.98px), (max-width: 1023.98px) and (max-height: 699.98px)'
+    );
+    const closeOutsideBar = () => {
+      if (!barQuery.matches) setMenuOpen(false);
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpenAtPathname(null);
+      if (event.key === 'Escape') setMenuOpen(false);
     };
 
-    window.addEventListener('resize', closeOnDesktop);
+    barQuery.addEventListener('change', closeOutsideBar);
     window.addEventListener('keydown', closeOnEscape);
     return () => {
-      window.removeEventListener('resize', closeOnDesktop);
+      barQuery.removeEventListener('change', closeOutsideBar);
       window.removeEventListener('keydown', closeOnEscape);
+      setMenuOpen(false);
     };
   }, []);
+
+  // Give focus back to the menu button when the menu closes.
+  useEffect(() => {
+    if (wasOpen.current && !isOpen) openButtonRef.current?.focus();
+    wasOpen.current = isOpen;
+  }, [isOpen]);
 
   return (
     <>
       <button
-        aria-label="Close navigation"
+        aria-label="Close menu"
         className={clsx(
-          'fixed inset-0 z-[35] border-0 bg-[#281813]/[0.48] transition-opacity duration-200 motion-reduce:transition-none lg:hidden',
+          'fixed inset-0 z-[35] hidden bg-fd-night/50 transition-opacity duration-200 motion-reduce:transition-none app-bar:block',
           isOpen
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0'
         )}
-        onClick={() => setOpenAtPathname(null)}
+        onClick={() => setMenuOpen(false)}
+        tabIndex={-1}
         type="button"
       />
-      <header className="hidden max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:z-30 max-lg:flex max-lg:h-[62px] max-lg:items-center max-lg:justify-between max-lg:border-b max-lg:border-b-[#ded8cb] max-lg:bg-[rgba(255,_252,_245,_0.95)] max-lg:px-3.5 max-lg:py-0 max-lg:text-brand-dark max-lg:shadow-[0_2px_14px_rgba(61,_39,_25,_0.06)] max-lg:backdrop-blur-[10px]">
-        <Link
-          aria-label="Form Delegate dashboard"
-          className="active:animate-scale-increase-fast motion-reduce:active:animate-none max-lg:flex max-lg:items-center max-lg:gap-2 max-lg:font-brand max-lg:text-2xl max-lg:font-black max-lg:lowercase max-lg:italic max-lg:leading-none max-lg:tracking-[-0.025em] max-lg:text-brand max-lg:no-underline max-lg:[&_img]:h-[34px] max-lg:[&_img]:w-[34px]"
-          href="/dashboard"
-        >
-          <Image
-            alt=""
-            height={40}
-            priority
-            src="/images/form-delegate-logo.png"
-            width={40}
-          />
-          <span>form delegate</span>
-        </Link>
+      <header className="fixed inset-x-0 top-0 z-30 hidden h-14 items-center gap-1.5 bg-fd-navy px-2 text-fd-cream app-bar:flex">
         <button
+          aria-controls="primary-navigation"
           aria-expanded={isOpen}
-          aria-label={isOpen ? 'Close navigation' : 'Open navigation'}
-          className="max-lg:grid max-lg:h-[38px] max-lg:w-[38px] max-lg:place-items-center max-lg:rounded-lg max-lg:border max-lg:border-[#ded8cb] max-lg:bg-white max-lg:p-0 max-lg:text-brand max-lg:focus-visible:outline-offset-2 max-lg:focus-visible:[outline:2px_solid_rgba(191,_69,_61,_0.35)] max-lg:[&_svg]:h-5 max-lg:[&_svg]:w-5"
-          onClick={() => setOpenAtPathname(isOpen ? null : pathname)}
+          aria-label="Open menu"
+          className={iconButtonClass}
+          onClick={() => setMenuOpen(true)}
+          ref={openButtonRef}
           type="button"
         >
-          {isOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+          <Menu aria-hidden="true" />
         </button>
+        <span className="flex min-w-0 items-center gap-2 text-[17px] font-semibold tracking-[-0.02em]">
+          <LogoMark reversed size={18} />
+          <span className="truncate">{pageTitle(pathname)}</span>
+        </span>
+        <span
+          aria-hidden="true"
+          className="ml-auto mr-2 grid size-8 shrink-0 place-items-center rounded-full bg-fd-peach text-[11px] font-semibold text-fd-navy"
+        >
+          {avatar}
+        </span>
       </header>
     </>
+  );
+}
+
+// The close button at the top of the menu, where the menu button sat.
+export function MenuCloseButton() {
+  const isOpen = useMenuOpen();
+  const ref = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (isOpen) ref.current?.focus();
+  }, [isOpen]);
+
+  return (
+    <button
+      aria-label="Close menu"
+      className={`${iconButtonClass} hidden app-bar:grid`}
+      onClick={() => setMenuOpen(false)}
+      ref={ref}
+      type="button"
+    >
+      <X aria-hidden="true" />
+    </button>
   );
 }

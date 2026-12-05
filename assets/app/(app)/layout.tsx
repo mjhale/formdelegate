@@ -5,8 +5,13 @@ import { Suspense } from 'react';
 
 import { getProfileContext } from 'utils/profile';
 
+import { fontVariables } from '../(site)/_components/fonts';
+import { initials } from './_components/appStyles';
 import MobileMenu from './_components/mobileMenu';
-import NavBar from './_components/navbar';
+import NavBar, { sidebarClass } from './_components/navbar';
+
+const footerLinkClass =
+  'inline-flex min-h-11 items-center hover:text-fd-navy hover:underline';
 
 export default function DashboardLayout({
   children,
@@ -14,52 +19,38 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen text-sm leading-[1.45] text-[#20242b]">
+    <div
+      className={`${fontVariables} min-h-screen bg-white font-geist text-sm leading-[1.45] text-fd-navy`}
+    >
       <Suspense fallback={<NavBarFallback />}>
         <AuthenticatedNavBar />
       </Suspense>
-      <Suspense fallback={null}>
-        <MobileMenu />
-      </Suspense>
 
-      <div className="ml-[256px] min-h-screen bg-canvas bg-workspace [background-size:34px_34px] max-lg:ml-0 max-lg:pt-[62px]">
-        <div className="min-h-screen min-w-0">
-          <main className="mx-auto w-full max-w-[1420px] px-4 py-6 sm:px-6 lg:px-10 lg:py-8 xl:px-14">
-            {children}
-          </main>
+      {/* Content is centred in the space beside the sidebar, up to 1,360px. */}
+      <div className="flex min-h-screen min-w-0 flex-col lg:pl-[240px] app-bar:pt-14 app-rail:pl-[72px]">
+        <main className="mx-auto w-full min-w-0 max-w-[1360px] flex-1 px-[clamp(16px,3vw,40px)] pb-10 pt-7 app-bar:pt-4">
+          {children}
+        </main>
 
-          <footer className="mx-auto flex w-full max-w-[1420px] flex-wrap justify-center gap-x-5 gap-y-2 px-6 pb-8 text-xs text-slate-500 lg:justify-start lg:px-10 xl:px-14">
-            <a
-              href="https://github.com/mjhale/formdelegate"
-              className="hover:text-slate-900 hover:underline"
-              target="_blank"
-              rel="noopener"
-            >
-              GitHub
-            </a>
-            <Link
-              href="/privacy"
-              className="hover:text-slate-900 hover:underline"
-              prefetch={false}
-            >
-              Privacy Policy
-            </Link>
-            <Link
-              href="/tos"
-              className="hover:text-slate-900 hover:underline"
-              prefetch={false}
-            >
-              Terms of Service
-            </Link>
-            <Link
-              href="/contact"
-              className="hover:text-slate-900 hover:underline"
-              prefetch={false}
-            >
-              Contact
-            </Link>
-          </footer>
-        </div>
+        <footer className="mx-auto flex w-full max-w-[1360px] flex-wrap gap-x-5 px-[clamp(16px,3vw,40px)] pb-4 text-xs text-fd-slate">
+          <a
+            href="https://github.com/mjhale/formdelegate"
+            className={footerLinkClass}
+            target="_blank"
+            rel="noopener"
+          >
+            GitHub
+          </a>
+          <Link href="/privacy" className={footerLinkClass} prefetch={false}>
+            Privacy Policy
+          </Link>
+          <Link href="/tos" className={footerLinkClass} prefetch={false}>
+            Terms of Service
+          </Link>
+          <Link href="/contact" className={footerLinkClass} prefetch={false}>
+            Contact
+          </Link>
+        </footer>
       </div>
     </div>
   );
@@ -72,24 +63,31 @@ async function AuthenticatedNavBar() {
     name: membership.team.name || `Team ${index + 1}`,
   }));
   const planName = selectedTeam.subscriptions?.[0]?.plan?.name || 'Free';
+  const name = profile.user.name || profile.user.email;
 
   return (
-    <NavBar
-      email={profile.user.email}
-      name={profile.user.name || profile.user.email}
-      selectedTeamId={selectedTeam.id}
-      teams={teams}
-      workspaceSubtitle={`${planName} workspace`}
-    />
+    <>
+      <NavBar
+        email={profile.user.email}
+        name={name}
+        selectedTeamId={selectedTeam.id}
+        teams={teams}
+        workspaceSubtitle={`${planName} workspace`}
+      />
+      <MobileMenu avatar={initials(name)} />
+    </>
   );
 }
 
 function NavBarFallback() {
   return (
-    <aside
-      aria-hidden="true"
-      className="max-lg:duration-drawer max-lg:ease-drawer motion-reduce:transition-none fixed inset-y-0 left-0 z-40 flex w-[256px] flex-col border-r border-r-[rgba(77,_19,_17,_0.32)] bg-sidebar text-[rgba(255,_255,_255,_0.94)] opacity-[0.92] shadow-[8px_0_30px_rgba(59,_22,_17,_0.08)] max-lg:w-[min(276px,_calc(100vw_-_44px))] max-lg:-translate-x-[102%] max-lg:shadow-none max-lg:transition-transform max-lg:group-data-[menu-open=true]/app:translate-x-0"
-    />
+    <>
+      <div aria-hidden="true" className={sidebarClass} />
+      <div
+        aria-hidden="true"
+        className="fixed inset-x-0 top-0 z-30 hidden h-14 bg-fd-navy app-bar:block"
+      />
+    </>
   );
 }
 

@@ -5,14 +5,16 @@ import {
   CircleHelp,
   ClipboardList,
   CreditCard,
-  Grid2X2,
   Inbox,
+  LayoutDashboard,
   UserRound,
   UsersRound,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+// A sidebar link. Text only in the full sidebar and the phone menu; an icon
+// with a hidden label on the tablet icon rail.
 export default function NavLink({
   exact = false,
   href,
@@ -32,21 +34,23 @@ export default function NavLink({
 
   return (
     <Link
+      aria-current={active ? 'page' : undefined}
       className={clsx(
-        'relative flex min-h-10 w-full items-center gap-[11px] rounded-lg px-[11px] py-[9px] text-[13px] font-semibold no-underline transition-colors duration-150 [&+a]:mt-1.5',
+        'flex min-h-11 items-center gap-3 rounded-[10px] px-3 no-underline transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fd-coral',
+        'app-bar:min-h-12 app-bar:px-3.5 app-bar:text-[17px]',
+        'app-rail:mx-auto app-rail:size-12 app-rail:justify-center app-rail:rounded-xl app-rail:px-0',
         active
-          ? 'bg-white/[0.17] text-white shadow-nav-active'
-          : 'text-white/[0.78] hover:bg-white/10 hover:text-white'
+          ? 'bg-fd-cream font-semibold text-fd-navy'
+          : 'text-[#e6ecf5] hover:bg-white/[0.08] hover:text-white'
       )}
       href={href}
-      aria-current={active ? 'page' : undefined}
     >
       <Icon
         aria-hidden="true"
-        className="size-[18px] shrink-0"
-        strokeWidth={1.8}
+        className="hidden size-5 shrink-0 app-rail:block"
+        strokeWidth={2}
       />
-      <span>{label}</span>
+      <span className="app-rail:sr-only">{label}</span>
     </Link>
   );
 }
@@ -56,10 +60,10 @@ type IconName =
 
 const icons = {
   billing: CreditCard,
-  dashboard: Grid2X2,
+  dashboard: LayoutDashboard,
   forms: ClipboardList,
   inbox: Inbox,
   profile: UserRound,
   support: CircleHelp,
   team: UsersRound,
-} satisfies Record<IconName, typeof Grid2X2>;
+} satisfies Record<IconName, typeof Inbox>;
