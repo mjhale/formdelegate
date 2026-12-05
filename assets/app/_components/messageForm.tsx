@@ -53,13 +53,10 @@ export default function MessageForm({
 }: MessageFormProps) {
   const stacked = layout === 'stacked';
   const fieldRow = stacked ? 'flex flex-col gap-1.5' : fieldClass;
-  const fieldLabel = stacked
-    ? 'text-[11px] font-[650] leading-[1.4] text-[#45464c]'
-    : labelClass;
-  const fieldControl = stacked
-    ? 'w-full rounded-lg border border-line-strong bg-white px-[11px] py-[9px] text-[13px] leading-[1.4] text-[#303137] shadow-input transition duration-150 focus:border-brand focus:outline-hidden focus:ring-[3px] focus:ring-brand/[0.14]'
-    : inputClass;
-  const fieldErrors = stacked ? 'text-[11px] text-red-700' : errorClass;
+  // The signed-in app's support form uses the same fields at 15px.
+  const fieldLabel = labelClass;
+  const fieldControl = stacked ? `${inputClass} text-[15px]` : inputClass;
+  const fieldErrors = errorClass;
   const [values, setValues] = useState<MessageFormValues>(initialValues);
   const [state, setState] = useState<MessageFormState>({ status: 'idle' });
   const [pending, setPending] = useState(false);
@@ -137,7 +134,9 @@ export default function MessageForm({
       aria-busy={pending}
       aria-label={formLabel}
       onSubmit={handleSubmit}
-      className={stacked ? 'flex flex-col gap-3.5' : 'flex flex-col gap-5'}
+      className={
+        stacked ? 'flex max-w-[640px] flex-col gap-4' : 'flex flex-col gap-5'
+      }
     >
       <div className={fieldRow}>
         <label className={fieldLabel} htmlFor="message-form-name">
@@ -150,7 +149,7 @@ export default function MessageForm({
           autoComplete="name"
           value={values.name}
           onChange={(event) => handleChange('name', event)}
-          className={clsx(fieldControl, stacked && 'min-h-10')}
+          className={clsx(fieldControl, stacked && 'min-h-11')}
         />
       </div>
 
@@ -171,7 +170,7 @@ export default function MessageForm({
             aria-describedby={
               emailErrors.length > 0 ? 'message-form-email-error' : undefined
             }
-            className={clsx(fieldControl, stacked && 'min-h-10')}
+            className={clsx(fieldControl, stacked && 'min-h-11')}
           />
         </div>
         {emailErrors.length > 0 && (
@@ -216,10 +215,7 @@ export default function MessageForm({
       </div>
 
       {state.status === 'service_error' && (
-        <p
-          role="alert"
-          className={stacked ? 'text-sm text-red-700' : alertClass}
-        >
+        <p role="alert" className={alertClass}>
           {state.message}
         </p>
       )}
@@ -228,11 +224,7 @@ export default function MessageForm({
         <p
           role="status"
           aria-live="polite"
-          className={
-            stacked
-              ? 'text-sm text-green-800'
-              : 'rounded-[10px] border border-[#bfe0cd] bg-[#eef7f1] p-3.5 text-sm text-[#1f5c3d]'
-          }
+          className="rounded-[10px] border border-[#bfe0cd] bg-[#eef7f1] p-3.5 text-sm text-[#1f5c3d]"
         >
           {state.message}
         </p>
@@ -246,7 +238,7 @@ export default function MessageForm({
             stacked ? buttonClasses({ variant: 'primary' }) : primaryButtonClass
           }
         >
-          {pending ? 'Sending…' : 'Send Message'}
+          {pending ? 'Sending…' : stacked ? 'Send message' : 'Send Message'}
         </button>
       </div>
     </form>
