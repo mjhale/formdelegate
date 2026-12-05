@@ -1,3 +1,6 @@
+import Link from 'next/link';
+
+import { appTextLinkClass } from '../_components/appStyles';
 import {
   Card,
   CardDescription,
@@ -41,92 +44,78 @@ export function summarizeSpam(activity: SpamActivityDay[]) {
 
 export default function SpamAnalysis({
   activity,
+  className,
 }: {
   activity: SpamActivityDay[];
+  className?: string;
 }) {
   const summary = summarizeSpam(activity);
   const daily = summary?.days.slice(-14) ?? [];
   const maxCount = Math.max(1, ...daily.map((day) => day.spam_count!));
 
   return (
-    <Card>
+    <Card className={className}>
       <CardHeader>
         <div>
           <CardTitle>Spam analysis</CardTitle>
-          <CardDescription>
-            Submissions flagged as spam · last 30 days
-          </CardDescription>
+          <CardDescription>Last 30 days</CardDescription>
         </div>
       </CardHeader>
       {summary ? (
-        <div className="space-y-5 p-5">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <strong className="block text-3xl font-semibold tabular-nums text-brand-deep">
-                {summary.spam.toLocaleString()}
-              </strong>
-              <span className="text-xs text-muted">flagged as spam</span>
-            </div>
-            <div className="text-right">
-              <strong className="block text-lg font-semibold tabular-nums">
-                {summary.submissions ? `${summary.rate.toFixed(1)}%` : '—'}
-              </strong>
-              <span className="text-xs text-muted">
-                of {summary.submissions.toLocaleString()} submissions
-              </span>
-            </div>
-          </div>
-          <div>
-            <p className="mb-3 text-xs font-medium text-muted">
-              Daily spam · last 14 days
-            </p>
-            <ol
-              aria-label="Daily spam counts by submission date"
-              className="flex h-20 items-end gap-1 border-b border-line-subtle pb-1"
-            >
-              {daily.map((day) => {
-                const label = `${day.day}: ${day.spam_count} flagged as spam`;
-                return (
-                  <li
-                    key={day.day}
-                    aria-label={label}
-                    title={label}
-                    className="flex h-full min-w-0 flex-1 items-end"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={
-                        day.spam_count
-                          ? 'w-full rounded-t-sm bg-brand'
-                          : 'h-0.5 w-full bg-line'
-                      }
-                      style={
-                        day.spam_count
-                          ? { height: `${(day.spam_count / maxCount) * 100}%` }
-                          : undefined
-                      }
-                    />
-                  </li>
-                );
-              })}
-            </ol>
-            <div className="mt-2 flex justify-between text-[10px] text-muted">
-              <span>{daily[0]?.day}</span>
-              <span>{daily.at(-1)?.day}</span>
-            </div>
-          </div>
-          <p className="text-xs leading-5 text-muted">
-            {summary.submissions === 0
-              ? 'No submissions in this period. '
-              : summary.spam === 0
-                ? 'No spam flagged in this period. '
-                : ''}
-            Includes automatic and manual flags, grouped by arrival date.
-            Reclassified submissions update these counts.
+        <div className="p-5">
+          <p className="flex items-baseline gap-2.5">
+            <strong className="text-[40px] font-semibold leading-none tracking-[-0.04em] tabular-nums">
+              {summary.spam.toLocaleString()}
+            </strong>
+            <span className="text-fd-slate">flagged as spam</span>
           </p>
+          <p className="mb-4 mt-1.5 font-geist-mono text-xs text-fd-slate">
+            {summary.submissions
+              ? `${summary.rate.toFixed(1)}% of ${summary.submissions.toLocaleString()} submissions`
+              : 'No submissions in this period'}
+          </p>
+          <ol
+            aria-label="Daily spam counts for the last 14 days"
+            className="flex h-[72px] items-end gap-1.5"
+          >
+            {daily.map((day) => {
+              const label = `${day.day}: ${day.spam_count} flagged as spam`;
+              return (
+                <li
+                  key={day.day}
+                  aria-label={label}
+                  title={label}
+                  className="flex h-full min-w-0 flex-1 items-end"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={
+                      day.spam_count
+                        ? 'w-full bg-fd-navy'
+                        : 'h-0.5 w-full bg-fd-line'
+                    }
+                    style={
+                      day.spam_count
+                        ? { height: `${(day.spam_count / maxCount) * 100}%` }
+                        : undefined
+                    }
+                  />
+                </li>
+              );
+            })}
+          </ol>
+          <p className="mt-3 text-[13px] leading-5 text-fd-slate">
+            {summary.spam === 0 && summary.submissions > 0
+              ? 'No spam flagged in this period. '
+              : ''}
+            Counts automatic and manual flags by arrival date.
+          </p>
+          <Link href="/submissions" className={appTextLinkClass}>
+            Review submissions
+          </Link>
         </div>
       ) : (
-        <p className="p-5 text-sm leading-6 text-muted">
+        <p className="p-5 text-sm leading-6 text-fd-slate">
           Spam statistics are unavailable. The API must provide daily spam
           counts before this summary can be shown.
         </p>

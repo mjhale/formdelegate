@@ -36,29 +36,30 @@ const DESKTOP_ACTIVITY_DAY_LIMIT = 240;
 
 export default function SubmissionActivity({
   activity,
+  className,
 }: {
   activity: ActivityDay[];
+  className?: string;
 }) {
   const mobileCalendar = buildCalendar(activity, MOBILE_ACTIVITY_DAY_LIMIT);
   const desktopCalendar = buildCalendar(activity, DESKTOP_ACTIVITY_DAY_LIMIT);
 
   return (
-    <Card>
+    <Card className={className}>
       <CardHeader>
         <div>
           <CardTitle>Submission activity</CardTitle>
           <CardDescription>
-            Daily activity across all forms over the last 240 days.
+            Each square is one day. Darker means more submissions.
           </CardDescription>
         </div>
-        <div className="flex items-baseline gap-2 [&_span]:text-xs [&_span]:text-muted [&_strong]:text-[21px] [&_strong]:tracking-[-0.03em]">
-          <strong>{desktopCalendar.totalSubmissions.toLocaleString()}</strong>
-          <span>submissions</span>
-        </div>
+        <p className="font-geist-mono text-xs text-[#3b4658]">
+          {desktopCalendar.totalSubmissions.toLocaleString()} submissions
+        </p>
       </CardHeader>
       <div className="p-5">
         {desktopCalendar.weeks.length === 0 ? (
-          <p className="m-0 text-[13px] text-muted">
+          <p className="m-0 text-sm text-fd-slate">
             No submission activity to show yet.
           </p>
         ) : (
@@ -98,7 +99,7 @@ function ActivityWindow({
         >
           <div />
           <div
-            className="grid h-5 grid-cols-[repeat(42,_12px)] gap-1 text-[10px] text-muted [&_span]:whitespace-nowrap"
+            className="grid h-5 grid-cols-[repeat(42,_12px)] gap-1 font-geist-mono text-[10px] text-fd-slate [&_span]:whitespace-nowrap"
             style={{
               gridTemplateColumns: `repeat(${calendar.weeks.length}, 12px)`,
             }}
@@ -114,7 +115,7 @@ function ActivityWindow({
               </span>
             ))}
           </div>
-          <div className="grid grid-rows-[repeat(7,12px)] gap-1 text-[9px] leading-[12px] text-[#9899a0]">
+          <div className="grid grid-rows-[repeat(7,12px)] gap-1 font-geist-mono text-[9px] leading-[12px] text-fd-slate">
             {DAY_LABELS.map((label, index) => (
               <span key={`${label}-${index}`}>{label}</span>
             ))}
@@ -142,7 +143,7 @@ function ActivityWindow({
           </div>
         </div>
       </div>
-      <div className="mt-3 flex items-center justify-end gap-[5px] text-[10px] text-muted">
+      <div className="mt-3.5 flex items-center justify-end gap-1.5 font-geist-mono text-xs text-fd-slate">
         <span>Less</span>
         <span className={activityCellClasses(0)} />
         <span className={activityCellClasses(1)} />
@@ -293,14 +294,15 @@ function chunk<T>(items: T[], size: number) {
   return chunks;
 }
 
+// From an empty day to the busiest: sand, peach, coral, flame and brick.
 const activityLevels = [
-  'border-[#7e5d4b]/10 bg-[#f0ece5]',
-  'border-[#f3c8c2] bg-[#f8d6d2]',
-  'border-[#e98e85] bg-[#eea49d]',
-  'border-[#cb574e] bg-[#d9685f]',
-  'border-[#932d28] bg-[#a63731]',
+  'bg-[#f4efe8]',
+  'bg-fd-peach',
+  'bg-fd-coral',
+  'bg-fd-flame',
+  'bg-brand',
 ];
 
 function activityCellClasses(intensity: number) {
-  return `inline-block size-3 rounded-[3px] border ${activityLevels[intensity] ?? activityLevels[0]}`;
+  return `inline-block size-3 rounded-[3px] ${activityLevels[intensity] ?? activityLevels[0]}`;
 }

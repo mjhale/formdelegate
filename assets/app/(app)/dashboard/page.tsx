@@ -1,14 +1,7 @@
 import type { SpamActivityDay } from './spamAnalysis';
 import type { Metadata } from 'next';
 
-import {
-  Clock3,
-  Inbox,
-  ListChecks,
-  MailWarning,
-  Plus,
-  TrendingUp,
-} from 'lucide-react';
+import { MailWarning, Plus } from 'lucide-react';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { connection } from 'next/server';
@@ -17,6 +10,11 @@ import { Suspense } from 'react';
 import { fetchSignedInProfile, getProfileContext } from 'utils/profile';
 import { serverApiHost } from 'utils/serverApiHost';
 
+import {
+  appTextLinkClass,
+  monoLabelClass,
+  monoTypeClass,
+} from '../_components/appStyles';
 import AsyncPanelErrorBoundary from '../_components/asyncPanelErrorBoundary';
 import { ButtonLink } from '../_components/button';
 import {
@@ -25,7 +23,9 @@ import {
   CardHeader,
   CardTitle,
 } from '../_components/card';
+import PageHeader, { Tag } from '../_components/pageHeader';
 import { DashboardSkeleton } from '../_components/skeletons';
+import TeamEyebrow from '../_components/teamEyebrow';
 import SpamAnalysis from './spamAnalysis';
 import SubmissionActivity from './submissionActivity';
 
@@ -70,24 +70,17 @@ async function getDashboardData() {
 export default async function DashboardPage() {
   return (
     <>
-      <header className="mb-[25px] flex items-start justify-between gap-6 max-lg:flex-col max-lg:items-stretch max-lg:gap-[15px] [&_h1]:mb-[7px] [&_h1]:ml-0 [&_h1]:mr-0 [&_h1]:mt-0 [&_h1]:text-[clamp(27px,_2.3vw,_34px)] [&_h1]:font-bold [&_h1]:leading-[1.15] [&_h1]:tracking-[-0.035em] [&_h1]:text-[#202126]">
-        <div className="min-w-0">
-          <p className="mb-1.5 ml-0 mr-0 mt-0 text-[11px] font-extrabold uppercase tracking-[0.09em] text-[#a33a34]">
-            Workspace overview
-          </p>
-          <h1>Dashboard</h1>
-          <p className="m-0 max-w-[660px] text-sm leading-[1.45] text-muted">
-            Track incoming submissions, review your forms, and find useful
-            workspace tools.
-          </p>
-        </div>
-        <div className="flex flex-[0_0_auto] gap-[9px] max-lg:w-full max-lg:[&>a]:flex-1 max-lg:[&>button]:flex-1">
-          <ButtonLink variant={'primary'} href="/forms/new">
+      <PageHeader
+        eyebrow={<TeamEyebrow />}
+        title="Dashboard"
+        description="Incoming submissions, your forms and what has changed."
+        actions={
+          <ButtonLink variant="primary" href="/forms/new">
             <Plus aria-hidden="true" />
             Create form
           </ButtonLink>
-        </div>
-      </header>
+        }
+      />
 
       <AsyncPanelErrorBoundary title="Unable to check email verification.">
         <Suspense fallback={null}>
@@ -117,22 +110,28 @@ async function EmailVerificationWarning() {
   return (
     <section
       aria-labelledby="email-verification-heading"
-      className="mb-6 flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950"
+      className="mt-6 flex items-start gap-3 rounded-[14px] border border-[#f3c9b4] bg-[#fff6f2] p-4 text-fd-navy"
       role="status"
     >
-      <MailWarning aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+      <MailWarning
+        aria-hidden="true"
+        className="mt-0.5 size-5 shrink-0 text-brand"
+      />
       <div className="min-w-0">
-        <h2 id="email-verification-heading" className="text-sm font-semibold">
+        <h2
+          id="email-verification-heading"
+          className="text-[15px] font-semibold"
+        >
           Please verify your email address
         </h2>
-        <p className="mt-1 text-sm leading-6">
+        <p className="mt-1 text-sm leading-6 text-[#3b4658]">
           You can create and configure forms, but form submissions will not be
           accepted until you verify your email address. Check your inbox for the
           confirmation link.
         </p>
         <Link
           href="/user-confirmation/request"
-          className="mt-2 inline-block text-sm font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+          className={`${appTextLinkClass} text-sm`}
         >
           Request a new verification email
         </Link>
@@ -153,21 +152,19 @@ async function DashboardContent() {
 
   return (
     <>
-      <div className="mb-[18px] grid grid-cols-4 gap-[13px] max-[1120px]:grid-cols-2 max-[820px]:grid-cols-2 max-[820px]:gap-2.5 max-[520px]:grid-cols-1">
+      <div className="mt-6 grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
         <Metric
-          icon={Inbox}
+          featured
           label="Submissions · 240 days"
           note={`${recentSubmissions.toLocaleString()} in the last 30 days`}
           value={totalSubmissions.toLocaleString()}
         />
         <Metric
-          icon={TrendingUp}
           label="Submissions · 30 days"
           note="Across the last 30 days"
           value={recentSubmissions.toLocaleString()}
         />
         <Metric
-          icon={ListChecks}
           label="Forms"
           note={
             formCount === null
@@ -177,7 +174,6 @@ async function DashboardContent() {
           value={formCount === null ? '—' : formCount.toLocaleString()}
         />
         <Metric
-          icon={Clock3}
           label="Last submission"
           note={
             latestSubmissionDay
@@ -190,95 +186,102 @@ async function DashboardContent() {
         />
       </div>
 
-      <div className="grid grid-cols-[minmax(0,_1.75fr)_minmax(290px,_0.82fr)] items-stretch gap-[18px] max-[1120px]:grid-cols-1 max-[1120px]:items-start">
-        <SubmissionActivity activity={activity} />
-
-        <>
-          <SpamAnalysis activity={activity} />
-
-          <Card className="col-span-full">
-            <CardHeader>
-              <div>
-                <CardTitle>Product updates</CardTitle>
-                <CardDescription>
-                  What’s changed in Form Delegate.
-                </CardDescription>
-              </div>
-            </CardHeader>
-            <ul className="divide-y divide-[#e7e1d6]">
-              <li className="grid items-start gap-3 px-5 py-5 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-5 sm:px-6">
-                <span className="w-fit rounded-md border border-[#c9e5d9] bg-[#edf8f1] px-2 py-1 text-[11px] font-semibold text-[#2f7051]">
-                  Added
-                </span>
-                <div className="min-w-0">
-                  <h3 className="text-sm font-semibold text-[#303137]">
-                    Self-service billing management
-                  </h3>
-                  <p className="mt-1 text-sm leading-6 text-muted">
-                    Added a dedicated Billing page to review your plan and
-                    usage, with access to the billing portal for subscription
-                    management.
-                  </p>
-                  <Link
-                    href="/account/billing"
-                    className="mt-2 inline-block text-xs font-semibold text-brand-deep underline underline-offset-4"
-                  >
-                    View billing settings
-                  </Link>
-                </div>
-              </li>
-              <li className="grid items-start gap-3 px-5 py-5 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-5 sm:px-6">
-                <span className="w-fit rounded-md border border-[#c9e5d9] bg-[#edf8f1] px-2 py-1 text-[11px] font-semibold text-[#2f7051]">
-                  Added
-                </span>
-                <div className="min-w-0">
-                  <h3 className="text-sm font-semibold text-[#303137]">
-                    Per-form website restrictions
-                  </h3>
-                  <p className="mt-1 text-sm leading-6 text-muted">
-                    Forms can now limit browser submissions to approved
-                    hostnames, including wildcard subdomains. Configure allowed
-                    websites in the form editor.
-                  </p>
-                  <Link
-                    href="/forms"
-                    className="mt-2 inline-block text-xs font-semibold text-brand-deep underline underline-offset-4"
-                  >
-                    View form settings
-                  </Link>
-                </div>
-              </li>
-            </ul>
-          </Card>
-        </>
+      <div className="mt-4 flex flex-wrap items-start gap-4">
+        <SubmissionActivity
+          activity={activity}
+          className="min-w-0 flex-[3_1_520px]"
+        />
+        <SpamAnalysis
+          activity={activity}
+          className="min-w-0 flex-[1_1_300px]"
+        />
       </div>
+
+      <Card className="mt-4">
+        <CardHeader>
+          <div>
+            <CardTitle>Product updates</CardTitle>
+            <CardDescription>What’s changed in Form Delegate.</CardDescription>
+          </div>
+        </CardHeader>
+        <ul className="divide-y divide-fd-line">
+          {productUpdates.map((update) => (
+            <li
+              key={update.title}
+              className="flex flex-wrap gap-x-5 gap-y-2 px-5 py-[18px]"
+            >
+              <Tag tone="success" className="w-[50px] self-start text-center">
+                added
+              </Tag>
+              <div className="min-w-0 flex-[1_1_320px]">
+                <h3 className="text-[15px] font-semibold">{update.title}</h3>
+                <p className="mt-1 max-w-[640px] text-fd-slate">
+                  {update.description}
+                </p>
+                <Link href={update.href} className={appTextLinkClass}>
+                  {update.action}
+                </Link>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Card>
     </>
   );
 }
 
+const productUpdates = [
+  {
+    title: 'Self-service billing management',
+    description:
+      'Added a dedicated Billing page to review your plan and usage, with access to the billing portal for subscription management.',
+    href: '/account/billing',
+    action: 'View billing settings',
+  },
+  {
+    title: 'Per-form website restrictions',
+    description:
+      'Forms can now limit browser submissions to approved hostnames, including wildcard subdomains. Configure allowed websites in the form editor.',
+    href: '/forms',
+    action: 'View form settings',
+  },
+];
+
 function Metric({
-  icon: MetricIcon,
+  featured = false,
   label,
   note,
   value,
 }: {
-  icon: typeof Inbox;
+  featured?: boolean;
   label: string;
   note: string;
   value: string;
 }) {
   return (
-    <article className="min-h-[116px] rounded-lg border border-[#ded8cb] bg-[rgba(255,_254,_251,_0.92)] px-[18px] py-[17px] shadow-[0_1px_1px_rgba(51,_34,_24,_0.04)] max-[820px]:min-h-[108px] max-[820px]:p-[15px] max-[520px]:min-h-[94px]">
-      <div className="flex items-center justify-between gap-2.5 text-xs font-semibold text-muted">
-        <span>{label}</span>
-        <span className="grid h-[30px] w-[30px] place-items-center rounded-lg bg-brand-soft text-brand-deep [&_svg]:h-4 [&_svg]:w-4">
-          <MetricIcon aria-hidden="true" />
-        </span>
-      </div>
-      <div className="mt-3.5 text-[27px] font-bold leading-none tracking-[-0.04em] max-[820px]:text-2xl">
+    <article
+      className={`relative min-h-[124px] overflow-hidden rounded-[18px] px-5 py-[18px] ${
+        featured ? 'bg-fd-peach' : 'border border-fd-sand bg-white'
+      }`}
+    >
+      {featured && (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 84 84"
+          className="absolute right-0 top-0 size-[84px]"
+        >
+          <path d="M0 0H84V84A84 84 0 0 1 0 0Z" className="fill-fd-navy" />
+        </svg>
+      )}
+      <h2
+        className={`relative ${featured ? `${monoTypeClass} text-[11px] tracking-[0.08em] text-[#3b4658]` : monoLabelClass}`}
+      >
+        {label}
+      </h2>
+      <p className="relative mt-3 text-[40px] font-semibold leading-none tracking-[-0.04em]">
         {value}
-      </div>
-      <div className="mt-[7px] text-[11px] text-[#8d8e94]">{note}</div>
+      </p>
+      <p className="relative mt-2 text-[13px] text-[#3b4658]">{note}</p>
     </article>
   );
 }
