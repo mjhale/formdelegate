@@ -121,7 +121,7 @@ async function EmailVerificationWarning() {
         <h2 id="email-verification-heading" className="text-base font-semibold">
           Please verify your email address
         </h2>
-        <p className="mt-1 text-sm leading-6 text-[#3b4658]">
+        <p className="mt-1 text-sm leading-relaxed text-[#3b4658]">
           You can create and configure forms, but form submissions will not be
           accepted until you verify your email address. Check your inbox for the
           confirmation link.

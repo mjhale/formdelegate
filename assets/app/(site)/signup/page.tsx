@@ -99,7 +99,7 @@ async function SignupPageContent({
           <h1 className="mt-4 font-display text-display-md font-semibold">
             Create your account.
           </h1>
-          <p className="mt-3 max-w-[420px] text-lg leading-[1.5] text-fd-slate lg:mt-5">
+          <p className="mt-3 max-w-[420px] text-lg text-fd-slate lg:mt-5">
             Your first form can be taking submissions in a few minutes.
           </p>
           <Benefits className="mt-7 hidden lg:flex" />

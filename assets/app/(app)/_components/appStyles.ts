@@ -36,8 +36,7 @@ export const appTextLinkClass =
   'inline-flex min-h-11 items-center font-medium text-fd-navy underline decoration-fd-coral decoration-2 underline-offset-4 hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
 // Small status chips.
-const tagBase =
-  'inline-block whitespace-nowrap rounded px-2 py-[3px] text-xs leading-[1.4]';
+const tagBase = 'inline-block whitespace-nowrap rounded px-2 py-[3px] text-xs';
 
 export const tagClasses = {
   neutral: `${tagBase} bg-[#eef1f5] text-fd-slate`,

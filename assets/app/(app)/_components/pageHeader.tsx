@@ -37,7 +37,7 @@ export default function PageHeader({
             {eyebrow}
           </p>
         )}
-        <h1 className="mt-1.5 text-3xl font-semibold leading-[1.05] [overflow-wrap:anywhere] ">
+        <h1 className="mt-1.5 text-3xl font-semibold [overflow-wrap:anywhere]">
           {title}
         </h1>
         {description && (

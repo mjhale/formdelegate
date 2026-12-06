@@ -19,7 +19,7 @@ export default function EmptyState({
         <Inbox size={22} aria-hidden="true" />
       </span>
       <h3 className="text-base font-semibold text-fd-navy">{title}</h3>
-      <p className="mt-2 max-w-sm text-sm leading-6 text-fd-slate">
+      <p className="mt-2 max-w-sm text-sm leading-relaxed text-fd-slate">
         {description}
       </p>
       {href && action && (

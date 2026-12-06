@@ -49,7 +49,7 @@ export function SubmissionDetailsView({
           </span>
         </CardHeader>
         <div className="px-5 py-5">
-          <p className="max-w-[680px] whitespace-pre-wrap text-lg leading-[1.6] [overflow-wrap:anywhere]">
+          <p className="max-w-[680px] whitespace-pre-wrap text-lg leading-relaxed [overflow-wrap:anywhere]">
             {messageBody(submission)}
           </p>
 

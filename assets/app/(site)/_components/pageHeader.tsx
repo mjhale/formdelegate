@@ -21,9 +21,7 @@ export default function PageHeader({
           <h1 className="mt-4 font-display text-display-md font-semibold">
             {title}
           </h1>
-          <p className="mt-5 max-w-[520px] text-lg leading-[1.5] text-fd-slate">
-            {lead}
-          </p>
+          <p className="mt-5 max-w-[520px] text-lg text-fd-slate">{lead}</p>
         </div>
       </div>
       <div className="relative h-28 lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[40%]">

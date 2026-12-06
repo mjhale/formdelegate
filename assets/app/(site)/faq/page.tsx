@@ -139,7 +139,7 @@ export default function FaqPage() {
                         className="shrink-0 text-fd-slate transition-transform group-open:rotate-45"
                       />
                     </summary>
-                    <p className="max-w-[640px] pb-6 text-base leading-[1.6] text-fd-slate [&_a]:font-medium [&_a]:text-fd-navy [&_a]:underline [&_a]:decoration-fd-coral [&_a]:decoration-2 [&_a]:underline-offset-4 [&_code]:rounded [&_code]:bg-fd-blush [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-sm [&_code]:text-fd-navy">
+                    <p className="max-w-[640px] pb-6 text-base leading-relaxed text-fd-slate [&_a]:font-medium [&_a]:text-fd-navy [&_a]:underline [&_a]:decoration-fd-coral [&_a]:decoration-2 [&_a]:underline-offset-4 [&_code]:rounded [&_code]:bg-fd-blush [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-sm [&_code]:text-fd-navy">
                       {item.answer}
                     </p>
                   </details>
@@ -152,7 +152,7 @@ export default function FaqPage() {
         <aside className="lg:sticky lg:top-8 lg:self-start">
           <div className="rounded-[18px] bg-fd-navy p-7 text-white">
             <h2 className="text-xl font-semibold">Still have a question?</h2>
-            <p className="mt-2 text-base leading-[1.5] text-[#b9c5d8]">
+            <p className="mt-2 text-base text-[#b9c5d8]">
               Tell us what you are trying to build and we'll point you in the
               right direction.
             </p>

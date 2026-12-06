@@ -9,7 +9,7 @@ export default function AccountSetupRequiredPage() {
   return (
     <AuthCard>
       <h1 className={authTitleClass}>Account setup required</h1>
-      <p className="text-base leading-[1.5] text-fd-slate">
+      <p className="text-base text-fd-slate">
         Your account is signed in, but it is not attached to a team yet. Contact
         support so we can finish setting up your workspace.
       </p>

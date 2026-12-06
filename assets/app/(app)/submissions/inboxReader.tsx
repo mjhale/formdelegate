@@ -326,7 +326,7 @@ export default function InboxReader({
                       }}
                     />
                   </p>
-                  <h2 className="mt-2 text-2xl font-semibold leading-[1.1] [overflow-wrap:anywhere]">
+                  <h2 className="mt-2 text-2xl font-semibold leading-tight [overflow-wrap:anywhere]">
                     {active.sender}
                   </h2>
                   <p className="mt-1.5 text-fd-slate [overflow-wrap:anywhere]">
@@ -354,7 +354,7 @@ export default function InboxReader({
                 </div>
               )}
 
-              <p className="mt-6 max-w-[640px] whitespace-pre-wrap text-lg leading-[1.6] [overflow-wrap:anywhere]">
+              <p className="mt-6 max-w-[640px] whitespace-pre-wrap text-lg leading-relaxed [overflow-wrap:anywhere]">
                 {active.body}
               </p>
 
@@ -451,7 +451,7 @@ export default function InboxReader({
                       }
                       disabled={!active.email}
                       rows={5}
-                      className="block w-full resize-y border-0 bg-transparent px-4 py-3.5 text-base leading-6 outline-hidden disabled:opacity-50"
+                      className="block w-full resize-y border-0 bg-transparent px-4 py-3.5 text-base outline-hidden disabled:opacity-50"
                     />
                     <div
                       className={`flex flex-wrap items-center justify-between gap-2.5 border-t px-4 py-2.5 ${dividerClass}`}
@@ -521,7 +521,7 @@ function HeldChip({ label }: { label: string }) {
   return (
     <span
       className={clsx(
-        'mr-1.5 inline-block rounded px-1.5 py-px align-[1px] text-xs leading-[1.4]',
+        'mr-1.5 inline-block rounded px-1.5 py-px align-[1px] text-xs',
         label === 'Spam'
           ? 'bg-[#fdecea] text-[#9a3a33]'
           : 'bg-fd-peach text-fd-navy'

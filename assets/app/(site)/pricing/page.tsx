@@ -161,9 +161,7 @@ export default function PricingPage() {
                 className="border-t-2 border-fd-navy pt-4"
               >
                 <h3 className="text-lg font-semibold">{feature.title}</h3>
-                <p className="mt-1.5 text-base leading-[1.5] text-fd-slate">
-                  {feature.body}
-                </p>
+                <p className="mt-1.5 text-base text-fd-slate">{feature.body}</p>
               </li>
             ))}
           </ul>

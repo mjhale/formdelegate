@@ -32,9 +32,9 @@ export function TeamInvitationAuthContext({
         <h1 className="text-2xl font-semibold leading-tight text-fd-navy">
           {heading}
         </h1>
-        <p className="text-base leading-[1.5] text-fd-slate">{body}</p>
+        <p className="text-base text-fd-slate">{body}</p>
       </div>
-      <p className="border-b border-t border-fd-line py-3 text-sm leading-6 text-fd-slate">
+      <p className="border-b border-t border-fd-line py-3 text-sm leading-relaxed text-fd-slate">
         {help}
       </p>
     </div>

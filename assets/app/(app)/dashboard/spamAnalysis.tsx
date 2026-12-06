@@ -104,7 +104,7 @@ export default function SpamAnalysis({
               );
             })}
           </ol>
-          <p className="mt-2 text-meta leading-5 text-fd-slate">
+          <p className="mt-2 text-meta text-fd-slate">
             {summary.spam === 0 && summary.submissions > 0
               ? 'No spam flagged in this period. '
               : ''}
@@ -115,7 +115,7 @@ export default function SpamAnalysis({
           </Link>
         </div>
       ) : (
-        <p className="p-5 text-sm leading-6 text-fd-slate">
+        <p className="p-5 text-sm leading-relaxed text-fd-slate">
           Spam statistics are unavailable. The API must provide daily spam
           counts before this summary can be shown.
         </p>

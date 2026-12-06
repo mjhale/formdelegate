@@ -31,7 +31,7 @@ export default async function ContactPage() {
             <h2 className="text-xl font-semibold">
               Looking for a quick answer?
             </h2>
-            <p className="mt-2 text-base leading-[1.5] text-fd-slate">
+            <p className="mt-2 text-base text-fd-slate">
               The{' '}
               <Link href="/faq" className={textLinkClass}>
                 FAQ
@@ -41,7 +41,7 @@ export default async function ContactPage() {
           </div>
           <div className="rounded-[18px] border border-fd-sand p-7">
             <h2 className="text-xl font-semibold">Found a bug?</h2>
-            <p className="mt-2 text-base leading-[1.5] text-fd-slate">
+            <p className="mt-2 text-base text-fd-slate">
               Form Delegate is open source. You can also report problems on{' '}
               <a
                 href="https://github.com/mjhale/formdelegate"

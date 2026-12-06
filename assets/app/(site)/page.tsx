@@ -19,7 +19,7 @@ export default function IndexPage() {
                 no backend.
               </span>
             </h1>
-            <p className="mt-7 max-w-[460px] text-xl leading-[1.45] text-fd-slate">
+            <p className="mt-7 max-w-[460px] text-xl text-fd-slate">
               Point your form at one URL. We handle storage, spam and delivery
               to your tools.
             </p>
