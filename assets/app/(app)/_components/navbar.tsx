@@ -20,8 +20,8 @@ interface TeamOption {
 // slides over the page from the top bar's menu button.
 export const sidebarClass = [
   'fixed inset-y-0 left-0 z-40 flex flex-col overflow-hidden bg-fd-navy text-fd-cream',
-  'lg:w-[240px]',
-  'app-rail:w-[72px]',
+  'lg:w-60',
+  'app-rail:w-[4.5rem]',
   'app-bar:w-full app-bar:max-w-[420px] app-bar:-translate-x-full app-bar:invisible app-bar:transition-[transform,visibility] app-bar:duration-drawer app-bar:ease-drawer motion-reduce:transition-none',
   'app-bar:group-data-[menu-open=true]/app:visible app-bar:group-data-[menu-open=true]/app:translate-x-0',
 ].join(' ');

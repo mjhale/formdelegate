@@ -6,13 +6,15 @@
  * sidebar. A tall screen between md and lg, such as a portrait tablet, shows
  * the icon rail. Anything narrower, or a short screen between md and lg such
  * as an unfolded iPhone Duo (890 x 626), shows the top bar and menu.
+ * Widths are in rem, like Tailwind's own md and lg, so the three states stay
+ * exclusive when the browser's default font size is raised.
  */
-@custom-variant app-rail (@media (min-width: 768px) and (max-width: 1023.98px) and (min-height: 700px));
+@custom-variant app-rail (@media (min-width: 48rem) and (max-width: 63.999rem) and (min-height: 700px));
 @custom-variant app-bar {
-  @media (max-width: 767.98px) {
+  @media (max-width: 47.999rem) {
     @slot;
   }
-  @media (min-width: 768px) and (max-width: 1023.98px) and (max-height: 699.98px) {
+  @media (min-width: 48rem) and (max-width: 63.999rem) and (max-height: 699.98px) {
     @slot;
   }
 }

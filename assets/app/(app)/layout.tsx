@@ -21,14 +21,14 @@ export default function DashboardLayout({
 }) {
   return (
     <div
-      className={`${fontVariables} min-h-screen bg-white font-sans text-sm leading-[1.45] text-fd-navy`}
+      className={`${fontVariables} min-h-screen bg-white font-sans text-sm text-fd-navy`}
     >
       <Suspense fallback={<NavBarFallback />}>
         <AuthenticatedNavBar />
       </Suspense>
 
       {/* Content is centred in the space beside the sidebar, up to 1,360px. */}
-      <div className="flex min-h-screen min-w-0 flex-col lg:pl-[240px] app-bar:pt-14 app-rail:pl-[72px]">
+      <div className="flex min-h-screen min-w-0 flex-col lg:pl-60 app-bar:pt-14 app-rail:pl-[4.5rem]">
         <main className="mx-auto w-full min-w-0 max-w-[1360px] flex-1 px-[clamp(16px,3vw,40px)] pb-10 pt-7 app-bar:pt-4">
           {children}
         </main>
