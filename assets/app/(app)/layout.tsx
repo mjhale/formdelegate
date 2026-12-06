@@ -21,7 +21,7 @@ export default function DashboardLayout({
 }) {
   return (
     <div
-      className={`${fontVariables} min-h-screen bg-white font-geist text-sm leading-[1.45] text-fd-navy`}
+      className={`${fontVariables} min-h-screen bg-white font-sans text-sm leading-[1.45] text-fd-navy`}
     >
       <Suspense fallback={<NavBarFallback />}>
         <AuthenticatedNavBar />

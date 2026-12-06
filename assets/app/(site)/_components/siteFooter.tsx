@@ -19,25 +19,25 @@ export default function SiteFooter() {
         <div className="min-w-0 flex-[1_1_260px]">
           <Link
             href="/"
-            className={`inline-flex min-h-11 items-center gap-2.5 text-xl font-semibold tracking-[-0.03em] ${linkClass}`}
+            className={`inline-flex min-h-11 items-center gap-2.5 text-xl font-semibold ${linkClass}`}
           >
             <LogoMark size={30} reversed />
             Form Delegate
           </Link>
-          <p className="mt-3.5 text-[15px] text-fd-mist">
+          <p className="mt-3.5 text-base text-fd-mist">
             HTML forms, no backend.
           </p>
         </div>
         <nav
           aria-label="Footer"
-          className="flex flex-wrap gap-x-[72px] gap-y-8 text-[15px]"
+          className="flex flex-wrap gap-x-[72px] gap-y-8 text-base"
         >
           {siteNav.map((column) => (
             <div
               key={column.title}
               className="flex flex-col gap-3 max-lg:gap-0"
             >
-              <span className="text-[13px] font-semibold uppercase tracking-[0.06em] text-fd-mist max-lg:mb-1">
+              <span className="text-meta font-semibold uppercase tracking-[0.06em] text-fd-mist max-lg:mb-1">
                 {column.title}
               </span>
               {column.links.map((link) =>
@@ -66,7 +66,7 @@ export default function SiteFooter() {
           ))}
         </nav>
       </div>
-      <p className="mx-auto max-w-[1200px] px-6 pb-8 text-[13px] text-fd-mist">
+      <p className="mx-auto max-w-[1200px] px-6 pb-8 text-meta text-fd-mist">
         © Form Delegate
       </p>
       <div className="relative h-24 overflow-hidden" aria-hidden="true">

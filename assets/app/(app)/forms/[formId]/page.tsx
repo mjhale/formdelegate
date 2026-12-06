@@ -13,8 +13,8 @@ import { serverApiHost } from 'utils/serverApiHost';
 import { Tile, palette } from '../../../(site)/_components/tiles';
 import {
   appTextLinkClass,
-  monoLabelClass,
-  monoTypeClass,
+  capsLabelClass,
+  capsTypeClass,
 } from '../../_components/appStyles';
 import { ButtonLink } from '../../_components/button';
 import { Card, CardHeader, CardTitle } from '../../_components/card';
@@ -73,12 +73,12 @@ async function FormDetails({
         <div className="min-w-0 flex-[999_1_420px] px-[26px] py-6 max-sm:px-5">
           <h2
             id="endpoint-heading"
-            className={`${monoTypeClass} text-xs tracking-[0.08em] text-[#b9c5d8]`}
+            className={`${capsTypeClass} text-xs text-[#b9c5d8]`}
           >
             Form endpoint
           </h2>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
-            <code className="min-w-0 flex-[1_1_320px] font-geist-mono text-lg [overflow-wrap:anywhere]">
+            <code className="min-w-0 flex-[1_1_320px] font-mono tracking-normal text-lg [overflow-wrap:anywhere]">
               {publicFormEndpoint(form.id)}
             </code>
             <CopyToClipboardButton
@@ -121,8 +121,8 @@ async function FormDetails({
             key={label}
             className="rounded-[18px] border border-fd-sand px-5 py-4"
           >
-            <dt className={monoLabelClass}>{label}</dt>
-            <dd className="mt-2.5 text-[26px] font-semibold tracking-[-0.03em] tabular-nums">
+            <dt className={capsLabelClass}>{label}</dt>
+            <dd className="mt-2.5 text-2xl font-semibold tabular-nums">
               {value}
             </dd>
           </div>
@@ -170,7 +170,7 @@ async function FormDetails({
             {hosts.length > 0 && (
               <>
                 {!restricted && (
-                  <h3 className={`${monoLabelClass} mt-4`}>
+                  <h3 className={`${capsLabelClass} mt-4`}>
                     Saved hosts · inactive
                   </h3>
                 )}
@@ -178,13 +178,13 @@ async function FormDetails({
                   {hosts.map((host) => (
                     <li
                       key={host}
-                      className="break-all py-2.5 font-geist-mono text-[13px]"
+                      className="break-all py-2.5 font-mono text-meta"
                     >
                       {host}
                     </li>
                   ))}
                 </ul>
-                <p className="mt-1 text-[13px] text-fd-slate">
+                <p className="mt-1 text-meta text-fd-slate">
                   {restricted
                     ? 'Wildcard rules match subdomains, not the apex domain.'
                     : 'Saved host rules only apply when website restrictions are enabled.'}

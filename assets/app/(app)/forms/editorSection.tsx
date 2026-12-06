@@ -19,10 +19,7 @@ export default function EditorSection({
       className="flex min-w-0 flex-wrap gap-x-10 gap-y-4 border-t border-fd-sand py-7"
     >
       <div className="min-w-0 flex-[1_1_220px]">
-        <h2
-          id={id}
-          className="text-lg font-semibold tracking-[-0.01em] text-fd-navy"
-        >
+        <h2 id={id} className="text-lg font-semibold text-fd-navy">
           {title}
         </h2>
         <div className="mt-1.5 space-y-2 text-fd-slate">{description}</div>
@@ -36,5 +33,5 @@ export default function EditorSection({
 
 // Shared class names for the editor's controls.
 export const editorLabelClass = 'font-medium text-fd-navy';
-export const editorHintClass = 'text-[13px] text-fd-slate';
+export const editorHintClass = 'text-meta text-fd-slate';
 export const editorErrorClass = 'text-sm text-[#b3261e]';

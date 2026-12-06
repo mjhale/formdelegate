@@ -64,12 +64,12 @@ export default function SpamAnalysis({
       {summary ? (
         <div className="px-5 py-4">
           <p className="flex items-baseline gap-2.5">
-            <strong className="text-[40px] font-semibold leading-none tracking-[-0.04em] tabular-nums">
+            <strong className="text-4xl font-semibold leading-none tabular-nums">
               {summary.spam.toLocaleString()}
             </strong>
             <span className="text-fd-slate">flagged as spam</span>
           </p>
-          <p className="mb-3 mt-1.5 font-geist-mono text-xs text-fd-slate">
+          <p className="mb-3 mt-1.5 tabular-nums text-xs text-fd-slate">
             {summary.submissions
               ? `${summary.rate.toFixed(1)}% of ${summary.submissions.toLocaleString()} submissions`
               : 'No submissions in this period'}
@@ -104,7 +104,7 @@ export default function SpamAnalysis({
               );
             })}
           </ol>
-          <p className="mt-2 text-[13px] leading-5 text-fd-slate">
+          <p className="mt-2 text-meta leading-5 text-fd-slate">
             {summary.spam === 0 && summary.submissions > 0
               ? 'No spam flagged in this period. '
               : ''}

@@ -95,13 +95,13 @@ export default function MobileMenu({ avatar }: { avatar: string }) {
         >
           <Menu aria-hidden="true" />
         </button>
-        <span className="flex min-w-0 items-center gap-2 text-[17px] font-semibold tracking-[-0.02em]">
+        <span className="flex min-w-0 items-center gap-2 text-lg font-semibold">
           <LogoMark reversed size={18} />
           <span className="truncate">{pageTitle(pathname)}</span>
         </span>
         <span
           aria-hidden="true"
-          className="ml-auto mr-2 grid size-8 shrink-0 place-items-center rounded-full bg-fd-peach text-[11px] font-semibold text-fd-navy"
+          className="ml-auto mr-2 grid size-8 shrink-0 place-items-center rounded-full bg-fd-peach text-xs font-semibold text-fd-navy"
         >
           {avatar}
         </span>

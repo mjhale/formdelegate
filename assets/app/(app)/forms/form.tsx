@@ -327,7 +327,7 @@ export default function Form({
           {form?.id && (
             <div className="flex min-w-0 flex-col gap-1">
               <p className={editorLabelClass}>Form ID</p>
-              <p className="font-geist-mono text-[13px] text-[#3b4658] [overflow-wrap:anywhere]">
+              <p className="font-mono text-meta text-[#3b4658] [overflow-wrap:anywhere]">
                 {form.id}
               </p>
             </div>
@@ -567,7 +567,7 @@ function SubmissionSourcesFields({
           <span className="block font-medium">
             Allow submissions from any website
           </span>
-          <span className="mt-0.5 block text-[13px] text-fd-slate">
+          <span className="mt-0.5 block text-meta text-fd-slate">
             Host rules below are saved but ignored.
           </span>
         </span>
@@ -584,7 +584,7 @@ function SubmissionSourcesFields({
           <span className="block font-medium">
             Only allow submissions from these websites
           </span>
-          <span className="mt-0.5 block text-[13px] text-fd-slate">
+          <span className="mt-0.5 block text-meta text-fd-slate">
             Requests without usable browser source information will be denied.
           </span>
         </span>
@@ -628,7 +628,7 @@ function SubmissionSourcesFields({
                 maxLength={253}
                 aria-describedby="host-rules-hint"
                 placeholder="example.com"
-                className={`${textControl} flex-1 appearance-none font-geist-mono text-[13px]`}
+                className={`${textControl} flex-1 appearance-none font-mono text-meta`}
               />
               <button
                 type="button"
@@ -1166,7 +1166,7 @@ function EmailProviderSetupFields({
         <Tag tone={providerStatusTone(currentStatus)}>
           {formatProviderStatus(currentStatus)}
         </Tag>
-        <span className="font-geist-mono text-xs text-fd-slate">
+        <span className="tabular-nums text-xs text-fd-slate">
           Last verified: {formatLastVerifiedAt(lastVerifiedAt)}
         </span>
       </p>

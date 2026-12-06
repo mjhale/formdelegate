@@ -56,14 +56,14 @@ export default function ModerationDetails({
       className={
         held
           ? 'rounded-xl border border-[#f6d6ca] bg-[#fff6f2] px-4 py-3.5'
-          : 'text-[13px] text-[#3b4658]'
+          : 'text-meta text-[#3b4658]'
       }
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
         <div className="min-w-0 flex-[1_1_260px]">
           <h3
             className={
-              held ? 'text-[15px] font-semibold' : 'font-medium text-fd-navy'
+              held ? 'text-base font-semibold' : 'font-medium text-fd-navy'
             }
           >
             {moderationLabel(submission)}
@@ -93,7 +93,7 @@ export default function ModerationDetails({
               ) : (
                 <p className="mt-1">No configured spam signals were found.</p>
               )}
-              <p className="mt-1.5 font-geist-mono text-xs text-fd-slate">
+              <p className="mt-1.5 tabular-nums text-xs text-fd-slate">
                 Original assessment: {assessment.decision}. Rule score:{' '}
                 {assessment.score} (not a probability).
               </p>
@@ -107,7 +107,7 @@ export default function ModerationDetails({
             </p>
           )}
           {submission.reviewed_at && (
-            <p className="mt-1 font-geist-mono text-xs text-fd-slate">
+            <p className="mt-1 tabular-nums text-xs text-fd-slate">
               Last reviewed: <LocalTime dateTime={submission.reviewed_at} />
             </p>
           )}

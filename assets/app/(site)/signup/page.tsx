@@ -28,7 +28,7 @@ const benefits = [
 // narrow ones, so a phone visitor reaches the first field sooner.
 function Benefits({ className }: { className: string }) {
   return (
-    <ul className={`flex-col gap-3 text-[15px] ${className}`}>
+    <ul className={`flex-col gap-3 text-base ${className}`}>
       {benefits.map((benefit) => (
         <li key={benefit} className="flex items-start gap-2.5">
           <Check
@@ -93,10 +93,10 @@ async function SignupPageContent({
     <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-7 px-6 pb-14 pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-16 lg:py-20">
       <section className="relative flex flex-col overflow-hidden rounded-[24px] bg-fd-cream lg:min-h-[640px]">
         <div className="relative z-[1] p-6 lg:p-11">
-          <p className="font-geist-mono text-xs uppercase tracking-[0.1em] text-brand">
+          <p className="font-medium text-xs uppercase tracking-[0.06em] text-brand">
             Sign up
           </p>
-          <h1 className="mt-4 text-[clamp(34px,4.2vw,54px)] font-semibold leading-[1] tracking-[-0.04em]">
+          <h1 className="mt-4 font-display text-display-md font-semibold">
             Create your account.
           </h1>
           <p className="mt-3 max-w-[420px] text-lg leading-[1.5] text-fd-slate lg:mt-5">
@@ -111,7 +111,7 @@ async function SignupPageContent({
 
       <section aria-label="Sign-up form" className="lg:py-6">
         <SignupForm destination={safeDestination} />
-        <p className="mt-6 text-center text-[15px] text-fd-slate">
+        <p className="mt-6 text-center text-base text-fd-slate">
           Already have an account?{' '}
           <Link href={loginHref} className={tapLinkClass}>
             Sign in

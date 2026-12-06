@@ -182,7 +182,7 @@ export default function FormFilterPicker({
           createPortal(
             <div
               aria-label="Choose forms"
-              className={`${fontVariables} absolute left-0 top-[calc(100%_+_8px)] z-20 w-[288px] overflow-hidden rounded-xl border border-fd-line bg-white font-geist text-fd-navy shadow-[0_18px_42px_rgba(19,_32,_58,_0.16)]`}
+              className={`${fontVariables} absolute left-0 top-[calc(100%_+_8px)] z-20 w-[288px] overflow-hidden rounded-xl border border-fd-line bg-white font-sans text-fd-navy shadow-[0_18px_42px_rgba(19,_32,_58,_0.16)]`}
               id={panelId}
               role="dialog"
               ref={panelRef}

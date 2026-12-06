@@ -210,7 +210,7 @@ function PasswordDialog({
       <Button className={buttonClasses()}>Update</Button>
       <ModalOverlay className="fixed inset-0 z-[80] grid place-items-center bg-fd-navy/50 p-[18px] [backdrop-filter:blur(4px)]">
         <Modal
-          className="max-h-[calc(100vh_-_36px)] w-[min(100%,_520px)] rounded-[18px] border border-fd-sand bg-white font-geist text-fd-navy shadow-[0_24px_70px_rgba(19,32,58,0.2)] [overflow:auto]"
+          className="max-h-[calc(100vh_-_36px)] w-[min(100%,_520px)] rounded-[18px] border border-fd-sand bg-white font-sans text-fd-navy shadow-[0_24px_70px_rgba(19,32,58,0.2)] [overflow:auto]"
           isDismissable
         >
           <Dialog className="outline-hidden">

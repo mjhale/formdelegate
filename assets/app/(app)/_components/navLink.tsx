@@ -37,7 +37,7 @@ export default function NavLink({
       aria-current={active ? 'page' : undefined}
       className={clsx(
         'flex min-h-11 items-center gap-3 rounded-[10px] px-3 no-underline transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fd-coral',
-        'app-bar:min-h-12 app-bar:px-3.5 app-bar:text-[17px]',
+        'app-bar:min-h-12 app-bar:px-3.5 app-bar:text-lg',
         'app-rail:mx-auto app-rail:size-12 app-rail:justify-center app-rail:rounded-xl app-rail:px-0',
         active
           ? 'bg-fd-cream font-semibold text-fd-navy'

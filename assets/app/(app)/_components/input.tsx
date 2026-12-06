@@ -5,7 +5,7 @@ import clsx from 'clsx';
 // The site's 44px text field: a 10px radius, a grey border and a navy focus
 // ring. `compact` is 36px tall; `search` leaves room for a leading icon.
 export const inputBaseClass =
-  'w-full rounded-[10px] border border-[#d5dbe3] bg-white text-[15px] text-fd-navy outline-hidden transition-shadow placeholder:text-[#6b7686] focus:border-fd-navy focus:ring-2 focus:ring-fd-coral/60 disabled:cursor-not-allowed disabled:bg-[#fafbfc] disabled:text-fd-slate';
+  'w-full rounded-[10px] border border-[#d5dbe3] bg-white text-base text-fd-navy outline-hidden transition-shadow placeholder:text-[#6b7686] focus:border-fd-navy focus:ring-2 focus:ring-fd-coral/60 disabled:cursor-not-allowed disabled:bg-[#fafbfc] disabled:text-fd-slate';
 
 export function Input({
   className,

@@ -62,12 +62,49 @@ module.exports = {
           400: '#bf453d',
         },
       },
+      // Three families by role. `font-display` is for marketing
+      // headlines; where Jost is not loaded it falls back to the text face.
       fontFamily: {
-        brand: ['var(--font-lato)', 'Lato', 'sans-serif'],
-        geist: ['var(--font-geist)', 'system-ui', 'sans-serif'],
-        'geist-mono': ['var(--font-geist-mono)', 'ui-monospace', 'monospace'],
-        // 'sans': ['-apple-system', 'BlinkMacSystemFont', "Segoe UI", 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', "Fira Sans", "Droid Sans", "Helvetica Neue", 'Arial', 'sans-serif', "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol"],
-        // body: ['var(--font-lato)'],
+        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        display: [
+          'var(--font-display, var(--font-sans))',
+          'system-ui',
+          'sans-serif',
+        ],
+        mono: ['var(--font-mono)', 'ui-monospace', 'monospace'],
+      },
+      // One type scale for the site and the app, in rem so text follows the
+      // reader's browser font size. The app's default is `sm` (14/20) and the
+      // site's is `base` (16/24). Larger steps carry their own letter spacing,
+      // tuned for Inter; the fluid `display-*` steps are tuned for Jost and
+      // keep max <= 2x min so they still grow under browser zoom.
+      fontSize: {
+        '2xs': ['0.6875rem', { lineHeight: '1rem' }],
+        xs: ['0.75rem', { lineHeight: '1rem' }],
+        meta: ['0.8125rem', { lineHeight: '1.125rem' }],
+        sm: ['0.875rem', { lineHeight: '1.25rem' }],
+        base: ['1rem', { lineHeight: '1.5rem' }],
+        lg: ['1.125rem', { lineHeight: '1.75rem', letterSpacing: '-0.01em' }],
+        xl: ['1.25rem', { lineHeight: '1.75rem', letterSpacing: '-0.015em' }],
+        '2xl': ['1.5rem', { lineHeight: '2rem', letterSpacing: '-0.02em' }],
+        '3xl': [
+          '1.875rem',
+          { lineHeight: '2.25rem', letterSpacing: '-0.02em' },
+        ],
+        '4xl': ['2.25rem', { lineHeight: '2.5rem', letterSpacing: '-0.02em' }],
+        '5xl': ['3rem', { lineHeight: '1', letterSpacing: '-0.02em' }],
+        'display-sm': [
+          'clamp(1.75rem, 1.3rem + 2vw, 2.75rem)',
+          { lineHeight: '1.1', letterSpacing: '-0.015em' },
+        ],
+        'display-md': [
+          'clamp(2.125rem, 1.5rem + 2.8vw, 3.5rem)',
+          { lineHeight: '1.05', letterSpacing: '-0.015em' },
+        ],
+        'display-lg': [
+          'clamp(2.75rem, 1.6rem + 5vw, 5.25rem)',
+          { lineHeight: '1', letterSpacing: '-0.02em' },
+        ],
       },
       keyframes: {
         scaleIncrease: {

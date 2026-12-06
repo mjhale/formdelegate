@@ -27,7 +27,7 @@ export const sidebarClass = [
 ].join(' ');
 
 const sectionClass =
-  'mx-3 mb-1.5 mt-[18px] font-geist-mono text-[11px] uppercase tracking-[0.08em] text-fd-mist app-rail:hidden';
+  'mx-3 mb-1.5 mt-[18px] font-medium text-xs uppercase tracking-[0.06em] text-fd-mist app-rail:hidden';
 
 // On the rail, a short rule stands in for each section name.
 function RailDivider() {
@@ -61,7 +61,7 @@ export default function Navbar({
       <div className="flex items-center justify-between px-4 pt-[22px] app-bar:min-h-14 app-bar:pl-[18px] app-bar:pr-2 app-bar:pt-0 app-rail:justify-center app-rail:px-0 app-rail:pt-4">
         <Link
           aria-label="Form Delegate dashboard"
-          className="flex min-h-11 items-center gap-2.5 px-2 text-lg font-semibold tracking-[-0.03em] text-fd-cream no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fd-coral app-bar:px-0 app-rail:size-12 app-rail:justify-center app-rail:px-0"
+          className="flex min-h-11 items-center gap-2.5 px-2 text-lg font-semibold text-fd-cream no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fd-coral app-bar:px-0 app-rail:size-12 app-rail:justify-center app-rail:px-0"
           href="/dashboard"
         >
           <LogoMark reversed size={26} />

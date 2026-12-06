@@ -157,7 +157,7 @@ export default function TeamManagement({
           label="Workspace ID"
           hint="Used in API and support requests."
         >
-          <code className="min-w-0 font-geist-mono text-[13px] [overflow-wrap:anywhere]">
+          <code className="min-w-0 font-mono text-meta [overflow-wrap:anywhere]">
             {selectedTeam.id}
           </code>
           <CopyTextButton label="Copy workspace ID" value={selectedTeam.id} />
@@ -278,7 +278,7 @@ export default function TeamManagement({
 // On phones each row stacks: the first cell on its own line, then the rest
 // with the actions pushed to the right, so nothing scrolls out of view.
 const tableClass = [
-  'w-full min-w-[520px] [border-collapse:collapse] [&_td:last-child]:text-right [&_td]:border-t [&_td]:border-fd-line [&_td]:px-5 [&_td]:py-3 [&_td]:align-middle [&_th:last-child]:text-right [&_th]:px-5 [&_th]:py-3 [&_th]:text-left [&_th]:font-geist-mono [&_th]:text-[11px] [&_th]:font-normal [&_th]:uppercase [&_th]:tracking-[0.08em] [&_th]:text-fd-slate',
+  'w-full min-w-[520px] [border-collapse:collapse] [&_td:last-child]:text-right [&_td]:border-t [&_td]:border-fd-line [&_td]:px-5 [&_td]:py-3 [&_td]:align-middle [&_th:last-child]:text-right [&_th]:px-5 [&_th]:py-3 [&_th]:text-left [&_th]:font-medium [&_th]:text-xs [&_th]:uppercase [&_th]:tracking-[0.06em] [&_th]:text-fd-slate',
   'max-sm:block max-sm:min-w-0 max-sm:[&_tbody]:block max-sm:[&_thead]:sr-only',
   'max-sm:[&_tr]:flex max-sm:[&_tr]:flex-wrap max-sm:[&_tr]:items-center max-sm:[&_tr]:gap-x-4 max-sm:[&_tr]:gap-y-1.5 max-sm:[&_tr]:border-t max-sm:[&_tr]:border-fd-line max-sm:[&_tr]:px-5 max-sm:[&_tr]:py-3',
   'max-sm:[&_td:first-child]:basis-full max-sm:[&_td:last-child]:ml-auto max-sm:[&_td]:border-0 max-sm:[&_td]:p-0',
@@ -350,7 +350,7 @@ function MemberRow({
                 <span className="font-normal text-[#3b4658]"> (you)</span>
               ) : null}
             </div>
-            <div className="text-[13px] text-fd-slate">
+            <div className="text-meta text-fd-slate">
               {membership.user.email}
             </div>
           </div>
@@ -415,7 +415,7 @@ function InvitationRow({
       <td>
         {invitation.inviter?.name || invitation.inviter?.email || 'Unknown'}
       </td>
-      <td className="font-geist-mono text-[13px]">
+      <td className="tabular-nums text-meta">
         {formatDate(invitation.expires_at)}
       </td>
       <td>

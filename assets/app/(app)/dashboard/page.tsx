@@ -12,8 +12,8 @@ import { serverApiHost } from 'utils/serverApiHost';
 
 import {
   appTextLinkClass,
-  monoLabelClass,
-  monoTypeClass,
+  capsLabelClass,
+  capsTypeClass,
 } from '../_components/appStyles';
 import AsyncPanelErrorBoundary from '../_components/asyncPanelErrorBoundary';
 import { ButtonLink } from '../_components/button';
@@ -118,10 +118,7 @@ async function EmailVerificationWarning() {
         className="mt-0.5 size-5 shrink-0 text-brand"
       />
       <div className="min-w-0">
-        <h2
-          id="email-verification-heading"
-          className="text-[15px] font-semibold"
-        >
+        <h2 id="email-verification-heading" className="text-base font-semibold">
           Please verify your email address
         </h2>
         <p className="mt-1 text-sm leading-6 text-[#3b4658]">
@@ -215,7 +212,7 @@ async function DashboardContent() {
                 added
               </Tag>
               <div className="min-w-0 flex-[1_1_320px]">
-                <h3 className="text-[15px] font-semibold">{update.title}</h3>
+                <h3 className="text-base font-semibold">{update.title}</h3>
                 <p className="mt-1 max-w-[640px] text-fd-slate">
                   {update.description}
                 </p>
@@ -275,14 +272,14 @@ function Metric({
         </svg>
       )}
       <h2
-        className={`relative ${featured ? `${monoTypeClass} text-[11px] tracking-[0.08em] text-[#3b4658]` : monoLabelClass}`}
+        className={`relative ${featured ? `${capsTypeClass} text-xs text-[#3b4658]` : capsLabelClass}`}
       >
         {label}
       </h2>
-      <p className="relative mt-3 text-[40px] font-semibold leading-none tracking-[-0.04em]">
+      <p className="relative mt-3 text-4xl font-semibold leading-none">
         {value}
       </p>
-      <p className="relative mt-2 text-[13px] text-[#3b4658]">{note}</p>
+      <p className="relative mt-2 text-meta text-[#3b4658]">{note}</p>
     </article>
   );
 }

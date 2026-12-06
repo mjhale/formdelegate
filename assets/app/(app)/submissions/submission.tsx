@@ -3,7 +3,7 @@ import type { FileUploadField } from 'types/submission';
 
 import { Paperclip } from 'lucide-react';
 
-import { monoLabelClass } from '../_components/appStyles';
+import { capsLabelClass } from '../_components/appStyles';
 import { Card, CardHeader, CardTitle } from '../_components/card';
 import LocalTime from './localTime';
 import ModerationDetails, { isHeld } from './moderationDetails';
@@ -41,7 +41,7 @@ export function SubmissionDetailsView({
       <Card>
         <CardHeader>
           <CardTitle>Message</CardTitle>
-          <span className="font-geist-mono text-xs text-fd-slate">
+          <span className="tabular-nums text-xs text-fd-slate">
             <LocalTime
               dateTime={submission.inserted_at}
               options={{ dateStyle: 'medium', timeStyle: 'short' }}
@@ -49,7 +49,7 @@ export function SubmissionDetailsView({
           </span>
         </CardHeader>
         <div className="px-5 py-5">
-          <p className="max-w-[680px] whitespace-pre-wrap text-[17px] leading-[1.6] [overflow-wrap:anywhere]">
+          <p className="max-w-[680px] whitespace-pre-wrap text-lg leading-[1.6] [overflow-wrap:anywhere]">
             {messageBody(submission)}
           </p>
 
@@ -63,7 +63,7 @@ export function SubmissionDetailsView({
 
           {(stringFields.length > 0 || unreadable.length > 0) && (
             <>
-              <h2 className={`${monoLabelClass} mt-[30px]`}>Fields</h2>
+              <h2 className={`${capsLabelClass} mt-[30px]`}>Fields</h2>
               <dl className="mt-2.5 flex flex-col gap-2.5">
                 {stringFields.map(([key, value]) => (
                   <Field key={key} label={key} value={value} />
@@ -86,7 +86,7 @@ export function SubmissionDetailsView({
           <CardTitle>Sender details and spam check</CardTitle>
         </CardHeader>
         <div className="flex flex-col gap-5 px-5 py-5">
-          <dl className="flex flex-col gap-2 font-geist-mono text-xs text-[#3b4658]">
+          <dl className="flex flex-col gap-2 font-mono text-xs text-[#3b4658]">
             <Field label="Form" value={submission.form.name} />
             <Field
               label="IP address"
@@ -125,7 +125,7 @@ function Attachment({ file }: { file: FileUploadField }) {
         <span className="block font-medium [overflow-wrap:anywhere]">
           {file.file_name}
         </span>
-        <span className="block font-geist-mono text-[11px] text-fd-slate">
+        <span className="block tabular-nums text-xs text-fd-slate">
           {[file.field_name, formatBytes(file.file_size)]
             .filter(Boolean)
             .join(' · ')}
@@ -138,7 +138,7 @@ function Attachment({ file }: { file: FileUploadField }) {
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1">
-      <dt className="flex-[0_0_120px] pt-0.5 font-geist-mono text-xs text-fd-slate [overflow-wrap:anywhere]">
+      <dt className="flex-[0_0_120px] pt-0.5 font-mono text-xs text-fd-slate [overflow-wrap:anywhere]">
         {label}
       </dt>
       <dd className="min-w-0 flex-[1_1_220px] [overflow-wrap:anywhere]">

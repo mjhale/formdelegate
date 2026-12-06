@@ -52,7 +52,7 @@ export function CardDescription({
 }: ComponentPropsWithoutRef<'p'>) {
   return (
     <p
-      className={clsx('m-0 mt-0.5 text-[13px] text-[#3b4658]', className)}
+      className={clsx('m-0 mt-0.5 text-meta text-[#3b4658]', className)}
       {...props}
     />
   );

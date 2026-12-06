@@ -53,7 +53,7 @@ export default function SubmissionActivity({
             Each square is one day. Darker means more submissions.
           </CardDescription>
         </div>
-        <p className="font-geist-mono text-xs text-[#3b4658]">
+        <p className="tabular-nums text-xs text-[#3b4658]">
           {desktopCalendar.totalSubmissions.toLocaleString()} submissions
         </p>
       </CardHeader>
@@ -99,7 +99,7 @@ function ActivityWindow({
         >
           <div />
           <div
-            className="grid h-5 grid-cols-[repeat(42,_12px)] gap-1 font-geist-mono text-[10px] text-fd-slate [&_span]:whitespace-nowrap"
+            className="grid h-5 grid-cols-[repeat(42,_12px)] gap-1 tabular-nums text-2xs text-fd-slate [&_span]:whitespace-nowrap"
             style={{
               gridTemplateColumns: `repeat(${calendar.weeks.length}, 12px)`,
             }}
@@ -115,7 +115,7 @@ function ActivityWindow({
               </span>
             ))}
           </div>
-          <div className="grid grid-rows-[repeat(7,12px)] gap-1 font-geist-mono text-[9px] leading-[12px] text-fd-slate">
+          <div className="grid grid-rows-[repeat(7,12px)] gap-1 tabular-nums text-2xs leading-[12px] text-fd-slate">
             {DAY_LABELS.map((label, index) => (
               <span key={`${label}-${index}`}>{label}</span>
             ))}
@@ -143,7 +143,7 @@ function ActivityWindow({
           </div>
         </div>
       </div>
-      <div className="mt-3.5 flex items-center justify-end gap-1.5 font-geist-mono text-xs text-fd-slate">
+      <div className="mt-3.5 flex items-center justify-end gap-1.5 tabular-nums text-xs text-fd-slate">
         <span>Less</span>
         <span className={activityCellClasses(0)} />
         <span className={activityCellClasses(1)} />

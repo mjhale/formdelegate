@@ -16,8 +16,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import { textLinkClass } from '../../(site)/_components/formStyles';
 import {
-  monoLabelClass,
-  monoTypeClass,
+  capsLabelClass,
+  capsTypeClass,
   pillClass,
   primaryPillClass,
 } from '../_components/appStyles';
@@ -156,7 +156,7 @@ export default function InboxReader({
             />
           </label>
           <span className="font-semibold">Inbox</span>
-          <span className="ml-auto font-geist-mono text-xs text-[#3b4658]">
+          <span className="ml-auto tabular-nums text-xs text-[#3b4658]">
             {messages.length} on this page
           </span>
         </div>
@@ -175,7 +175,7 @@ export default function InboxReader({
               <div key={m.id}>
                 {showDay && (
                   <p
-                    className={`${monoLabelClass} border-t bg-[#fafbfc] px-[18px] pb-1.5 pt-2.5 ${dividerClass}`}
+                    className={`${capsLabelClass} border-t bg-[#fafbfc] px-[18px] pb-1.5 pt-2.5 ${dividerClass}`}
                   >
                     {day}
                   </p>
@@ -220,7 +220,7 @@ export default function InboxReader({
                       >
                         {m.sender}
                       </span>
-                      <span className="flex shrink-0 items-center gap-1.5 font-geist-mono text-xs text-fd-slate">
+                      <span className="flex shrink-0 items-center gap-1.5 tabular-nums text-xs text-fd-slate">
                         {m.files.length > 0 && (
                           <Paperclip
                             aria-label="Has attachments"
@@ -231,7 +231,7 @@ export default function InboxReader({
                       </span>
                     </span>
                     <span
-                      className={`${monoTypeClass} mt-[3px] block truncate text-[11px] tracking-[0.06em] text-fd-slate`}
+                      className={`${capsTypeClass} mt-[3px] block truncate text-xs text-fd-slate`}
                     >
                       {m.form}
                     </span>
@@ -292,7 +292,7 @@ export default function InboxReader({
               >
                 <ChevronRight aria-hidden="true" className="size-4" />
               </button>
-              <span className="font-geist-mono text-xs text-fd-slate">
+              <span className="tabular-nums text-xs text-fd-slate">
                 {positionOffset + activeIndex + 1} of {total ?? messages.length}
               </span>
               {!active.held && onJunk && (
@@ -314,7 +314,7 @@ export default function InboxReader({
             <div className="px-[clamp(18px,3vw,40px)] pb-9 pt-7 max-md:pt-[22px]">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className={monoLabelClass}>
+                  <p className={capsLabelClass}>
                     {active.form} ·{' '}
                     <LocalTime
                       dateTime={active.date}
@@ -326,7 +326,7 @@ export default function InboxReader({
                       }}
                     />
                   </p>
-                  <h2 className="mt-2 text-[26px] font-semibold leading-[1.1] tracking-[-0.03em] [overflow-wrap:anywhere]">
+                  <h2 className="mt-2 text-2xl font-semibold leading-[1.1] [overflow-wrap:anywhere]">
                     {active.sender}
                   </h2>
                   <p className="mt-1.5 text-fd-slate [overflow-wrap:anywhere]">
@@ -354,7 +354,7 @@ export default function InboxReader({
                 </div>
               )}
 
-              <p className="mt-6 max-w-[640px] whitespace-pre-wrap text-[17px] leading-[1.6] [overflow-wrap:anywhere]">
+              <p className="mt-6 max-w-[640px] whitespace-pre-wrap text-lg leading-[1.6] [overflow-wrap:anywhere]">
                 {active.body}
               </p>
 
@@ -376,7 +376,7 @@ export default function InboxReader({
                         <span className="block font-medium [overflow-wrap:anywhere]">
                           {file.file_name}
                         </span>
-                        <span className="block font-geist-mono text-[11px] text-fd-slate">
+                        <span className="block tabular-nums text-xs text-fd-slate">
                           {file.field_name} · {formatBytes(file.file_size)}
                         </span>
                       </span>
@@ -387,7 +387,7 @@ export default function InboxReader({
 
               {active.fields.length > 0 && (
                 <>
-                  <h3 className={`${monoLabelClass} mt-[30px]`}>Fields</h3>
+                  <h3 className={`${capsLabelClass} mt-[30px]`}>Fields</h3>
                   <dl className="mt-2.5 flex flex-col gap-2.5">
                     {active.fields.map(([key, value]) => (
                       <Field key={key} label={key} value={value} />
@@ -401,11 +401,11 @@ export default function InboxReader({
                 key={active.id}
               >
                 <summary
-                  className={`${monoLabelClass} flex min-h-11 cursor-pointer items-center`}
+                  className={`${capsLabelClass} flex min-h-11 cursor-pointer items-center`}
                 >
                   Sender details and spam check
                 </summary>
-                <dl className="mt-1 flex flex-col gap-2 font-geist-mono text-xs text-[#3b4658]">
+                <dl className="mt-1 flex flex-col gap-2 font-mono text-xs text-[#3b4658]">
                   <Field
                     label="IP address"
                     value={active.source.sender_ip || 'Not recorded'}
@@ -451,7 +451,7 @@ export default function InboxReader({
                       }
                       disabled={!active.email}
                       rows={5}
-                      className="block w-full resize-y border-0 bg-transparent px-4 py-3.5 text-[15px] leading-6 outline-hidden disabled:opacity-50"
+                      className="block w-full resize-y border-0 bg-transparent px-4 py-3.5 text-base leading-6 outline-hidden disabled:opacity-50"
                     />
                     <div
                       className={`flex flex-wrap items-center justify-between gap-2.5 border-t px-4 py-2.5 ${dividerClass}`}
@@ -464,12 +464,12 @@ export default function InboxReader({
                         <Send aria-hidden="true" />
                         Send reply
                       </button>
-                      <p className="text-[13px] text-fd-slate">
+                      <p className="text-meta text-fd-slate">
                         Email sending not connected
                       </p>
                     </div>
                   </form>
-                  <p className="mt-2 text-[13px] text-fd-slate">
+                  <p className="mt-2 text-meta text-fd-slate">
                     You can draft a reply here. Drafts stay here while switching
                     messages. Refreshing clears them.
                   </p>
@@ -521,7 +521,7 @@ function HeldChip({ label }: { label: string }) {
   return (
     <span
       className={clsx(
-        'mr-1.5 inline-block rounded px-1.5 py-px align-[1px] font-geist-mono text-[11px] leading-[1.4]',
+        'mr-1.5 inline-block rounded px-1.5 py-px align-[1px] text-xs leading-[1.4]',
         label === 'Spam'
           ? 'bg-[#fdecea] text-[#9a3a33]'
           : 'bg-fd-peach text-fd-navy'
@@ -535,7 +535,7 @@ function HeldChip({ label }: { label: string }) {
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1">
-      <dt className="flex-[0_0_120px] pt-0.5 font-geist-mono text-xs text-fd-slate [overflow-wrap:anywhere]">
+      <dt className="flex-[0_0_120px] pt-0.5 font-mono text-xs text-fd-slate [overflow-wrap:anywhere]">
         {label}
       </dt>
       <dd className="min-w-0 flex-[1_1_220px] [overflow-wrap:anywhere]">

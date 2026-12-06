@@ -33,7 +33,7 @@ export default function TeamSwitcher({
     <form className="relative mt-3.5 flex items-center justify-between gap-2 rounded-[10px] bg-[#1e2d4d] px-3 py-2.5 text-fd-cream transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-fd-coral has-[select:hover]:bg-[#26365a] app-bar:px-3.5 app-bar:py-3">
       <span className="min-w-0">
         <span className="block truncate font-semibold">{teamName}</span>
-        <span className="block font-geist-mono text-[11px] text-[#b9c5d8]">
+        <span className="block tabular-nums text-xs text-[#b9c5d8]">
           {workspaceSubtitle}
         </span>
       </span>

@@ -89,7 +89,7 @@ async function FormsList() {
               Use an endpoint as the action of your website’s form.
             </CardDescription>
           </div>
-          <p className="font-geist-mono text-xs text-[#3b4658]">
+          <p className="tabular-nums text-xs text-[#3b4658]">
             {forms.length.toLocaleString()}{' '}
             {forms.length === 1 ? 'form' : 'forms'}
           </p>
@@ -104,11 +104,11 @@ async function FormsList() {
               <div className="min-w-0 flex-[1_1_200px]">
                 <Link
                   href={`/forms/${form.id}`}
-                  className="-my-2.5 inline-flex min-h-11 items-center break-words text-[17px] font-semibold tracking-[-0.01em] no-underline hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  className="-my-2.5 inline-flex min-h-11 items-center break-words text-lg font-semibold no-underline hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                   {form.name}
                 </Link>
-                <p className="mt-1 flex flex-wrap gap-x-2.5 gap-y-1 text-[13px] text-fd-slate">
+                <p className="mt-1 flex flex-wrap gap-x-2.5 gap-y-1 text-meta text-fd-slate">
                   <span>Created {formatDate(form.inserted_at)}</span>
                   <span className="tabular-nums">
                     {form.submission_count.toLocaleString()} submissions
@@ -129,7 +129,7 @@ async function FormsList() {
               </div>
               <div className="flex min-h-11 min-w-0 flex-[2_1_320px] items-center gap-2 rounded-[10px] border border-fd-line bg-[#fafbfc] pl-3.5 pr-1.5">
                 <code
-                  className="min-w-0 flex-1 truncate font-geist-mono text-xs text-[#3b4658]"
+                  className="min-w-0 flex-1 truncate font-mono text-xs text-[#3b4658]"
                   title={publicFormEndpoint(form.id)}
                 >
                   {publicFormEndpoint(form.id)}
@@ -209,11 +209,11 @@ function ProtectionMeter({
     <div className="px-5 py-[18px] [&+&]:border-t [&+&]:border-fd-line">
       <p className="flex justify-between gap-3 font-semibold">
         {label}
-        <span className="font-geist-mono text-[13px] font-normal">
+        <span className="tabular-nums text-meta font-normal">
           {count} of {total}
         </span>
       </p>
-      <p className="mb-2.5 mt-0.5 text-[13px] text-fd-slate">{description}</p>
+      <p className="mb-2.5 mt-0.5 text-meta text-fd-slate">{description}</p>
       <div
         role="meter"
         aria-label={label}

@@ -55,7 +55,7 @@ export default function MessageForm({
   const fieldRow = stacked ? 'flex flex-col gap-1.5' : fieldClass;
   // The signed-in app's support form uses the same fields at 15px.
   const fieldLabel = labelClass;
-  const fieldControl = stacked ? `${inputClass} text-[15px]` : inputClass;
+  const fieldControl = stacked ? `${inputClass} text-base` : inputClass;
   const fieldErrors = errorClass;
   const [values, setValues] = useState<MessageFormValues>(initialValues);
   const [state, setState] = useState<MessageFormState>({ status: 'idle' });

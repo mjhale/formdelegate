@@ -6,8 +6,8 @@ const card =
 function CardText({ title, body }: { title: string; body: string }) {
   return (
     <div className="px-7 pb-[26px] pt-[22px]">
-      <h3 className="text-[19px] font-semibold tracking-[-0.01em]">{title}</h3>
-      <p className="mt-1.5 text-[15px] text-fd-slate">{body}</p>
+      <h3 className="text-xl font-semibold">{title}</h3>
+      <p className="mt-1.5 text-base text-fd-slate">{body}</p>
     </div>
   );
 }
@@ -69,19 +69,15 @@ export default function FeatureCards() {
             className="flex flex-1 flex-col justify-center gap-2.5 bg-fd-blush p-7"
             aria-hidden="true"
           >
-            <div className="flex justify-between gap-2.5 rounded-[10px] bg-white px-3.5 py-3 text-[13px]">
+            <div className="flex justify-between gap-2.5 rounded-[10px] bg-white px-3.5 py-3 text-meta">
               <span className="text-[#6b7686] line-through">
                 CHEAP followers!!!
               </span>
-              <span className="font-geist-mono text-[11px] text-[#9a3a33]">
-                filtered
-              </span>
+              <span className="text-xs text-[#9a3a33]">filtered</span>
             </div>
-            <div className="flex justify-between gap-2.5 rounded-[10px] bg-white px-3.5 py-3 text-[13px]">
+            <div className="flex justify-between gap-2.5 rounded-[10px] bg-white px-3.5 py-3 text-meta">
               <span>Question about invoices</span>
-              <span className="font-geist-mono text-[11px] text-[#2f7d58]">
-                delivered
-              </span>
+              <span className="text-xs text-[#2f7d58]">delivered</span>
             </div>
           </div>
           <CardText title="No spam" body="Filtered automatically." />
@@ -92,7 +88,7 @@ export default function FeatureCards() {
             className="flex flex-1 flex-col justify-center bg-fd-blush p-7"
             aria-hidden="true"
           >
-            <div className="flex flex-col gap-1.5 rounded-[10px] bg-white p-3.5 text-[13px]">
+            <div className="flex flex-col gap-1.5 rounded-[10px] bg-white p-3.5 text-meta">
               <span className="text-fd-slate">To: you, your team</span>
               <span className="font-semibold">New submission: Contact</span>
             </div>

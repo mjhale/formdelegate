@@ -23,9 +23,7 @@ export default function ErrorState({
       <div className="mb-5 inline-flex rounded-full bg-fd-cream p-3 text-brand">
         <CircleAlert size={24} aria-hidden="true" />
       </div>
-      <h2 className="text-xl font-semibold tracking-tight text-fd-navy">
-        {title}
-      </h2>
+      <h2 className="text-xl font-semibold text-fd-navy">{title}</h2>
       <p className="mt-3 max-w-lg text-sm leading-6 text-fd-slate">
         Try loading it again. If the problem continues, contact support for
         help.

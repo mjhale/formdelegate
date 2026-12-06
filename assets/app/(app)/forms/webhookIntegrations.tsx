@@ -69,7 +69,7 @@ export default function WebhookIntegrations({
             Send a signed JSON POST to your server after a submission is
             accepted or approved. Up to 3 webhooks.
           </p>
-          <p className="text-[13px]">
+          <p className="text-meta">
             Held submissions and spam are not delivered. Retries may produce
             duplicates; deduplicate using the stable event ID. Use a public
             HTTPS endpoint. Enabled destinations are checked when saved and
@@ -87,7 +87,7 @@ export default function WebhookIntegrations({
             key={field.id}
             className="flex min-w-0 flex-col gap-3.5 rounded-xl border border-fd-line p-4"
           >
-            <legend className="px-1 font-geist-mono text-[11px] uppercase tracking-[0.08em] text-fd-slate">
+            <legend className="px-1 font-medium text-xs uppercase tracking-[0.06em] text-fd-slate">
               Webhook {index + 1}
             </legend>
             <input

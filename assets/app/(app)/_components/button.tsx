@@ -21,7 +21,7 @@ const variants = {
 
 const sizes = {
   default: 'min-h-11 px-[18px] text-sm',
-  small: 'min-h-9 px-3.5 text-[13px]',
+  small: 'min-h-9 px-3.5 text-meta',
   icon: 'size-11 p-0 text-sm',
 };
 

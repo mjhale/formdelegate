@@ -1,27 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 
-import localFont from 'next/font/local';
-
 import './globals.css';
-
-const lato = localFont({
-  src: [
-    { path: './fonts/lato/Lato-Bold.ttf', weight: '700', style: 'normal' },
-    {
-      path: './fonts/lato/Lato-BoldItalic.ttf',
-      weight: '700',
-      style: 'italic',
-    },
-    { path: './fonts/lato/Lato-Black.ttf', weight: '900', style: 'normal' },
-    {
-      path: './fonts/lato/Lato-BlackItalic.ttf',
-      weight: '900',
-      style: 'italic',
-    },
-  ],
-  display: 'swap',
-  variable: '--font-lato',
-});
 
 export const metadata: Metadata = {
   applicationName: 'Form Delegate',
@@ -48,7 +27,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${lato.variable} bg-[#fbf6ea] selection:bg-[#f2c7c2] selection:text-[#431715]`}
+      className="bg-[#fbf6ea] selection:bg-[#f2c7c2] selection:text-[#431715]"
     >
       <body className="group/app min-w-[320px] antialiased data-[menu-open=true]:overflow-hidden">
         {children}

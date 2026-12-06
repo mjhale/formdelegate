@@ -160,7 +160,7 @@ async function BillingContent() {
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-[32px] font-semibold leading-none tracking-[-0.04em]">
+                  <h3 className="text-3xl font-semibold leading-none">
                     {plan.name}
                   </h3>
                   {current ? <Tag tone="warning">current plan</Tag> : null}
@@ -225,7 +225,7 @@ function UsageRow({
           style={{ width: `${percent}%` }}
         />
       </div>
-      <span className="font-geist-mono text-[13px]">{used}</span>
+      <span className="tabular-nums text-meta">{used}</span>
       <StatusTag status={status} />
     </SettingRow>
   );

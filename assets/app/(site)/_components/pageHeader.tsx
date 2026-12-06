@@ -15,10 +15,10 @@ export default function PageHeader({
     <section className="relative overflow-hidden border-b border-fd-sand">
       <div className="relative mx-auto max-w-[1200px] px-6 pb-14 pt-16 lg:pb-20 lg:pt-20">
         <div className="lg:max-w-[54%]">
-          <p className="font-geist-mono text-xs uppercase tracking-[0.1em] text-brand">
+          <p className="font-medium text-xs uppercase tracking-[0.06em] text-brand">
             {eyebrow}
           </p>
-          <h1 className="mt-4 text-[clamp(36px,4.6vw,60px)] font-semibold leading-[1] tracking-[-0.04em]">
+          <h1 className="mt-4 font-display text-display-md font-semibold">
             {title}
           </h1>
           <p className="mt-5 max-w-[520px] text-lg leading-[1.5] text-fd-slate">

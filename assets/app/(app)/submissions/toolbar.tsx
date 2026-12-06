@@ -154,7 +154,7 @@ export default function Toolbar({
         >
           <span
             aria-live="polite"
-            className="font-geist-mono text-xs text-fd-slate"
+            className="tabular-nums text-xs text-fd-slate"
           >
             {selectedCount > 0 ? `${selectedCount} selected` : null}
           </span>
@@ -220,7 +220,7 @@ function PageCount({
   total: number;
 }) {
   return (
-    <span className="whitespace-nowrap font-geist-mono text-xs text-fd-slate">
+    <span className="whitespace-nowrap tabular-nums text-xs text-fd-slate">
       {floor}–{ceiling} of {total}
     </span>
   );

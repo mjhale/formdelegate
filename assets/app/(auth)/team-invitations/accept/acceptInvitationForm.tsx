@@ -23,7 +23,7 @@ export default function AcceptInvitationForm({ token }: { token: string }) {
     <form action={formAction} className="flex flex-col items-center gap-4">
       <input name="token" type="hidden" value={token} />
 
-      <p className="text-center text-[15px] text-fd-slate">
+      <p className="text-center text-base text-fd-slate">
         Accept this invitation to join the team in Form Delegate.
       </p>
 
