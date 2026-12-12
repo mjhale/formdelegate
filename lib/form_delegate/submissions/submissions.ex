@@ -55,6 +55,7 @@ defmodule FormDelegate.Submissions do
       page =
         team
         |> team_submissions_query()
+        |> maybe_filter_by_review(params)
         |> maybe_filter_by_forms(form_ids)
         |> maybe_filter_by_search(params)
         |> Repo.paginate(params)
@@ -112,12 +113,30 @@ defmodule FormDelegate.Submissions do
       inner_join: form in Form,
       on: form.id == s.form_id,
       where: form.team_id == ^team.id,
-      order_by: [desc: s.inserted_at],
+      order_by: [desc: s.inserted_at, desc: s.id],
       preload: [
         :attachments,
         :flagged_type,
         form: {form, [:webhook_integrations, email_integrations: [:email_integration_recipients]]}
       ]
+  end
+
+  @doc "Number of classified messages still awaiting a decision in this workspace."
+  def review_count(%Team{} = team) do
+    team |> team_submissions_query() |> awaiting_review() |> Repo.aggregate(:count)
+  end
+
+  defp maybe_filter_by_review(query, %{"review" => "true"}), do: awaiting_review(query)
+  defp maybe_filter_by_review(query, _params), do: query
+
+  # A manual junk decision also sets flagged_at. It must leave the queue.
+  defp awaiting_review(query) do
+    where(
+      query,
+      [s],
+      is_nil(s.reviewed_at) and
+        (s.moderation_status in [:review, :spam] or not is_nil(s.flagged_at))
+    )
   end
 
   defp maybe_filter_by_forms(query, []), do: query

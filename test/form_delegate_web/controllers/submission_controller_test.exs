@@ -493,6 +493,56 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
     end
 
     @tag :as_inserted_user
+    test "review count and pages include only undecided holds from this workspace", %{
+      conn: conn,
+      jwt: jwt,
+      user: user,
+      team: team
+    } do
+      form = FormDelegate.Factory.insert(:form, user: user, team: team)
+      other = FormDelegate.Factory.insert(:form, user: user, team: team)
+      outsider = FormDelegate.Factory.insert(:form, team: FormDelegate.Factory.insert(:team))
+      FormDelegate.Factory.insert(:submission, form: outsider, moderation_status: :review)
+
+      target =
+        FormDelegate.Factory.insert(:submission,
+          form: form,
+          sender: "Test Sender",
+          moderation_status: :review
+        )
+
+      spam = FormDelegate.Factory.insert(:submission, form: other, moderation_status: :spam)
+
+      FormDelegate.Factory.insert(:submission,
+        form: form,
+        moderation_status: :spam,
+        reviewed_at: DateTime.utc_now()
+      )
+
+      FormDelegate.Factory.insert(:submission, form: form, moderation_status: :accepted)
+      FormDelegate.Factory.insert(:submission, form: other, moderation_status: :pending)
+
+      fetch = fn params ->
+        conn |> authorize(jwt) |> get(Routes.team_submission_path(conn, :index, team.id), params)
+      end
+
+      assert %{"count" => 2} = fetch.(%{"summary" => "review"}) |> json_response(200)
+
+      pages =
+        for page <- 1..2 do
+          result = fetch.(%{"review" => "true", "page_size" => 1, "page" => page})
+          assert get_resp_header(result, "total") == ["2"]
+          [id] = result |> json_response(200) |> submission_ids()
+          id
+        end
+
+      assert Enum.sort(pages) == Enum.sort([target.id, spam.id])
+
+      filtered = fetch.(%{"review" => "true", "form" => [form.id], "query" => "Test Sender"})
+      assert filtered |> json_response(200) |> submission_ids() == [target.id]
+    end
+
+    @tag :as_inserted_user
     test "filters submissions to an owned form", %{
       conn: conn,
       jwt: jwt,
