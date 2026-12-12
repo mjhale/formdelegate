@@ -29,8 +29,7 @@ type PrivateProfileContext = Omit<ProfileContext, 'accessToken'>;
 // Errors don't keep their class across a cache boundary, so the cached
 // lookup reports a rejected sign-in as a value instead of throwing.
 type PrivateProfileResult =
-  | { status: 'ok'; context: PrivateProfileContext }
-  | { status: 'expired' };
+  { status: 'ok'; context: PrivateProfileContext } | { status: 'expired' };
 
 /** The API rejected the access token: it expired or is no longer valid. */
 export class ExpiredSessionError extends Error {
