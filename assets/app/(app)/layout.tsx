@@ -5,11 +5,14 @@ import { Suspense } from 'react';
 
 import { getProfileContext } from 'utils/profile';
 
+import { displayFontVariable } from '../(site)/_components/displayFont';
 import { fontVariables } from '../(site)/_components/fonts';
 import { initials } from './_components/appStyles';
 import MobileMenu from './_components/mobileMenu';
 import NavBar, { sidebarClass } from './_components/navbar';
-import { TileBand } from './_components/tileBand';
+import { PageHeaderSkeleton } from './_components/skeletons';
+import WorkspaceContent from './_components/workspaceContent';
+import { getFormNames, getReviewCount } from './submissions/mailbox';
 
 const footerLinkClass =
   'inline-flex min-h-11 items-center hover:text-fd-navy hover:underline';
@@ -21,45 +24,54 @@ export default function DashboardLayout({
 }) {
   return (
     <div
-      className={`${fontVariables} min-h-screen bg-white font-sans text-sm text-fd-navy`}
+      className={`${fontVariables} ${displayFontVariable} min-h-screen bg-white font-sans text-sm text-fd-navy`}
     >
       <Suspense fallback={<NavBarFallback />}>
         <AuthenticatedNavBar />
       </Suspense>
 
-      {/* Content is centred in the space beside the sidebar, up to 1,360px. */}
-      <div className="flex min-h-screen min-w-0 flex-col lg:pl-60 app-bar:pt-14 app-rail:pl-[4.5rem]">
-        <main className="mx-auto w-full min-w-0 max-w-[1360px] flex-1 px-[clamp(16px,3vw,40px)] pb-10 pt-7 app-bar:pt-4">
-          {children}
-        </main>
-
-        <footer className="mx-auto flex w-full max-w-[1360px] flex-wrap gap-x-5 px-[clamp(16px,3vw,40px)] pb-4 text-xs text-fd-slate">
-          <a
-            href="https://github.com/mjhale/formdelegate"
-            className={footerLinkClass}
-            target="_blank"
-            rel="noopener"
-          >
-            GitHub
-          </a>
-          <Link href="/privacy" className={footerLinkClass} prefetch={false}>
-            Privacy Policy
-          </Link>
-          <Link href="/tos" className={footerLinkClass} prefetch={false}>
-            Terms of Service
-          </Link>
-          <Link href="/contact" className={footerLinkClass} prefetch={false}>
-            Contact
-          </Link>
-        </footer>
-
-        {/* Phones close each page with the marketing site's band of tiles. */}
-        <div
-          aria-hidden="true"
-          className="hidden overflow-hidden app-bar:block"
+      <div className="flex min-h-screen min-w-0 flex-col min-[56rem]:pl-[clamp(196px,18vw,232px)] app-bar:pt-14">
+        <Suspense
+          fallback={
+            <div className="p-6">
+              <PageHeaderSkeleton />
+            </div>
+          }
         >
-          <TileBand size={64} />
-        </div>
+          <WorkspaceContent
+            footer={
+              <footer className="mx-auto flex w-full max-w-[1360px] flex-wrap gap-x-5 px-[clamp(16px,3vw,40px)] pb-4 text-xs text-fd-slate">
+                <a
+                  href="https://github.com/mjhale/formdelegate"
+                  className={footerLinkClass}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  GitHub
+                </a>
+                <Link
+                  href="/privacy"
+                  className={footerLinkClass}
+                  prefetch={false}
+                >
+                  Privacy Policy
+                </Link>
+                <Link href="/tos" className={footerLinkClass} prefetch={false}>
+                  Terms of Service
+                </Link>
+                <Link
+                  href="/contact"
+                  className={footerLinkClass}
+                  prefetch={false}
+                >
+                  Contact
+                </Link>
+              </footer>
+            }
+          >
+            {children}
+          </WorkspaceContent>
+        </Suspense>
       </div>
     </div>
   );
@@ -67,6 +79,7 @@ export default function DashboardLayout({
 
 async function AuthenticatedNavBar() {
   const { profile, selectedTeam } = await getProfileContext();
+  const [forms, count] = await Promise.all([getFormNames(), getReviewCount()]);
   const teams = profile.memberships.map((membership, index) => ({
     id: membership.team.id,
     name: membership.team.name || `Team ${index + 1}`,
@@ -77,6 +90,8 @@ async function AuthenticatedNavBar() {
   return (
     <>
       <NavBar
+        forms={forms ?? []}
+        reviewCount={count}
         email={profile.user.email}
         name={name}
         selectedTeamId={selectedTeam.id}

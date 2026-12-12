@@ -1,5 +1,6 @@
 export type SubmissionsSearchParams = {
   query?: string;
+  review?: string;
   page?: string;
   'form[]'?: string | string[];
 };
@@ -21,13 +22,16 @@ export function buildSubmissionApiSearchParams({
   page,
   query,
   formIds,
+  review = false,
 }: {
   page: number;
   query: string;
   formIds: string[];
+  review?: boolean;
 }): URLSearchParams {
   const params = new URLSearchParams({ page: page.toString() });
 
+  if (review) params.set('review', 'true');
   if (query) {
     params.set('query', query);
   }

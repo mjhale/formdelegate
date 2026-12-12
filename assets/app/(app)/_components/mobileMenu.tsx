@@ -1,7 +1,8 @@
 'use client';
 
 import clsx from 'clsx';
-import { Menu, X } from 'lucide-react';
+import Link from 'next/link';
+import { X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 
@@ -9,29 +10,10 @@ import { LogoMark } from '../../(site)/_components/logo';
 
 import { setMenuOpen, useMenuOpen } from './menuState';
 
-const titles: Array<[string, string]> = [
-  ['/dashboard', 'Dashboard'],
-  ['/submissions', 'Submissions'],
-  ['/forms', 'Forms'],
-  ['/account/billing', 'Billing'],
-  ['/account/team', 'Team'],
-  ['/account', 'Profile'],
-  ['/support', 'Support'],
-];
-
-function pageTitle(pathname: string) {
-  return (
-    titles.find(
-      ([href]) => pathname === href || pathname.startsWith(`${href}/`)
-    )?.[1] || 'Form Delegate'
-  );
-}
-
 const iconButtonClass =
   'grid size-11 shrink-0 place-items-center rounded-[10px] text-fd-cream focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-fd-coral [&_svg]:size-[22px]';
 
-// The navy top bar shown on phones and on short screens below the desktop
-// breakpoint, with the button that opens the sidebar as a menu.
+// The avatar opens workspace and account navigation on phones and tablets.
 export default function MobileMenu({ avatar }: { avatar: string }) {
   const pathname = usePathname();
   const isOpen = useMenuOpen();
@@ -44,9 +26,7 @@ export default function MobileMenu({ avatar }: { avatar: string }) {
   }, [pathname]);
 
   useEffect(() => {
-    const barQuery = window.matchMedia(
-      '(max-width: 767.98px), (max-width: 1023.98px) and (max-height: 699.98px)'
-    );
+    const barQuery = window.matchMedia('(width < 56rem)');
     const closeOutsideBar = () => {
       if (!barQuery.matches) setMenuOpen(false);
     };
@@ -84,6 +64,36 @@ export default function MobileMenu({ avatar }: { avatar: string }) {
         type="button"
       />
       <header className="fixed inset-x-0 top-0 z-30 hidden h-14 items-center gap-1.5 bg-fd-navy px-2 text-fd-cream app-bar:flex">
+        <Link
+          href="/submissions"
+          className="ml-1 flex min-h-11 items-center gap-1.5 text-sm font-semibold tracking-tight"
+        >
+          <LogoMark reversed size={19} /> Form Delegate
+        </Link>
+        <nav
+          aria-label="Workspace"
+          className="mx-auto flex h-full items-stretch gap-3.5 text-[13px] font-medium max-[360px]:gap-2"
+        >
+          {['Inbox', 'Forms'].map((label) => {
+            const href = label === 'Forms' ? '/forms' : '/submissions';
+            const active = pathname.startsWith(href);
+            return (
+              <Link
+                key={label}
+                href={href}
+                aria-current={active ? 'page' : undefined}
+                className={clsx(
+                  'flex items-center border-b-2 pt-0.5',
+                  active
+                    ? 'border-fd-coral'
+                    : 'border-transparent text-[#c6d1e0]'
+                )}
+              >
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
         <button
           aria-controls="primary-navigation"
           aria-expanded={isOpen}
@@ -93,18 +103,10 @@ export default function MobileMenu({ avatar }: { avatar: string }) {
           ref={openButtonRef}
           type="button"
         >
-          <Menu aria-hidden="true" />
+          <span className="grid size-7 place-items-center rounded-full bg-fd-peach text-xs font-semibold text-fd-navy">
+            {avatar}
+          </span>
         </button>
-        <span className="flex min-w-0 items-center gap-2 text-lg font-semibold">
-          <LogoMark reversed size={18} />
-          <span className="truncate">{pageTitle(pathname)}</span>
-        </span>
-        <span
-          aria-hidden="true"
-          className="ml-auto mr-2 grid size-8 shrink-0 place-items-center rounded-full bg-fd-peach text-xs font-semibold text-fd-navy"
-        >
-          {avatar}
-        </span>
       </header>
     </>
   );

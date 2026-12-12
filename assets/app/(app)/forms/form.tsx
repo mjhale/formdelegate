@@ -14,6 +14,7 @@ import {
   Fragment,
   useActionState,
   useEffect,
+  useRef,
   useState,
   useTransition,
 } from 'react';
@@ -25,12 +26,17 @@ import EditorSection, {
   editorHintClass,
   editorLabelClass,
 } from './editorSection';
-import { Plus } from 'lucide-react';
+import { ChevronDown, Inbox, Plus } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import type { FormFilterMetadata } from '../submissions/formFilterSummary';
+import { publicFormEndpoint } from 'utils/publicFormEndpoint';
+import CopyToClipboardButton from './copyToClipboardButton';
 
-import { Button, ButtonLink, buttonClasses } from '../_components/button';
+import { Button, buttonClasses } from '../_components/button';
 import type { TagTone } from '../_components/appStyles';
 import { inputBaseClass } from '../_components/input';
-import PageHeader, { Tag } from '../_components/pageHeader';
+import { Tag } from '../_components/pageHeader';
 
 import {
   canReverifyEmailIntegration,
@@ -144,8 +150,38 @@ const statusLabels = {
   invalid: 'Invalid',
 } as const;
 
+function FormSwitcher({
+  forms,
+  current,
+}: {
+  forms: FormFilterMetadata[];
+  current: string;
+}) {
+  const router = useRouter();
+  return (
+    <label className="absolute inset-0 hidden items-center justify-end app-bar:flex">
+      <ChevronDown aria-hidden="true" size={18} />
+      <select
+        className="absolute inset-0 w-full cursor-pointer opacity-0"
+        aria-label="Choose form to edit"
+        value={current}
+        onChange={(event) =>
+          router.push(`/forms/${event.currentTarget.value}/edit`)
+        }
+      >
+        {forms.map((item) => (
+          <option key={item.id} value={item.id}>
+            {item.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 export default function Form({
   form,
+  forms = [],
   saveFormAction,
   reverifyEmailIntegrationAction = unavailableReverifyAction,
 }) {
@@ -202,6 +238,30 @@ export default function Form({
     control,
     name: 'submission_source_policy',
   });
+
+  const mode = useWatch({ control, name: 'spam_filter_mode' });
+  const hosts = useWatch({ control, name: 'host_rules' })
+    .map((rule) => rule.value.trim())
+    .filter(Boolean);
+  const integrations = useWatch({ control, name: 'email_integrations' });
+  const recipients = integrations
+    .filter((item) => item.enabled)
+    .flatMap((item) =>
+      item.email_integration_recipients.map((recipient) => recipient.email)
+    )
+    .filter(Boolean);
+  const errors = state?.errors;
+  const editor = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const section = editor.current?.querySelector<HTMLDetailsElement>(
+      'details[data-invalid]'
+    );
+    if (section) {
+      section.open = true;
+      section.querySelector('summary')?.focus({ preventScroll: true });
+      section.scrollIntoView({ block: 'start' });
+    }
+  }, [state, reverifyState]);
 
   const onSubmit = handleSubmit((data) => {
     startSaveTransition(() => {
@@ -288,50 +348,63 @@ export default function Form({
   return (
     <form
       id="form-editor"
+      ref={editor}
       aria-busy={isReverifyPending || isPending}
+      onInvalidCapture={(event) => {
+        const section = (event.target as HTMLElement).closest('details');
+        if (section) section.open = true;
+      }}
       onSubmit={onSubmit}
     >
-      <PageHeader
-        back={
-          form
-            ? { href: `/forms/${form.id}`, label: form.name }
-            : { href: '/forms', label: 'Forms' }
-        }
-        eyebrow="Form settings"
-        title={form ? `Edit ${form.name}` : 'Create form'}
-        description={
-          form
-            ? 'Changes apply to new submissions after you save.'
-            : 'Name your endpoint, then choose which websites and inboxes it works with.'
-        }
-        actions={
-          <>
-            <ButtonLink href={form ? `/forms/${form.id}` : '/forms'}>
-              Cancel
-            </ButtonLink>
-            <SubmitButton isPending={isPending} creating={!form} />
-          </>
-        }
-      />
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-widest text-fd-slate">
+            Form settings
+          </p>
+          <h1 className="relative mt-1 font-display text-3xl font-medium tracking-tight [overflow-wrap:anywhere] focus-within:outline-2 focus-within:outline-brand sm:text-4xl app-bar:has-[select]:pr-7">
+            {form?.name || 'Create form'}
+            {form?.id && forms?.length > 1 && (
+              <FormSwitcher forms={forms} current={form.id} />
+            )}
+          </h1>
+        </div>
+        {form?.id && (
+          <Link
+            className="inline-flex min-h-11 items-center gap-2 text-[13px] font-medium hover:underline"
+            href={`/submissions?form[]=${form.id}`}
+          >
+            <Inbox size={16} />
+            View inbox
+          </Link>
+        )}
+      </header>
+      {form?.id && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-fd-navy p-4 text-fd-cream sm:px-5">
+          <div className="min-w-0 flex-[1_1_340px]">
+            <p className="mb-1 text-xs font-medium uppercase tracking-widest text-[#bdc9da]">
+              Form endpoint
+            </p>
+            <code className="font-mono text-[13px] [overflow-wrap:anywhere]">
+              {publicFormEndpoint(form.id)}
+            </code>
+          </div>
+          <CopyToClipboardButton
+            appearance="cream"
+            form={{ id: form.id, name: form.name }}
+          />
+        </div>
+      )}
       <fieldset
-        className="m-0 mt-7 flex min-w-0 flex-col border-0 p-0"
-        disabled={isReverifyPending}
+        className="m-0 flex min-w-0 flex-col border-0 p-0"
+        disabled={isReverifyPending || isPending}
       >
         <EditorSection
           id="general-settings-heading"
-          title="General settings"
-          description={
-            <p>Give this endpoint a recognizable name for your team.</p>
-          }
+          title="Basics"
+          initiallyOpen={!form}
+          invalid={!!(errors?.name || errors?.callback_success_url)}
+          summary={successUrl || 'Default thank-you page'}
         >
-          {form?.id && (
-            <div className="flex min-w-0 flex-col gap-1">
-              <p className={editorLabelClass}>Form ID</p>
-              <p className="font-mono text-meta text-[#3b4658] [overflow-wrap:anywhere]">
-                {form.id}
-              </p>
-            </div>
-          )}
           <div className="flex min-w-0 flex-col gap-1.5">
             {/* Form id */}
             <input
@@ -404,25 +477,17 @@ export default function Form({
               )}
             </div>
           </div>
-
-          {state?.errors?._errors &&
-            state.errors._errors.map((error: string) => (
-              <p className="mt-2 text-sm text-[#b3261e]" key={error}>
-                {error}
-              </p>
-            ))}
-          {reverifyState?.errors?._errors &&
-            reverifyState.errors._errors.map((error: string) => (
-              <p className="mt-2 text-sm text-[#b3261e]" key={error}>
-                {error}
-              </p>
-            ))}
         </EditorSection>
         <EditorSection
           id="allowed-websites-heading"
-          title="Allowed websites"
-          description={
-            <p>Choose which websites can send submissions to this endpoint.</p>
+          title="Websites"
+          invalid={!!(errors?.hosts || errors?.submission_source_policy)}
+          summary={
+            submissionSourcePolicy === 'unrestricted'
+              ? 'Any website'
+              : hosts.length > 1
+                ? `${hosts[0]} +${hosts.length - 1}`
+                : hosts[0] || 'Add a website'
           }
         >
           <SubmissionSourcesFields
@@ -437,6 +502,10 @@ export default function Form({
         <EditorSection
           id="spam-filter-heading"
           title="Spam filtering"
+          invalid={!!errors?.spam_filter_mode}
+          summary={
+            { balanced: 'Balanced', review_all: 'Review all', off: 'Off' }[mode]
+          }
           description={
             <p id="spam-filter-help">
               Built-in filtering keeps every submission in your inbox. Items
@@ -457,15 +526,16 @@ export default function Form({
               aria-describedby="spam-filter-help spam-filter-note spam-filter-errors"
               aria-invalid={Boolean(state?.errors?.spam_filter_mode)}
             >
-              <option value="balanced">
-                Balanced — review suspicious submissions
-              </option>
-              <option value="review_all">
-                Review all — approve every submission before delivery
-              </option>
-              <option value="off">Off — deliver without spam checks</option>
+              <option value="balanced">Balanced</option>
+              <option value="review_all">Review all</option>
+              <option value="off">Off</option>
             </select>
             <p id="spam-filter-note" className={editorHintClass}>
+              {mode === 'balanced'
+                ? 'Hold suspicious submissions for review.'
+                : mode === 'review_all'
+                  ? 'Hold every submission until you approve it.'
+                  : 'Deliver submissions without spam checks.'}{' '}
               Changing this setting affects new submissions only.
             </p>
             <div id="spam-filter-errors" role="alert">
@@ -479,12 +549,20 @@ export default function Form({
         </EditorSection>
         <EditorSection
           id="email-integrations-heading"
-          title="Email integrations"
-          description={
-            <p>
-              Connect your email provider and choose who receives submission
-              notifications.
-            </p>
+          title="Email"
+          invalid={
+            !!(
+              errors?.email_integrations ||
+              activeReverifyState.errors?.email_integrations
+            )
+          }
+          summary={
+            recipients.length > 1
+              ? `${recipients[0]} +${recipients.length - 1}`
+              : recipients[0] ||
+                (integrations.some((item) => item.enabled)
+                  ? 'Check recipients'
+                  : 'Off')
           }
         >
           <EmailIntegrationsFieldArray
@@ -516,15 +594,34 @@ export default function Form({
           choiceControl={choiceControl}
           editorButton={editorButton}
         />
-        <p aria-live="polite" className="sr-only">
-          {state?.message && state.message}
-        </p>
-
-        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t border-fd-sand py-7">
-          <p className={editorHintClass}>
-            Changes apply to new submissions after you save.
+        {[
+          ...(errors?._errors ?? []),
+          ...(activeReverifyState.errors?._errors ?? []),
+        ].map((error, index) => (
+          <p key={index} role="alert" className="mt-4 text-sm text-[#b3261e]">
+            {error}
           </p>
-          <SubmitButton isPending={isPending} creating={!form} />
+        ))}
+        <div className="sticky bottom-0 z-10 mt-6 flex flex-wrap items-center justify-between gap-2 bg-white py-3">
+          <p aria-live="polite" className={editorHintClass}>
+            {state?.message ||
+              (isDirty
+                ? 'Unsaved changes'
+                : 'Changes apply to new submissions.')}
+          </p>
+          <div className="ml-auto flex items-center gap-4">
+            <Link
+              className="inline-flex min-h-11 items-center text-[13px] text-fd-slate hover:underline"
+              href="/forms"
+            >
+              Cancel
+            </Link>
+            <SubmitButton
+              isPending={isPending}
+              creating={!form}
+              disabled={!!form && !isDirty}
+            />
+          </div>
         </div>
       </fieldset>
     </form>
@@ -568,7 +665,7 @@ function SubmissionSourcesFields({
             Allow submissions from any website
           </span>
           <span className="mt-0.5 block text-meta text-fd-slate">
-            Host rules below are saved but ignored.
+            Saved rules stay inactive until you restrict access.
           </span>
         </span>
       </label>
@@ -600,19 +697,18 @@ function SubmissionSourcesFields({
         </div>
       )}
 
-      <div className="flex flex-col gap-y-2">
+      <div
+        className={
+          policy === 'restricted' || hostErrors.length
+            ? 'flex flex-col gap-y-2'
+            : 'hidden'
+        }
+      >
         <p id="host-rules-hint" className={editorHintClass}>
           <code>example.com</code> matches only that host.{' '}
           <code>*.example.com</code> matches subdomains, but not the apex
           domain.
         </p>
-
-        {policy === 'unrestricted' && (
-          <p className={editorHintClass}>
-            These saved rules are inactive while submissions are allowed from
-            any website.
-          </p>
-        )}
 
         {hostRuleFields.map((field, index) => (
           <div key={field.id} className="flex flex-col gap-y-1">
@@ -690,16 +786,18 @@ function submissionSourceHostErrors(state: FormActionState): Array<string> {
 }
 
 function SubmitButton({
+  disabled = false,
   creating = false,
   isPending,
 }: {
   creating?: boolean;
+  disabled?: boolean;
   isPending: boolean;
 }) {
   return (
     <Button
-      aria-disabled={isPending}
-      disabled={isPending}
+      aria-disabled={isPending || disabled}
+      disabled={isPending || disabled}
       type="submit"
       variant="primary"
     >
@@ -1524,7 +1622,13 @@ function sanitizeEmailIntegrationDefaults(
       id: emailIntegration.id,
       enabled: emailIntegration.enabled,
       email_provider: emailIntegration.email_provider,
-      email_provider_config: emailIntegration.email_provider_config,
+      // The optional stream input mounts even when Postmark omits it.
+      // Give it the same empty value as the control so opening the editor
+      // does not mark a verified provider as changed and disable reverification.
+      email_provider_config:
+        emailIntegration.email_provider === 'postmark'
+          ? { message_stream: '', ...emailIntegration.email_provider_config }
+          : emailIntegration.email_provider_config,
       ...(needsVerification
         ? {
             email_provider_status: 'pending_verification' as const,

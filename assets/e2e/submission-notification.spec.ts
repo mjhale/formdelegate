@@ -17,7 +17,9 @@ test('a notification opens its submission while another team is selected', async
     page.getByRole('heading', { name: 'Notifications contact form' })
   ).toBeVisible();
   await expect(
-    page.getByText('Message for the notifications team')
+    page
+      .getByRole('paragraph')
+      .filter({ hasText: 'Message for the notifications team' })
   ).toBeVisible();
   expect(
     (await context.cookies()).find(({ name }) => name === 'current_team_id')

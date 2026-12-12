@@ -2,7 +2,7 @@
 
 import type { FormFilterMetadata } from './formFilterSummary';
 
-import { ChevronDown, Search, X } from 'lucide-react';
+import { ChevronDown, Search } from 'lucide-react';
 import {
   useEffect,
   useId,
@@ -14,8 +14,8 @@ import {
 import { createPortal } from 'react-dom';
 
 import { fontVariables } from '../../(site)/_components/fonts';
-import { inputClass, textLinkClass } from '../../(site)/_components/formStyles';
-import { pillClass, primaryPillClass } from '../_components/appStyles';
+import { inputClass } from '../../(site)/_components/formStyles';
+import { primaryPillClass } from '../_components/appStyles';
 
 export default function FormFilterPicker({
   forms,
@@ -105,43 +105,17 @@ export default function FormFilterPicker({
     setIsOpen(true);
   };
   const hasFormOptions = Boolean(forms?.length);
-  const triggerLabel = forms
-    ? hasFormOptions
-      ? selectedFormIds.length > 0
-        ? 'Add a form'
-        : 'All forms'
-      : 'No forms available'
-    : 'Forms unavailable';
-
+  const triggerLabel =
+    selectedFormIds.length === 1
+      ? formNamesById.get(selectedFormIds[0]) || 'Unavailable form'
+      : selectedFormIds.length
+        ? `${selectedFormIds.length} forms`
+        : 'All forms';
   return (
     <section
       aria-label={summary || 'Submission form filters'}
-      className="relative flex min-w-0 flex-wrap items-center gap-2"
+      className="relative min-w-0 max-w-[40%] app-bar:max-w-[28%]"
     >
-      {selectedFormIds.map((formId) => {
-        const formName = formNamesById.get(formId) || 'Unavailable form';
-        return (
-          <span
-            className="inline-flex min-h-11 min-w-0 max-w-full items-center gap-1 rounded-full border border-fd-navy bg-fd-navy pl-3.5 pr-1 text-sm font-medium text-white"
-            key={formId}
-          >
-            <span className="truncate">{formName}</span>
-            <button
-              aria-label={`Remove ${formName} filter`}
-              className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-fd-coral"
-              onClick={() =>
-                onApply(
-                  selectedFormIds.filter((selectedId) => selectedId !== formId)
-                )
-              }
-              type="button"
-            >
-              <X aria-hidden="true" className="size-3.5" />
-            </button>
-          </span>
-        );
-      })}
-
       <div
         className="relative"
         onBlur={(event) => {
@@ -165,18 +139,14 @@ export default function FormFilterPicker({
           aria-controls={panelId}
           aria-expanded={isOpen}
           aria-haspopup="dialog"
-          className={
-            selectedFormIds.length === 0 && hasFormOptions
-              ? `${primaryPillClass} pr-3`
-              : `${pillClass} pr-3`
-          }
-          disabled={!hasFormOptions}
+          className="flex min-h-11 w-full items-center gap-1 text-xs font-medium text-fd-slate hover:text-fd-navy disabled:opacity-60"
+          disabled={!hasFormOptions && !selectedFormIds.length}
           onClick={() => (isOpen ? closePicker() : openPicker())}
           ref={triggerRef}
           type="button"
         >
-          <span>{triggerLabel}</span>
-          <ChevronDown aria-hidden="true" />
+          <span className="truncate">{triggerLabel}</span>
+          <ChevronDown aria-hidden="true" className="size-3.5 shrink-0" />
         </button>
         {isOpen &&
           createPortal(
@@ -239,9 +209,21 @@ export default function FormFilterPicker({
                   </p>
                 )}
               </fieldset>
-              <div className="border-t border-fd-line p-3">
+              <div className="flex items-center gap-3 border-t border-fd-line p-3">
+                {!!selectedFormIds.length && (
+                  <button
+                    type="button"
+                    className="min-h-11 shrink-0 text-sm underline"
+                    onClick={() => {
+                      onClear();
+                      closePicker();
+                    }}
+                  >
+                    Clear all
+                  </button>
+                )}
                 <button
-                  className={`${primaryPillClass} w-full`}
+                  className={`${primaryPillClass} flex-1`}
                   onClick={() => {
                     onApply([...draftSelection]);
                     closePicker();
@@ -255,15 +237,6 @@ export default function FormFilterPicker({
             document.body
           )}
       </div>
-      {selectedFormIds.length > 0 && (
-        <button
-          className={`min-h-11 px-1 text-sm ${textLinkClass}`}
-          onClick={onClear}
-          type="button"
-        >
-          Clear all
-        </button>
-      )}
     </section>
   );
 }

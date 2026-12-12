@@ -40,6 +40,23 @@ describe('submission filter parameters', () => {
     );
   });
 
+  it('preserves the review queue through filters, search and pagination', () => {
+    const params = buildSubmissionApiSearchParams({
+      page: 1,
+      query: '',
+      formIds: [],
+      review: true,
+    });
+    const search = searchSubmissionParams(
+      setSubmissionFormFilters(params, ['one']),
+      'test'
+    );
+    assert.equal(
+      paginateSubmissionParams(search, 2).toString(),
+      'review=true&form%5B%5D=one&query=test&page=2'
+    );
+  });
+
   it('preserves filters when searching and resets pagination', () => {
     const current = new URLSearchParams(
       'page=4&query=old&form%5B%5D=first&form%5B%5D=second'

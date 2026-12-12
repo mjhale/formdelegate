@@ -29,6 +29,25 @@ describe('spam settings', () => {
       undefined
     );
   });
+  it('summarizes a saved form without expanding all of its editors', () => {
+    const markup = renderToStaticMarkup(
+      createElement(Form, {
+        form: {
+          ...base,
+          id: 'form-id',
+          submission_source_policy: 'restricted',
+          hosts: ['studio.example.org'],
+        },
+        saveFormAction: async () => ({ errors: {}, message: null }),
+      })
+    );
+    assert.match(markup, /\/f\/form-id/);
+    assert.equal(markup.match(/name="form-settings"/g)?.length, 5);
+    assert.doesNotMatch(markup, /<details[^>]*open=""/);
+    assert.match(markup, /studio.example.org/);
+    assert.match(markup, /Default thank-you page/);
+    assert.match(markup, /Balanced/);
+  });
   it('renders persisted moderation choices and recovery guidance', () => {
     const markup = renderToStaticMarkup(
       createElement(Form, {

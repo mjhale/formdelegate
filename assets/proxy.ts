@@ -27,13 +27,8 @@ export function proxy(req: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (
-    isPublicRoute &&
-    accessToken &&
-    userId &&
-    !req.nextUrl.pathname.startsWith('/dashboard')
-  ) {
-    return NextResponse.redirect(new URL('/dashboard', req.nextUrl));
+  if (isPublicRoute && accessToken && userId) {
+    return NextResponse.redirect(new URL('/submissions', req.nextUrl));
   }
 
   return NextResponse.next();

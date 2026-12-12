@@ -1,6 +1,6 @@
 export function safeRedirectPath(
   destination: FormDataEntryValue | string | null | undefined,
-  fallback = '/dashboard'
+  fallback = '/submissions'
 ) {
   if (typeof destination !== 'string') {
     return fallback;

@@ -54,7 +54,7 @@ export async function loginUser(
   }
 
   const destination = safeRedirectPath(validatedData.data.destination, '');
-  let redirectUrl = destination || '/dashboard';
+  let redirectUrl = destination || '/submissions';
   let failureStage = 'session_request';
 
   try {

@@ -3,66 +3,124 @@
 import type { FormFilterMetadata } from './formFilterSummary';
 import type SubmissionType from 'types/submission';
 
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { markSelectedAsHam, markSelectedAsSpam } from './actions';
+import { paginateSubmissionParams } from './filterParams';
 import InboxReader from './inboxReader';
-import SubmissionsToolbar from './toolbar';
+import Toolbar from './toolbar';
 
 export default function Submissions({
-  teamName,
-  positionOffset = 0,
+  teamId,
+  positionOffset,
   submissions,
   pagination,
   formFilterSummary,
   forms,
-  repliesEnabled = false,
+  repliesEnabled,
+  review,
+  reviewCount,
+  currentPage,
 }: {
-  teamName?: string;
-  positionOffset?: number;
-  repliesEnabled?: boolean;
+  teamId: string;
+  positionOffset: number;
   submissions: SubmissionType[];
-  pagination: { limit: number; total: number; offset: number };
+  pagination: { limit: number; total: number };
   formFilterSummary?: string;
   forms?: FormFilterMetadata[];
+  repliesEnabled: boolean;
+  review: boolean;
+  reviewCount?: number;
+  currentPage: number;
 }) {
-  const [selectedSubmissionList, setSelectedSubmissionList] = useState<
-    Set<string>
-  >(new Set());
+  const params = useSearchParams();
+  const router = useRouter();
+  const [selection, setSelection] = useState<Set<string> | null>(null);
+  const [readerPage, setReaderPage] = useState<{
+    page: number;
+    last: boolean;
+  } | null>(null);
+  const selected = new Set(
+    submissions.filter((s) => selection?.has(s.id)).map((s) => s.id)
+  );
   const allSelected =
-    submissions.length > 0 &&
-    selectedSubmissionList.size === submissions.length;
-
-  const toggleAll = () => {
-    setSelectedSubmissionList(
-      allSelected
-        ? new Set<string>()
-        : new Set(submissions.map((submission) => submission.id))
+    submissions.length > 0 && selected.size === submissions.length;
+  const { total, limit } = pagination;
+  const pageChange = (delta: number, read = false) => {
+    const page = currentPage + delta;
+    setSelection(null);
+    setReaderPage(read ? { page, last: delta < 0 } : null);
+    router.replace(
+      `/submissions?${paginateSubmissionParams(new URLSearchParams(params), page)}`,
+      { scroll: false }
     );
   };
-
+  const paging = limit > 0 && total > limit;
+  const filtered = Boolean(params.get('query') || formFilterSummary);
   return (
-    <div className="flex flex-col gap-4">
-      <SubmissionsToolbar
-        teamName={teamName}
-        selectedSubmissionList={selectedSubmissionList}
-        setSelectedSubmissionList={setSelectedSubmissionList}
-        paginationMetadata={pagination}
-        formFilterSummary={formFilterSummary}
-        forms={forms}
-      />
-      <InboxReader
-        repliesEnabled={repliesEnabled}
-        positionOffset={positionOffset}
-        onApprove={markSelectedAsHam}
-        onJunk={markSelectedAsSpam}
-        total={pagination.total}
-        submissions={submissions}
-        selected={selectedSubmissionList}
-        onSelection={setSelectedSubmissionList}
-        allSelected={allSelected}
-        toggleAll={toggleAll}
-      />
-    </div>
+    <InboxReader
+      key={currentPage}
+      initialMessage={
+        readerPage?.page === currentPage
+          ? readerPage.last
+            ? 'last'
+            : 'first'
+          : undefined
+      }
+      onPage={paging ? pageChange : undefined}
+      toolbar={
+        <Toolbar
+          review={review}
+          reviewCount={reviewCount}
+          forms={forms}
+          summary={formFilterSummary}
+          onSelection={setSelection}
+        />
+      }
+      pagination={
+        paging && (
+          <div className="flex shrink-0 items-center justify-between text-xs tabular-nums text-fd-slate">
+            <button
+              type="button"
+              className="grid size-11 place-items-center disabled:opacity-30"
+              aria-label="Previous page"
+              disabled={currentPage === 1}
+              onClick={() => pageChange(-1)}
+            >
+              <ChevronLeft size={16} />
+            </button>
+            {positionOffset + 1}–{positionOffset + submissions.length} of{' '}
+            {total}
+            <button
+              type="button"
+              className="grid size-11 place-items-center disabled:opacity-30"
+              aria-label="Next page"
+              disabled={positionOffset + submissions.length >= total}
+              onClick={() => pageChange(1)}
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        )
+      }
+      forms={forms}
+      filtered={filtered}
+      review={review}
+      repliesEnabled={repliesEnabled}
+      positionOffset={positionOffset}
+      onApprove={markSelectedAsHam.bind(null, teamId)}
+      onJunk={markSelectedAsSpam.bind(null, teamId)}
+      total={total}
+      submissions={submissions}
+      selecting={selection !== null}
+      selected={selected}
+      onSelection={setSelection}
+      allSelected={allSelected}
+      toggleAll={() =>
+        setSelection(new Set(allSelected ? [] : submissions.map((s) => s.id)))
+      }
+    />
   );
 }

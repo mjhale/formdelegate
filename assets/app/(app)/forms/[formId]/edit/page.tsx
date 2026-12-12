@@ -14,6 +14,7 @@ import {
 } from '../../../_components/skeletons';
 import DeleteFormSection from '../../deleteFormSection';
 import Form from '../../form';
+import { getFormNames } from '../../../submissions/mailbox';
 
 export default function EditFormPage({
   params,
@@ -36,7 +37,7 @@ export default function EditFormPage({
 
 async function EditForm({ params }: { params: Promise<{ formId: string }> }) {
   const { formId } = await params;
-  const form = await fetchForm(formId);
+  const [form, forms] = await Promise.all([fetchForm(formId), getFormNames()]);
 
   return (
     <>
@@ -44,6 +45,7 @@ async function EditForm({ params }: { params: Promise<{ formId: string }> }) {
       <Form
         key={JSON.stringify(form)}
         form={form}
+        forms={forms}
         saveFormAction={updateForm}
         reverifyEmailIntegrationAction={reverifyEmailIntegration}
       />

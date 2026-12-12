@@ -46,6 +46,7 @@ function renderInbox(submissions: Submission[], repliesEnabled?: boolean) {
   return renderToStaticMarkup(
     createElement(InboxReader, {
       allSelected: false,
+      selecting: true,
       repliesEnabled,
       onSelection: () => {},
       selected: new Set<string>(),
@@ -68,6 +69,35 @@ describe('real submissions inbox', () => {
     assert.ok(!markup.includes('draft a reply'));
     assert.ok(!markup.includes('Drafts stay here'));
     assert.ok(!markup.includes('Email sending not connected'));
+  });
+
+  it('keeps the original fields in a disclosure and hides bulk controls at rest', () => {
+    const markup = renderToStaticMarkup(
+      createElement(InboxReader, {
+        submissions: [
+          {
+            ...submission,
+            data: {
+              name: 'A real sender',
+              phone: '555-0199',
+              message: submission.body,
+            },
+          },
+        ],
+        onSelection: () => {},
+        selected: new Set<string>(),
+        allSelected: false,
+        toggleAll: () => {},
+      })
+    );
+    assert.ok(!markup.includes('Select submission from'));
+    assert.ok(markup.includes('Select messages'));
+    const article = markup.split('<article')[1];
+    const [visible, details] = article.split('<details');
+    assert.match(visible, /555-0199/);
+    assert.equal(visible.match(/A real submission message/g)?.length, 1);
+    assert.match(details, /All submitted fields/);
+    assert.match(details, /A real submission message/);
   });
 
   it('links each attachment from a multi-file field', () => {
@@ -98,7 +128,7 @@ describe('real submissions inbox', () => {
     assert.ok(markup.includes('draft a reply'));
     assert.ok(markup.includes('Drafts stay here'));
     assert.ok(markup.includes('Email sending not connected'));
-    assert.match(markup, /<button[^>]*type="submit"[^>]*disabled=""/);
+    assert.ok(!markup.includes('Send reply'));
   });
 
   it('shows fields and attachments without expanding anything', () => {

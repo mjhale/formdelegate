@@ -1,9 +1,8 @@
 import type { SubmissionsSearchParams } from './filterParams';
-import type { FormFilterMetadata } from './formFilterSummary';
 import type { Metadata } from 'next';
 import type { ProfileContext } from 'utils/profile';
 
-import { cacheLife, cacheTag } from 'next/cache';
+import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { Suspense } from 'react';
 
@@ -18,23 +17,29 @@ import {
   submissionApiErrorType,
   submissionFilterRecoveryHref,
 } from './submissionResponse';
-import { formsCacheTag } from 'utils/cacheTags';
+import { getFormNames, getReviewCount } from './mailbox';
 import { getProfileContext } from 'utils/profile';
 import { serverApiHost } from 'utils/serverApiHost';
 
 import { textLinkClass } from '../../(site)/_components/formStyles';
 import { SubmissionsSkeleton } from '../_components/skeletons';
-import SubmissionsHeading from './heading';
+
 import Submissions from './submissions';
 
 async function fetchSubmissions(
   profileContext: ProfileContext,
   page: number,
   query: string,
-  formIds: string[]
+  formIds: string[],
+  review: boolean
 ) {
   const { accessToken, selectedTeam } = profileContext;
-  const params = buildSubmissionApiSearchParams({ page, query, formIds });
+  const params = buildSubmissionApiSearchParams({
+    page,
+    query,
+    formIds,
+    review,
+  });
   const res = await fetch(
     `${serverApiHost}/v1/teams/${selectedTeam.id}/submissions?${params.toString()}`,
     {
@@ -54,30 +59,9 @@ async function fetchSubmissions(
   }
   const limit = numericPaginationHeader(res.headers.get('per-page'));
   const total = numericPaginationHeader(res.headers.get('total'));
-  const offset = (page - 1) * (limit + 1);
-  const { data } = payload;
-  return { data, pagination: { limit, total, offset } };
-}
 
-async function fetchTeamForms(): Promise<FormFilterMetadata[]> {
-  'use cache: private';
-  cacheLife({ stale: 60 * 5 });
-  const { accessToken, selectedTeam } = await getProfileContext();
-  cacheTag(formsCacheTag(selectedTeam.id));
-  const res = await fetch(
-    `${serverApiHost}/v1/teams/${selectedTeam.id}/forms`,
-    {
-      cache: 'no-store',
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${accessToken}`,
-      },
-    }
-  );
-  if (!res.ok)
-    throw new Error(`Unable to load team forms (HTTP ${res.status})`);
-  const { data } = await res.json();
-  return data;
+  const { data } = payload;
+  return { data, pagination: { limit, total } };
 }
 
 export default function SubmissionsPage({
@@ -99,22 +83,20 @@ async function SubmissionsContent({
 }) {
   const resolvedSearchParams = await searchParams;
   const query = resolvedSearchParams?.query || '';
-  const currentPage = Number(resolvedSearchParams?.page) || 1;
+  const page = Number(resolvedSearchParams?.page);
+  const currentPage = Number.isSafeInteger(page) && page > 0 ? page : 1;
+  const review = resolvedSearchParams?.review === 'true';
   const selectedForms = parseSubmissionFormIds(resolvedSearchParams);
   const profileContext = await getProfileContext();
-  const formsPromise = fetchTeamForms().catch(() => {
-    console.error('Unable to load submission filter form metadata.');
-    return undefined;
-  });
-  const [result, forms] = await Promise.all([
-    fetchSubmissions(profileContext, currentPage, query, selectedForms),
-    formsPromise,
+  const [result, forms, reviewCount] = await Promise.all([
+    fetchSubmissions(profileContext, currentPage, query, selectedForms, review),
+    getFormNames(),
+    getReviewCount(),
   ]);
-  const teamName = profileContext.selectedTeam.name || undefined;
   if ('errorType' in result) {
     return (
       <>
-        <SubmissionsHeading teamName={teamName} />
+        <h1 className="font-display text-3xl font-semibold">Inbox</h1>
         <div className="mt-6 rounded-xl border border-[#f6d6ca] bg-[#fff6f2] p-4">
           <p>The form filter in this URL is invalid.</p>
           <Link
@@ -127,9 +109,31 @@ async function SubmissionsContent({
       </>
     );
   }
+  // Reviewing the last item on a page can remove that page.
+  const { limit, total } = result.pagination;
+  if (!result.data.length && currentPage > 1 && limit > 0) {
+    const lastPage = Math.max(1, Math.ceil(total / limit));
+    if (lastPage < currentPage) {
+      const params = buildSubmissionApiSearchParams({
+        page: lastPage,
+        query,
+        formIds: selectedForms,
+        review,
+      });
+      redirect(`/submissions?${params}`);
+    }
+  }
   return (
     <Submissions
-      teamName={teamName}
+      key={JSON.stringify([
+        profileContext.selectedTeam.id,
+        review,
+        selectedForms,
+      ])}
+      teamId={profileContext.selectedTeam.id}
+      reviewCount={reviewCount}
+      currentPage={currentPage}
+      review={review}
       positionOffset={(currentPage - 1) * result.pagination.limit}
       repliesEnabled={process.env.FORMDELEGATE_ENABLE_INBOX_REPLIES === 'true'}
       submissions={result.data}
@@ -141,6 +145,6 @@ async function SubmissionsContent({
 }
 
 export const metadata: Metadata = {
-  title: 'Submissions - Form Delegate',
+  title: 'Inbox - Form Delegate',
   description: 'View and manage your form submissions.',
 };

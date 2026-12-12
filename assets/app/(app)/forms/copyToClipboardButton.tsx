@@ -46,7 +46,9 @@ export default function CopyToClipboardButton({
           ? 'Copied'
           : status === 'failed'
             ? 'Try copy again'
-            : 'Copy'}
+            : appearance === 'cream'
+              ? 'Copy URL'
+              : 'Copy'}
       </span>
     </button>
   );

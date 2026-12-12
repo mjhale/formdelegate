@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { getProfileContext } from 'utils/profile';
 import { serverApiHost } from 'utils/serverApiHost';
 
-import { pillClass } from '../../../_components/appStyles';
+import { markSelectedAsHam, markSelectedAsSpam } from '../../actions';
 import PageHeader from '../../../_components/pageHeader';
 import { SubmissionsSkeleton } from '../../../_components/skeletons';
 import { SubmissionDetailsView } from '../../submission';
@@ -52,30 +52,17 @@ async function SubmissionDetails({ params }: { params: Params }) {
   if (!response.ok) throw new Error('Unable to load submission.');
   const { data: submission }: { data: Submission } = await response.json();
 
-  const email =
-    typeof submission.data?.email === 'string'
-      ? submission.data.email
-      : submission.sender?.includes('@')
-        ? submission.sender
-        : undefined;
-
   return (
-    <section>
+    <section className="mx-auto max-w-3xl">
       <PageHeader
-        actions={
-          email && (
-            <a className={pillClass} href={`mailto:${email}`}>
-              Reply in your mail app
-            </a>
-          )
-        }
-        back={{ href: '/submissions', label: 'Submissions' }}
-        description={email && email !== submission.sender ? email : undefined}
-        eyebrow={submission.form.name}
-        title={submission.sender || 'Anonymous'}
+        back={{ href: '/submissions', label: 'Inbox' }}
+        title={submission.form.name}
       />
-
-      <SubmissionDetailsView id="submission-details" submission={submission} />
+      <SubmissionDetailsView
+        submission={submission}
+        onApprove={markSelectedAsHam.bind(null, teamId)}
+        onJunk={markSelectedAsSpam.bind(null, teamId)}
+      />
     </section>
   );
 }

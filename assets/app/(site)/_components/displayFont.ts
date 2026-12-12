@@ -1,7 +1,6 @@
 import { Jost } from 'next/font/google';
 
-// The display face, for marketing headlines only. It lives in its
-// own module so the signed-in app never loads or preloads it.
+// The display face for marketing headlines and Postbox headings.
 const display = Jost({
   subsets: ['latin'],
   weight: ['500', '600'],

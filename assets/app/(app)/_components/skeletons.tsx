@@ -88,33 +88,32 @@ export function DashboardSkeleton() {
 }
 export function SubmissionsSkeleton() {
   return (
-    <Loading label="Loading submissions">
-      <Panel>
-        <Block className="h-10 w-full" />
-        <Block className="h-8 w-48" />
-      </Panel>
-      <div className="grid overflow-hidden rounded-[18px] border border-fd-sand bg-white lg:grid-cols-[0.85fr_1.65fr]">
-        <div className="divide-y divide-[#e7e1d6] lg:border-r lg:border-fd-sand">
-          {Array.from({ length: 5 }, (_, i) => (
-            <div key={i} className="space-y-3 p-5">
-              <div className="flex justify-between gap-4">
-                <Block className="h-4 w-32" />
-                <Block className="h-3 w-10" />
-              </div>
-              <Block className="h-3 w-24" />
-              <Block className="h-3 w-full" />
-              <Block className="h-3 w-3/4" />
-            </div>
-          ))}
+    <div
+      role="status"
+      aria-label="Loading inbox"
+      className="grid h-dvh overflow-hidden md:grid-cols-[clamp(280px,30vw,420px)_1fr] app-bar:h-[calc(100dvh-3.5rem)]"
+    >
+      <div
+        aria-hidden="true"
+        className="divide-y divide-fd-line md:border-r md:border-fd-line"
+      >
+        <div className="p-5">
+          <Block className="h-6 w-20" />
         </div>
-        <div className="hidden space-y-6 p-7 lg:block">
-          <Block className="h-5 w-48" />
-          <Block className="h-3 w-36" />
-          <Block className="h-40 w-full" />
-          <Block className="h-44 w-full" />
-        </div>
+        {Array.from({ length: 10 }, (_, i) => (
+          <div className="grid gap-2 p-4" key={i}>
+            <Block className="h-4 w-36" />
+            <Block className="h-4 w-full" />
+            <Block className="h-4 w-20" />
+          </div>
+        ))}
       </div>
-    </Loading>
+      <div aria-hidden="true" className="hidden space-y-6 p-7 md:block">
+        <Block className="h-4 w-24" />
+        <Block className="h-8 w-52" />
+        <Block className="h-32 w-full" />
+      </div>
+    </div>
   );
 }
 export function FormsSkeleton() {
@@ -166,10 +165,15 @@ export function FormDetailsSkeleton() {
 export function FormEditorSkeleton() {
   return (
     <Loading label="Loading form settings">
-      {Array.from({ length: 3 }, (_, i) => (
-        <Panel key={i}>
-          <Fields rows={i === 0 ? 1 : 3} />
-        </Panel>
+      <Block className="h-20 w-full" />
+      {Array.from({ length: 5 }, (_, i) => (
+        <div
+          key={i}
+          className="flex items-center gap-12 border-b border-fd-line py-3"
+        >
+          <Block className="h-4 w-32" />
+          <Block className="h-4 w-56" />
+        </div>
       ))}
     </Loading>
   );

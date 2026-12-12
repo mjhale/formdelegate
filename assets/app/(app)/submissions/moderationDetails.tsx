@@ -93,10 +93,13 @@ export default function ModerationDetails({
               ) : (
                 <p className="mt-1">No configured spam signals were found.</p>
               )}
-              <p className="mt-1.5 tabular-nums text-xs text-fd-slate">
+              <details className="mt-1.5 tabular-nums text-xs text-fd-slate">
+                <summary className="cursor-pointer py-1">
+                  Assessment details
+                </summary>
                 Original assessment: {assessment.decision}. Rule score:{' '}
                 {assessment.score} (not a probability).
-              </p>
+              </details>
             </>
           )}
           {!assessment && (

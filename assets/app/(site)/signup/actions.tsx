@@ -46,7 +46,7 @@ export async function createUserAction(
   }
 
   const destination = safeRedirectPath(validatedData.data.destination, '');
-  let redirectUrl = destination || '/dashboard';
+  let redirectUrl = destination || '/submissions';
   let signupResult: Awaited<ReturnType<typeof parseSignupResponse>>;
 
   try {

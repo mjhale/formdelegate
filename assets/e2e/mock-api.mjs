@@ -275,6 +275,48 @@ const server = createServer(async (request, response) => {
 
   if (
     request.method === 'GET' &&
+    request.headers.authorization === 'Bearer e2e-token-member' &&
+    url.pathname.startsWith('/v1/teams/team-e2e/')
+  ) {
+    const form = {
+      id: '10101010-1010-4010-8010-101010101010',
+      name: 'Workshop',
+      submission_count: 1,
+      verified: true,
+    };
+    if (url.pathname === '/v1/teams/team-e2e/forms') {
+      sendJson(response, 200, { data: [form] });
+      return;
+    }
+    if (url.pathname === '/v1/teams/team-e2e/submissions') {
+      if (url.searchParams.get('summary') === 'review') {
+        sendJson(response, 200, { count: 1 });
+        return;
+      }
+      response.setHeader('per-page', '20');
+      response.setHeader('total', '1');
+      sendJson(response, 200, {
+        data: [
+          {
+            id: '20202020-2020-4020-8020-202020202020',
+            form,
+            sender: 'Mina Castillo',
+            body: 'Are there two places left?',
+            data: {
+              email: 'mina@example.test',
+              message: 'Are there two places left?',
+            },
+            inserted_at: '2026-12-01T10:00:00Z',
+            moderation_status: 'review',
+          },
+        ],
+      });
+      return;
+    }
+  }
+
+  if (
+    request.method === 'GET' &&
     url.pathname ===
       `/v1/teams/${notificationTeamId}/submissions/${notificationSubmissionId}`
   ) {

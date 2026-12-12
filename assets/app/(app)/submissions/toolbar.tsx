@@ -1,275 +1,144 @@
 'use client';
 
 import type { FormFilterMetadata } from './formFilterSummary';
-import type { Dispatch, SetStateAction } from 'react';
-
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useSyncExternalStore } from 'react';
+import { Search, X } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 import { useDebouncedCallback } from 'use-debounce';
 
-import { markSelectedAsHam, markSelectedAsSpam } from './actions';
 import {
-  clearSubmissionFormFilters,
-  paginateSubmissionParams,
   searchSubmissionParams,
   setSubmissionFormFilters,
 } from './filterParams';
-
-import { iconPillClass, pillClass } from '../_components/appStyles';
 import FormFilterPicker from './formFilterPicker';
-import SubmissionsHeading from './heading';
+
+const iconClass =
+  'grid size-10 shrink-0 place-items-center rounded-full text-fd-slate hover:bg-fd-cream hover:text-fd-navy max-md:size-11';
 
 export default function Toolbar({
-  teamName,
-  selectedSubmissionList,
-  setSelectedSubmissionList,
-  paginationMetadata,
-  formFilterSummary,
   forms,
+  summary,
+  review,
+  reviewCount,
+  onSelection,
 }: {
-  teamName?: string;
-  selectedSubmissionList: Set<string>;
-  setSelectedSubmissionList: Dispatch<SetStateAction<Set<string>>>;
-  paginationMetadata: { limit: number; total: number; offset: number };
-  formFilterSummary?: string;
   forms?: FormFilterMetadata[];
+  summary?: string;
+  review: boolean;
+  reviewCount?: number;
+  onSelection: (value: Set<string> | null) => void;
 }) {
-  const searchParams = useSearchParams();
-  const pathname = usePathname();
-  const { replace } = useRouter();
-  const { total, limit } = paginationMetadata;
-  const currentPage = Number(searchParams.get('page')) || 1;
-  const itemIndexFloor = total === 0 ? 0 : (currentPage - 1) * limit + 1;
-  const itemIndexCeiling =
-    total === 0 ? 0 : Math.min(itemIndexFloor + limit - 1, total);
-  const selectedFormIds = searchParams.getAll('form[]');
-  const selectedCount = selectedSubmissionList.size;
-  const narrow = useNarrowScreen();
-
-  const replaceWithParams = (params: URLSearchParams) => {
-    const paramsString = params.toString();
-    replace(paramsString ? `${pathname}?${paramsString}` : pathname);
-  };
-  const resetSelection = () => setSelectedSubmissionList(new Set<string>());
-  const handleMarkSelectedAsSpam = async (formData: FormData) => {
-    await markSelectedAsSpam(formData);
-    resetSelection();
-  };
-  const handleMarkSelectedAsHam = async (formData: FormData) => {
-    await markSelectedAsHam(formData);
-    resetSelection();
-  };
-  const handleSearch = (term?: string) => {
-    replaceWithParams(
-      searchSubmissionParams(new URLSearchParams(searchParams), term)
-    );
-    resetSelection();
-  };
-  const debouncedSearch = useDebouncedCallback(
-    (term: string) => handleSearch(term),
-    400
-  );
-  const handleClearFormFilters = () => {
-    replaceWithParams(
-      clearSubmissionFormFilters(new URLSearchParams(searchParams))
-    );
-    resetSelection();
-  };
-  const handleApplyFormFilters = (formIds: string[]) => {
-    replaceWithParams(
-      setSubmissionFormFilters(new URLSearchParams(searchParams), formIds)
-    );
-    resetSelection();
-  };
-  const handlePageChange = (requestedPage: number) => {
-    replaceWithParams(
-      paginateSubmissionParams(new URLSearchParams(searchParams), requestedPage)
-    );
-    resetSelection();
-  };
-
+  const params = useSearchParams();
+  const router = useRouter();
+  const formIds = params.getAll('form[]');
+  const query = params.get('query') ?? '';
+  const [searching, setSearching] = useState(false);
+  const showSearch = searching || !!query;
+  function navigate(next: URLSearchParams) {
+    onSelection(null);
+    router.replace(next.size ? `/submissions?${next}` : '/submissions', {
+      scroll: false,
+    });
+  }
+  const search = useDebouncedCallback((term: string) => {
+    navigate(searchSubmissionParams(new URLSearchParams(params), term));
+  }, 350);
+  function chooseForms(ids: string[]) {
+    search.cancel();
+    navigate(setSubmissionFormFilters(new URLSearchParams(params), ids));
+  }
+  function showReview(active: boolean) {
+    search.cancel();
+    const next = new URLSearchParams(params);
+    if (active) next.set('review', 'true');
+    else next.delete('review');
+    next.delete('page');
+    navigate(next);
+  }
+  const title = review
+    ? 'Needs review'
+    : formIds.length === 1
+      ? forms?.find((f) => f.id === formIds[0])?.name
+      : 'Inbox';
   return (
-    <div className="flex flex-col gap-5 app-bar:gap-3">
-      <header className="flex flex-wrap items-center gap-x-7 gap-y-4 app-bar:gap-y-3">
-        <SubmissionsHeading teamName={teamName} />
-        <form
-          className="relative min-w-0 max-w-[640px] flex-[1_1_320px] app-bar:max-w-none app-bar:flex-[1_1_100%]"
-          id="submissions_search"
-          role="search"
-          action={(formData) =>
-            handleSearch(formData.get('search')?.toString())
-          }
+    <header className="shrink-0 border-b border-fd-line bg-white">
+      <div className="flex min-h-16 items-center gap-1 pl-4 pr-2 app-bar:min-h-12 app-bar:pl-3 app-bar:pr-1">
+        <h1 className="mr-auto truncate font-display text-[26px] font-medium leading-tight tracking-tight app-bar:sr-only">
+          {title || 'Inbox'}
+        </h1>
+        <div className="mr-auto hidden items-stretch gap-3 self-stretch text-xs font-medium app-bar:flex max-[370px]:gap-1.5">
+          <button
+            type="button"
+            aria-pressed={!review}
+            className="border-b-2 border-transparent text-fd-slate aria-pressed:border-fd-flame aria-pressed:text-fd-navy"
+            onClick={() => showReview(false)}
+          >
+            All mail
+          </button>
+          <button
+            type="button"
+            aria-pressed={review}
+            className="border-b-2 border-transparent text-fd-slate aria-pressed:border-fd-flame aria-pressed:text-fd-navy"
+            onClick={() => showReview(true)}
+          >
+            Needs review
+            {reviewCount != null && reviewCount > 0 && (
+              <span className="ml-1 rounded bg-[#eef1f5] px-1.5 py-0.5 text-fd-navy max-[360px]:hidden">
+                {reviewCount}
+              </span>
+            )}
+          </button>
+        </div>
+        <FormFilterPicker
+          key={formIds.join(':')}
+          forms={forms}
+          summary={summary}
+          selectedFormIds={formIds}
+          onApply={chooseForms}
+          onClear={() => chooseForms([])}
+        />
+        <button
+          type="button"
+          aria-label={showSearch ? 'Close search' : 'Search inbox'}
+          aria-expanded={showSearch}
+          onClick={() => {
+            search.cancel();
+            setSearching(!showSearch);
+            if (query)
+              navigate(searchSubmissionParams(new URLSearchParams(params)));
+          }}
+          className={iconClass}
         >
-          <label className="sr-only" htmlFor="submissions-search-input">
-            Search submissions
-          </label>
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute left-[18px] top-1/2 size-4 -translate-y-1/2 text-fd-slate"
-          />
+          {showSearch ? <X size={17} /> : <Search size={17} />}
+        </button>
+      </div>
+      {showSearch && (
+        <form
+          role="search"
+          className="flex items-center gap-1 px-3 pb-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            search.cancel();
+            navigate(
+              searchSubmissionParams(
+                new URLSearchParams(params),
+                new FormData(event.currentTarget).get('query')?.toString()
+              )
+            );
+          }}
+        >
           <input
-            className="h-[52px] w-full appearance-none rounded-full border border-[#d5dbe3] bg-white pl-[46px] pr-5 text-base text-fd-navy outline-none transition-shadow placeholder:text-[#6b7686] focus:border-fd-navy focus:ring-2 focus:ring-fd-coral/60 app-bar:h-[46px] app-rail:h-12"
-            defaultValue={searchParams?.get('query')?.toString()}
-            id="submissions-search-input"
-            name="search"
-            onChange={(event) => debouncedSearch(event.target.value)}
-            placeholder={
-              narrow
-                ? 'Search submissions'
-                : 'Search every sender, message and field value'
-            }
+            autoFocus={searching}
+            aria-label="Search submissions"
             type="search"
+            name="query"
+            placeholder="Search inbox"
+            defaultValue={query}
+            className="h-11 min-w-0 flex-1 rounded-lg border border-fd-line px-3 text-base md:text-sm"
+            onChange={(event) => search(event.currentTarget.value)}
           />
         </form>
-
-        <div className="ml-auto hidden items-center gap-2 lg:flex">
-          <PageCount
-            floor={itemIndexFloor}
-            ceiling={itemIndexCeiling}
-            total={total}
-          />
-          <PageButtons
-            canGoBack={itemIndexFloor > 1}
-            canGoForward={itemIndexCeiling < total}
-            onChange={(delta) => handlePageChange(currentPage + delta)}
-          />
-        </div>
-      </header>
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
-        <FormFilterPicker
-          forms={forms}
-          key={selectedFormIds.join(':')}
-          onApply={handleApplyFormFilters}
-          onClear={handleClearFormFilters}
-          selectedFormIds={selectedFormIds}
-          summary={formFilterSummary}
-        />
-
-        <div
-          aria-label="Bulk submission actions"
-          className="ml-auto flex flex-wrap items-center gap-2"
-          role="group"
-        >
-          <span
-            aria-live="polite"
-            className="tabular-nums text-xs text-fd-slate"
-          >
-            {selectedCount > 0 ? `${selectedCount} selected` : null}
-          </span>
-          <button
-            className={pillClass}
-            disabled={selectedCount === 0}
-            form="submissions_management"
-            formAction={handleMarkSelectedAsHam}
-            type="submit"
-          >
-            Approve
-          </button>
-          <button
-            className={pillClass}
-            disabled={selectedCount === 0}
-            form="submissions_management"
-            formAction={handleMarkSelectedAsSpam}
-            type="submit"
-          >
-            Mark as junk
-          </button>
-        </div>
-
-        {/* Tablet and an unfolded iPhone Duo keep the page controls here. */}
-        <div className="hidden items-center gap-2 md:flex lg:hidden">
-          <PageCount
-            floor={itemIndexFloor}
-            ceiling={itemIndexCeiling}
-            total={total}
-          />
-          <PageButtons
-            canGoBack={itemIndexFloor > 1}
-            canGoForward={itemIndexCeiling < total}
-            onChange={(delta) => handlePageChange(currentPage + delta)}
-          />
-        </div>
-      </div>
-
-      {/* On phones the page controls sit on their own row. */}
-      <div className="flex items-center justify-between gap-2 md:hidden">
-        <PageCount
-          floor={itemIndexFloor}
-          ceiling={itemIndexCeiling}
-          total={total}
-        />
-        <PageButtons
-          canGoBack={itemIndexFloor > 1}
-          canGoForward={itemIndexCeiling < total}
-          onChange={(delta) => handlePageChange(currentPage + delta)}
-        />
-      </div>
-    </div>
-  );
-}
-
-function PageCount({
-  floor,
-  ceiling,
-  total,
-}: {
-  floor: number;
-  ceiling: number;
-  total: number;
-}) {
-  return (
-    <span className="whitespace-nowrap tabular-nums text-xs text-fd-slate">
-      {floor}–{ceiling} of {total}
-    </span>
-  );
-}
-
-function PageButtons({
-  canGoBack,
-  canGoForward,
-  onChange,
-}: {
-  canGoBack: boolean;
-  canGoForward: boolean;
-  onChange: (delta: number) => void;
-}) {
-  return (
-    <span className="flex gap-2">
-      <button
-        aria-label="Previous page"
-        className={iconPillClass}
-        disabled={!canGoBack}
-        onClick={() => onChange(-1)}
-        type="button"
-      >
-        <ChevronLeft aria-hidden="true" />
-      </button>
-      <button
-        aria-label="Next page"
-        className={iconPillClass}
-        disabled={!canGoForward}
-        onClick={() => onChange(1)}
-        type="button"
-      >
-        <ChevronRight aria-hidden="true" />
-      </button>
-    </span>
-  );
-}
-
-const narrowQuery = '(max-width: 767.98px)';
-
-// True on a phone, where the full search placeholder does not fit.
-function useNarrowScreen() {
-  return useSyncExternalStore(
-    (onChange) => {
-      const query = window.matchMedia(narrowQuery);
-      query.addEventListener('change', onChange);
-      return () => query.removeEventListener('change', onChange);
-    },
-    () => window.matchMedia(narrowQuery).matches,
-    () => false
+      )}
+    </header>
   );
 }
