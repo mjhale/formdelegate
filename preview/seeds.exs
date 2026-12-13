@@ -17,6 +17,7 @@ alias FormDelegate.{
   Plans.Plan,
   Forms.Form,
   Submissions.Submission,
+  BillingCounts,
   BillingCounts.BillingCount
 }
 
@@ -52,12 +53,13 @@ email = "robin@example.com"
 
       Repo.insert!(%Membership{user_id: u.id, team_id: team_id, is_billing_account: true})
 
-      Repo.insert!(%BillingCount{
-        team_id: team_id,
-        started_at: DateTime.add(now, -86400),
-        submission_count: 12,
-        form_count: 4
-      })
+      {:ok, _} =
+        BillingCounts.create_billing_count(%BillingCount{}, %{
+          team_id: team_id,
+          started_at: DateTime.add(now, -86400),
+          submission_count: 12,
+          form_count: 4
+        })
 
       unless Repo.get_by(Plan, name: "Free"),
         do: Repo.insert!(%Plan{name: "Free", stripe_product_id: "preview_free"})
