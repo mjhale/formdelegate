@@ -289,28 +289,42 @@ const server = createServer(async (request, response) => {
       return;
     }
     if (url.pathname === '/v1/teams/team-e2e/submissions') {
-      if (url.searchParams.get('summary') === 'review') {
-        sendJson(response, 200, { count: 1 });
+      if (url.searchParams.get('summary') === 'counts') {
+        sendJson(response, 200, { review: 1, spam: 0 });
         return;
       }
-      response.setHeader('per-page', '20');
-      response.setHeader('total', '1');
-      sendJson(response, 200, {
-        data: [
-          {
-            id: '20202020-2020-4020-8020-202020202020',
-            form,
-            sender: 'Mina Castillo',
-            body: 'Are there two places left?',
-            data: {
-              email: 'mina@example.test',
-              message: 'Are there two places left?',
-            },
-            inserted_at: '2026-12-01T10:00:00Z',
-            moderation_status: 'review',
+      const view = url.searchParams.get('view');
+      const data = [
+        {
+          id: '20202020-2020-4020-8020-202020202020',
+          form,
+          sender: 'Mina Castillo',
+          body: 'Are there two places left?',
+          data: {
+            email: 'mina@example.test',
+            message: 'Are there two places left?',
           },
-        ],
-      });
+          inserted_at: '2026-12-01T10:00:00Z',
+          moderation_status: 'accepted',
+        },
+        {
+          id: '30303030-3030-4030-8030-303030303030',
+          form,
+          sender: 'Growth Partners',
+          body: 'Claim your prize today.',
+          data: { message: 'Claim your prize today.' },
+          inserted_at: '2026-12-01T09:00:00Z',
+          moderation_status: 'review',
+        },
+      ].filter(
+        (submission) =>
+          !view ||
+          view ===
+            (submission.moderation_status === 'review' ? 'review' : 'inbox')
+      );
+      response.setHeader('per-page', '20');
+      response.setHeader('total', String(data.length));
+      sendJson(response, 200, { data });
       return;
     }
   }

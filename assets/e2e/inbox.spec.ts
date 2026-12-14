@@ -16,8 +16,19 @@ test('mobile inbox, reader and forms use the space for the active page', async (
   const row = page.getByRole('button', { name: /Mina Castillo/ });
   await expect(row).toBeVisible();
   await expect(main).toHaveCSS('padding-left', '0px');
+  await expect(
+    page.getByRole('button', { name: /Growth Partners/ })
+  ).toHaveCount(0);
   await page.getByRole('button', { name: /Needs review/ }).click();
-  await expect(page).toHaveURL(/review=true/);
+  await expect(page).toHaveURL(/view=review/);
+  await expect(
+    page.getByRole('button', { name: /Growth Partners/ })
+  ).toBeVisible();
+  await expect(row).toHaveCount(0);
+  await page.getByRole('button', { name: 'Spam', exact: true }).click();
+  await expect(page).toHaveURL(/view=spam/);
+  await expect(page.getByRole('heading', { name: 'No spam' })).toBeVisible();
+  await page.getByRole('button', { name: 'All mail' }).click();
   await row.click();
   await expect(
     page.getByRole('heading', { name: 'Mina Castillo' })

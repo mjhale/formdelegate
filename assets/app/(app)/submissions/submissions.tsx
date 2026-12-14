@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { markSelectedAsHam, markSelectedAsSpam } from './actions';
-import { paginateSubmissionParams } from './filterParams';
+import { paginateSubmissionParams, type SubmissionView } from './filterParams';
 import InboxReader from './inboxReader';
 import Toolbar from './toolbar';
 
@@ -20,7 +20,7 @@ export default function Submissions({
   formFilterSummary,
   forms,
   repliesEnabled,
-  review,
+  view,
   reviewCount,
   currentPage,
 }: {
@@ -31,7 +31,7 @@ export default function Submissions({
   formFilterSummary?: string;
   forms?: FormFilterMetadata[];
   repliesEnabled: boolean;
-  review: boolean;
+  view: SubmissionView;
   reviewCount?: number;
   currentPage: number;
 }) {
@@ -72,7 +72,7 @@ export default function Submissions({
       onPage={paging ? pageChange : undefined}
       toolbar={
         <Toolbar
-          review={review}
+          view={view}
           reviewCount={reviewCount}
           forms={forms}
           summary={formFilterSummary}
@@ -107,7 +107,7 @@ export default function Submissions({
       }
       forms={forms}
       filtered={filtered}
-      review={review}
+      view={view}
       repliesEnabled={repliesEnabled}
       positionOffset={positionOffset}
       onApprove={markSelectedAsHam.bind(null, teamId)}

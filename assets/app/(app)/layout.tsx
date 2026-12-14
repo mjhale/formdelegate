@@ -12,7 +12,7 @@ import MobileMenu from './_components/mobileMenu';
 import NavBar, { sidebarClass } from './_components/navbar';
 import { PageHeaderSkeleton } from './_components/skeletons';
 import WorkspaceContent from './_components/workspaceContent';
-import { getFormNames, getReviewCount } from './submissions/mailbox';
+import { getFormNames, getViewCounts } from './submissions/mailbox';
 
 const footerLinkClass =
   'inline-flex min-h-11 items-center hover:text-fd-navy hover:underline';
@@ -79,7 +79,7 @@ export default function DashboardLayout({
 
 async function AuthenticatedNavBar() {
   const { profile, selectedTeam } = await getProfileContext();
-  const [forms, count] = await Promise.all([getFormNames(), getReviewCount()]);
+  const [forms, counts] = await Promise.all([getFormNames(), getViewCounts()]);
   const teams = profile.memberships.map((membership, index) => ({
     id: membership.team.id,
     name: membership.team.name || `Team ${index + 1}`,
@@ -91,7 +91,7 @@ async function AuthenticatedNavBar() {
     <>
       <NavBar
         forms={forms ?? []}
-        reviewCount={count}
+        counts={counts}
         email={profile.user.email}
         name={name}
         selectedTeamId={selectedTeam.id}

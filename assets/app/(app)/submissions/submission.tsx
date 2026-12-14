@@ -8,7 +8,7 @@ import Link from 'next/link';
 import FormMark from '../_components/formMark';
 import { Button, ButtonAnchor } from '../_components/button';
 import LocalTime from './localTime';
-import ModerationDetails, { isHeld } from './moderationDetails';
+import ModerationDetails, { isHeld, isSpam } from './moderationDetails';
 
 export type ReviewAction = (data: FormData) => Promise<void>;
 
@@ -150,11 +150,11 @@ export function SubmissionDetailsView({
                 <form action={onApprove}>
                   <input type="hidden" name="submissionSelect" value={s.id} />
                   <Button variant="primary" type="submit">
-                    Approve
+                    {isSpam(s) ? 'Not spam' : 'Approve'}
                   </Button>
                 </form>
               )}
-              {onJunk && !s.reviewed_at && (
+              {onJunk && !isSpam(s) && (
                 <form action={onJunk}>
                   <input type="hidden" name="submissionSelect" value={s.id} />
                   <Button type="submit">Mark as junk</Button>

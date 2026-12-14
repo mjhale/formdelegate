@@ -34,23 +34,29 @@ export const getFormNames = cache(async () =>
   })
 );
 
-export const getReviewCount = cache(async (): Promise<number | undefined> => {
-  const { accessToken, selectedTeam } = await getProfileContext();
-  try {
-    const response = await fetch(
-      `${serverApiHost}/v1/teams/${selectedTeam.id}/submissions?summary=review`,
-      {
-        cache: 'no-store',
-        headers: {
-          Accept: 'application/json',
-          Authorization: `Bearer ${accessToken}`,
-        },
-      }
-    );
-    if (!response.ok) return undefined;
-    const { count } = await response.json();
-    return typeof count === 'number' ? count : undefined;
-  } catch {
-    return undefined;
+export type ViewCounts = { review: number; spam: number };
+
+export const getViewCounts = cache(
+  async (): Promise<ViewCounts | undefined> => {
+    const { accessToken, selectedTeam } = await getProfileContext();
+    try {
+      const response = await fetch(
+        `${serverApiHost}/v1/teams/${selectedTeam.id}/submissions?summary=counts`,
+        {
+          cache: 'no-store',
+          headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      );
+      if (!response.ok) return undefined;
+      const { review, spam } = await response.json();
+      return typeof review === 'number' && typeof spam === 'number'
+        ? { review, spam }
+        : undefined;
+    } catch {
+      return undefined;
+    }
   }
-});
+);

@@ -1,40 +1,56 @@
 'use client';
 
 import clsx from 'clsx';
-import { Inbox, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+import { Inbox, OctagonX, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 
+import { parseSubmissionView } from '../submissions/filterParams';
 import type { FormFilterMetadata } from '../submissions/formFilterSummary';
+import type { ViewCounts } from '../submissions/mailbox';
 import FormMark from './formMark';
 import { setMenuOpen } from './menuState';
 
 export default function WorkspaceLinks({
   forms,
-  reviewCount,
+  counts,
 }: {
   forms: FormFilterMetadata[];
-  reviewCount?: number;
+  counts?: ViewCounts;
 }) {
   const path = usePathname();
   const params = useSearchParams();
   const editing = path.startsWith('/forms');
   const inbox = path.startsWith('/submissions');
-  const review = inbox && params.get('review') === 'true';
+  const view = inbox
+    ? parseSubmissionView({
+        view: params.get('view'),
+        review: params.get('review'),
+      })
+    : undefined;
   const selected = params.getAll('form[]');
   const items = [
     {
       label: 'Inbox',
       icon: Inbox,
       href: '/submissions',
-      active: inbox && !review && !selected.length,
+      active: view === 'inbox' && !selected.length,
     },
     {
       label: 'Needs review',
       icon: ShieldCheck,
-      href: '/submissions?review=true',
-      active: review,
-      count: reviewCount,
+      href: '/submissions?view=review',
+      active: view === 'review',
+      count: counts?.review,
+    },
+    // Spam needs nobody, so its count stays quiet.
+    {
+      label: 'Spam',
+      icon: OctagonX,
+      href: '/submissions?view=spam',
+      active: view === 'spam',
+      count: counts?.spam,
+      quiet: true,
     },
     {
       label: 'Forms',
@@ -55,7 +71,7 @@ export default function WorkspaceLinks({
       aria-label="Sections"
       className="mt-4 flex min-h-40 flex-1 flex-col gap-0.5 overflow-y-auto px-3"
     >
-      {items.map(({ label, icon: Icon, href, active, count }) => (
+      {items.map(({ label, icon: Icon, href, active, count, quiet }) => (
         <Link
           key={href}
           onClick={() => setMenuOpen(false)}
@@ -68,8 +84,10 @@ export default function WorkspaceLinks({
           {count != null && count > 0 && (
             <span
               className={clsx(
-                'ml-auto rounded-md px-1.5 py-0.5 text-xs tabular-nums',
-                active ? 'bg-fd-peach' : 'bg-white/15'
+                'ml-auto rounded-md py-0.5 text-xs tabular-nums',
+                quiet
+                  ? !active && 'text-[#afbdd1]'
+                  : ['px-1.5', active ? 'bg-fd-peach' : 'bg-white/15']
               )}
             >
               {count}

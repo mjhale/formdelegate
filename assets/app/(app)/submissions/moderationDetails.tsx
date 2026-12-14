@@ -14,11 +14,15 @@ const reasons: Record<string, string> = {
   filter_disabled: 'Spam filtering was disabled for this form',
 };
 
+export function isSpam(submission: Submission): boolean {
+  return (
+    Boolean(submission.flagged_at) || submission.moderation_status === 'spam'
+  );
+}
+
 export function moderationLabel(submission: Submission): string {
-  if (submission.flagged_at) return 'Spam';
+  if (isSpam(submission)) return 'Spam';
   switch (submission.moderation_status) {
-    case 'spam':
-      return 'Spam';
     case 'review':
       return 'Needs review';
     case 'pending':
@@ -70,8 +74,9 @@ export default function ModerationDetails({
           </h3>
           {held && (
             <p className="mt-1 text-[#3b4658]">
-              Email delivery is on hold until you choose Approve. Its original
-              content is preserved.
+              {isSpam(submission)
+                ? 'Nothing was emailed. Choose Not spam to move it to your inbox and deliver it.'
+                : 'Email delivery is on hold until you choose Approve. Its original content is preserved.'}
             </p>
           )}
           {submission.moderation_status === 'approved' && (

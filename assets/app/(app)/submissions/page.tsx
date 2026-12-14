@@ -8,7 +8,12 @@ import { Suspense } from 'react';
 
 import {
   buildSubmissionApiSearchParams,
+  paginateSubmissionParams,
   parseSubmissionFormIds,
+  parseSubmissionView,
+  setSubmissionView,
+  submissionsHref,
+  type SubmissionView,
 } from './filterParams';
 import { formFilterSummary } from './formFilterSummary';
 import {
@@ -17,7 +22,7 @@ import {
   submissionApiErrorType,
   submissionFilterRecoveryHref,
 } from './submissionResponse';
-import { getFormNames, getReviewCount } from './mailbox';
+import { getFormNames, getViewCounts } from './mailbox';
 import { getProfileContext } from 'utils/profile';
 import { serverApiHost } from 'utils/serverApiHost';
 
@@ -31,14 +36,14 @@ async function fetchSubmissions(
   page: number,
   query: string,
   formIds: string[],
-  review: boolean
+  view: SubmissionView
 ) {
   const { accessToken, selectedTeam } = profileContext;
   const params = buildSubmissionApiSearchParams({
     page,
     query,
     formIds,
-    review,
+    view,
   });
   const res = await fetch(
     `${serverApiHost}/v1/teams/${selectedTeam.id}/submissions?${params.toString()}`,
@@ -85,13 +90,13 @@ async function SubmissionsContent({
   const query = resolvedSearchParams?.query || '';
   const page = Number(resolvedSearchParams?.page);
   const currentPage = Number.isSafeInteger(page) && page > 0 ? page : 1;
-  const review = resolvedSearchParams?.review === 'true';
+  const view = parseSubmissionView(resolvedSearchParams);
   const selectedForms = parseSubmissionFormIds(resolvedSearchParams);
   const profileContext = await getProfileContext();
-  const [result, forms, reviewCount] = await Promise.all([
-    fetchSubmissions(profileContext, currentPage, query, selectedForms, review),
+  const [result, forms, counts] = await Promise.all([
+    fetchSubmissions(profileContext, currentPage, query, selectedForms, view),
     getFormNames(),
-    getReviewCount(),
+    getViewCounts(),
   ]);
   if ('errorType' in result) {
     return (
@@ -115,25 +120,28 @@ async function SubmissionsContent({
     const lastPage = Math.max(1, Math.ceil(total / limit));
     if (lastPage < currentPage) {
       const params = buildSubmissionApiSearchParams({
-        page: lastPage,
+        page: 1,
         query,
         formIds: selectedForms,
-        review,
       });
-      redirect(`/submissions?${params}`);
+      redirect(
+        submissionsHref(
+          paginateSubmissionParams(setSubmissionView(params, view), lastPage)
+        )
+      );
     }
   }
   return (
     <Submissions
       key={JSON.stringify([
         profileContext.selectedTeam.id,
-        review,
+        view,
         selectedForms,
       ])}
       teamId={profileContext.selectedTeam.id}
-      reviewCount={reviewCount}
+      reviewCount={counts?.review}
       currentPage={currentPage}
-      review={review}
+      view={view}
       positionOffset={(currentPage - 1) * result.pagination.limit}
       repliesEnabled={process.env.FORMDELEGATE_ENABLE_INBOX_REPLIES === 'true'}
       submissions={result.data}

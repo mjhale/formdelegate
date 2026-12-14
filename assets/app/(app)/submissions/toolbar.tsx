@@ -9,22 +9,28 @@ import { useDebouncedCallback } from 'use-debounce';
 import {
   searchSubmissionParams,
   setSubmissionFormFilters,
+  setSubmissionView,
+  submissionsHref,
+  type SubmissionView,
 } from './filterParams';
 import FormFilterPicker from './formFilterPicker';
 
 const iconClass =
   'grid size-10 shrink-0 place-items-center rounded-full text-fd-slate hover:bg-fd-cream hover:text-fd-navy max-md:size-11';
 
+const tabClass =
+  'border-b-2 border-transparent text-fd-slate aria-pressed:border-fd-flame aria-pressed:text-fd-navy';
+
 export default function Toolbar({
   forms,
   summary,
-  review,
+  view,
   reviewCount,
   onSelection,
 }: {
   forms?: FormFilterMetadata[];
   summary?: string;
-  review: boolean;
+  view: SubmissionView;
   reviewCount?: number;
   onSelection: (value: Set<string> | null) => void;
 }) {
@@ -36,9 +42,7 @@ export default function Toolbar({
   const showSearch = searching || !!query;
   function navigate(next: URLSearchParams) {
     onSelection(null);
-    router.replace(next.size ? `/submissions?${next}` : '/submissions', {
-      scroll: false,
-    });
+    router.replace(submissionsHref(next), { scroll: false });
   }
   const search = useDebouncedCallback((term: string) => {
     navigate(searchSubmissionParams(new URLSearchParams(params), term));
@@ -47,19 +51,18 @@ export default function Toolbar({
     search.cancel();
     navigate(setSubmissionFormFilters(new URLSearchParams(params), ids));
   }
-  function showReview(active: boolean) {
+  function show(next: SubmissionView) {
     search.cancel();
-    const next = new URLSearchParams(params);
-    if (active) next.set('review', 'true');
-    else next.delete('review');
-    next.delete('page');
-    navigate(next);
+    navigate(setSubmissionView(new URLSearchParams(params), next));
   }
-  const title = review
-    ? 'Needs review'
-    : formIds.length === 1
-      ? forms?.find((f) => f.id === formIds[0])?.name
-      : 'Inbox';
+  const title =
+    view === 'review'
+      ? 'Needs review'
+      : view === 'spam'
+        ? 'Spam'
+        : formIds.length === 1
+          ? forms?.find((f) => f.id === formIds[0])?.name
+          : 'Inbox';
   return (
     <header className="shrink-0 border-b border-fd-line bg-white">
       <div className="flex min-h-16 items-center gap-1 pl-4 pr-2 app-bar:min-h-12 app-bar:pl-3 app-bar:pr-1">
@@ -69,17 +72,17 @@ export default function Toolbar({
         <div className="mr-auto hidden items-stretch gap-3 self-stretch text-xs font-medium app-bar:flex max-[370px]:gap-1.5">
           <button
             type="button"
-            aria-pressed={!review}
-            className="border-b-2 border-transparent text-fd-slate aria-pressed:border-fd-flame aria-pressed:text-fd-navy"
-            onClick={() => showReview(false)}
+            aria-pressed={view === 'inbox'}
+            className={tabClass}
+            onClick={() => show('inbox')}
           >
             All mail
           </button>
           <button
             type="button"
-            aria-pressed={review}
-            className="border-b-2 border-transparent text-fd-slate aria-pressed:border-fd-flame aria-pressed:text-fd-navy"
-            onClick={() => showReview(true)}
+            aria-pressed={view === 'review'}
+            className={tabClass}
+            onClick={() => show('review')}
           >
             Needs review
             {reviewCount != null && reviewCount > 0 && (
@@ -87,6 +90,14 @@ export default function Toolbar({
                 {reviewCount}
               </span>
             )}
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === 'spam'}
+            className={tabClass}
+            onClick={() => show('spam')}
+          >
+            Spam
           </button>
         </div>
         <FormFilterPicker

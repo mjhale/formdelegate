@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { LogoMark } from '../../(site)/_components/logo';
 import { logoutUser } from '../actions';
 import type { FormFilterMetadata } from '../submissions/formFilterSummary';
+import type { ViewCounts } from '../submissions/mailbox';
 import { initials } from './appStyles';
 import { MenuCloseButton } from './mobileMenu';
 import WorkspaceLinks from './navLink';
@@ -23,7 +24,7 @@ export default function Navbar({
   teams,
   workspaceSubtitle,
   forms,
-  reviewCount,
+  counts,
 }: {
   email: string;
   name: string;
@@ -31,7 +32,7 @@ export default function Navbar({
   teams: { id: string; name: string }[];
   workspaceSubtitle: string;
   forms: FormFilterMetadata[];
-  reviewCount?: number;
+  counts?: ViewCounts;
 }) {
   return (
     <aside
@@ -49,7 +50,7 @@ export default function Navbar({
         </Link>
         <MenuCloseButton />
       </div>
-      <WorkspaceLinks forms={forms} reviewCount={reviewCount} />
+      <WorkspaceLinks forms={forms} counts={counts} />
       <div className="mt-auto px-3 py-4">
         <details className="group/account flex flex-col-reverse">
           <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2 rounded-lg px-1.5 text-[13px] hover:bg-white/10 [&::-webkit-details-marker]:hidden">

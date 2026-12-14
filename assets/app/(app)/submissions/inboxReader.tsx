@@ -1,6 +1,7 @@
 'use client';
 
 import type Submission from 'types/submission';
+import type { SubmissionView } from './filterParams';
 import type { FormFilterMetadata } from './formFilterSummary';
 import clsx from 'clsx';
 import {
@@ -39,7 +40,7 @@ export default function InboxReader({
   forms,
   toolbar,
   pagination,
-  review,
+  view = 'inbox',
   filtered,
   selecting = false,
   onPage,
@@ -58,7 +59,7 @@ export default function InboxReader({
   forms?: FormFilterMetadata[];
   toolbar?: React.ReactNode;
   pagination?: React.ReactNode;
-  review?: boolean;
+  view?: SubmissionView;
   filtered?: boolean;
   selecting?: boolean;
   onPage?: (delta: number, read: boolean) => void;
@@ -111,9 +112,16 @@ export default function InboxReader({
       title="No matching messages"
       description="Try another search or form."
       action="Clear search and filters"
-      href={review ? '/submissions?review=true' : '/submissions'}
+      href={view === 'inbox' ? '/submissions' : `/submissions?view=${view}`}
     />
-  ) : review ? (
+  ) : view === 'spam' ? (
+    <EmptyState
+      title="No spam"
+      description="Submissions caught as spam are kept here, away from your inbox."
+      href="/submissions"
+      action="View inbox"
+    />
+  ) : view === 'review' ? (
     <EmptyState
       title="All caught up"
       description="No messages need review."
