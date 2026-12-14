@@ -60,32 +60,6 @@ export function NavBarSkeleton() {
     </div>
   );
 }
-export function DashboardSkeleton() {
-  return (
-    <Loading label="Loading dashboard">
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div
-            key={i}
-            className="space-y-4 rounded-[18px] border border-fd-sand bg-white p-5"
-          >
-            <Block className="h-3 w-24" />
-            <Block className="h-8 w-16" />
-            <Block className="h-3 w-28" />
-          </div>
-        ))}
-      </div>
-      <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
-        <Panel>
-          <Block className="h-48 w-full" />
-        </Panel>
-        <Panel>
-          <Block className="h-48 w-full" />
-        </Panel>
-      </div>
-    </Loading>
-  );
-}
 export function SubmissionsSkeleton() {
   return (
     <div

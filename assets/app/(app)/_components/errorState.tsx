@@ -38,9 +38,7 @@ export default function ErrorState({
           <RefreshCw size={16} aria-hidden="true" />
           {pending ? 'Trying again…' : 'Try again'}
         </ActionButton>
-        {!compact && (
-          <ButtonLink href="/dashboard">Back to dashboard</ButtonLink>
-        )}
+        {!compact && <ButtonLink href="/submissions">Back to inbox</ButtonLink>}
         <ButtonLink href="/support">Contact support</ButtonLink>
       </div>
     </section>

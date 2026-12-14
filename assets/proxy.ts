@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const protectedRoutes = [
   '/account',
-  '/dashboard',
   '/forms',
   '/submissions',
   '/support',

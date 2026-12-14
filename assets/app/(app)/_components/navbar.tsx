@@ -78,7 +78,6 @@ export default function Navbar({
             aria-label="Account and workspace"
             className="mt-2 grid text-sm [&>a]:flex [&>a]:min-h-11 [&>a]:items-center [&>a]:rounded-lg [&>a]:px-3 [&>a:hover]:bg-white/10"
           >
-            <Link href="/dashboard">Dashboard</Link>
             <Link href="/account">Profile</Link>
             <Link href="/account/billing">Billing</Link>
             <Link href="/account/team">Team</Link>

@@ -11,6 +11,8 @@ import { getProfileContext } from 'utils/profile';
 import { publicFormEndpoint } from 'utils/publicFormEndpoint';
 import { serverApiHost } from 'utils/serverApiHost';
 
+import AsyncPanelErrorBoundary from '../_components/asyncPanelErrorBoundary';
+import EmailVerificationWarning from '../_components/emailVerificationWarning';
 import FormMark from '../_components/formMark';
 import { ButtonLink } from '../_components/button';
 
@@ -46,9 +48,18 @@ async function fetchForms(): Promise<Form[]> {
 
 export default function FormsPage() {
   return (
-    <Suspense fallback={<FormsSkeleton />}>
-      <FormsList />
-    </Suspense>
+    <>
+      <AsyncPanelErrorBoundary title="Unable to check email verification.">
+        <Suspense fallback={null}>
+          <div className="mx-auto max-w-[1080px]">
+            <EmailVerificationWarning className="mb-6" />
+          </div>
+        </Suspense>
+      </AsyncPanelErrorBoundary>
+      <Suspense fallback={<FormsSkeleton />}>
+        <FormsList />
+      </Suspense>
+    </>
   );
 }
 

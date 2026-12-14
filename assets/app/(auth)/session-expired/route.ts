@@ -4,7 +4,7 @@ import { AUTH_COOKIES } from 'utils/profile';
 
 // Pages redirect here when the API rejects the stored access token. The proxy
 // only checks that the auth cookies exist, so they have to be cleared before
-// the login page will render instead of bouncing back to the dashboard.
+// the login page will render instead of bouncing back to the inbox.
 export function GET(req: NextRequest) {
   const response = NextResponse.redirect(new URL('/login', req.nextUrl));
 

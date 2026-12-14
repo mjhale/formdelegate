@@ -53,6 +53,12 @@ const nextConfig = {
   cacheComponents: true,
   distDir,
   partialPrefetching: true,
+  // The dashboard page is gone. Old links and bookmarks land on the inbox.
+  async redirects() {
+    return [
+      { source: '/dashboard', destination: '/submissions', permanent: false },
+    ];
+  },
   // Proxy submissions so cross-origin redirects do not turn Origin into null.
   async rewrites() {
     return [

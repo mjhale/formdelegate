@@ -98,7 +98,6 @@ async function refreshProfileTeamState(
 
   revalidatePath('/', 'layout');
   revalidatePath('/account/team');
-  revalidatePath('/dashboard');
 }
 
 async function safeJson(response: Response) {
