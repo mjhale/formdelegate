@@ -57,6 +57,12 @@ const nextConfig = {
   async redirects() {
     return [
       { source: '/dashboard', destination: '/submissions', permanent: false },
+      // The form overview merged into the form's settings page.
+      {
+        source: '/forms/:formId([0-9a-fA-F-]{36})',
+        destination: '/forms/:formId/edit',
+        permanent: false,
+      },
     ];
   },
   // Proxy submissions so cross-origin redirects do not turn Origin into null.

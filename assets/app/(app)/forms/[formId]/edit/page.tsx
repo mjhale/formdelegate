@@ -13,6 +13,7 @@ import {
   PageHeaderSkeleton,
 } from '../../../_components/skeletons';
 import DeleteFormSection from '../../deleteFormSection';
+import FormOverview from './formOverview';
 import Form from '../../form';
 import { getFormNames } from '../../../submissions/mailbox';
 
@@ -46,6 +47,7 @@ async function EditForm({ params }: { params: Promise<{ formId: string }> }) {
         key={JSON.stringify(form)}
         form={form}
         forms={forms}
+        overview={<FormOverview form={form} />}
         saveFormAction={updateForm}
         reverifyEmailIntegrationAction={reverifyEmailIntegration}
       />

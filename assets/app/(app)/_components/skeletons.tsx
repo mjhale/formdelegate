@@ -113,29 +113,6 @@ export function FormsSkeleton() {
     </Loading>
   );
 }
-export function FormDetailsSkeleton() {
-  return (
-    <Loading label="Loading form details">
-      <PageHeaderSkeleton />
-      <Panel>
-        <Block className="h-12 w-full" />
-        <div className="grid grid-cols-3 gap-4">
-          <Block className="h-12 w-full" />
-          <Block className="h-12 w-full" />
-          <Block className="h-12 w-full" />
-        </div>
-      </Panel>
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Panel>
-          <Block className="h-24 w-full" />
-        </Panel>
-        <Panel>
-          <Block className="h-24 w-full" />
-        </Panel>
-      </div>
-    </Loading>
-  );
-}
 export function FormEditorSkeleton() {
   return (
     <Loading label="Loading form settings">

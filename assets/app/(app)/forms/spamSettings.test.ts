@@ -58,6 +58,6 @@ describe('spam settings', () => {
     assert.match(markup, /Moderation mode/);
     assert.match(markup, /value="review_all" selected=""/);
     assert.match(markup, /Changing this setting affects new submissions only/);
-    assert.match(markup, /until you approve them/);
+    assert.match(markup, /until you approve it/);
   });
 });

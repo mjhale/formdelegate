@@ -182,6 +182,7 @@ function FormSwitcher({
 export default function Form({
   form,
   forms = [],
+  overview = null,
   saveFormAction,
   reverifyEmailIntegrationAction = unavailableReverifyAction,
 }) {
@@ -358,10 +359,7 @@ export default function Form({
     >
       <header className="mb-5 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-widest text-fd-slate">
-            Form settings
-          </p>
-          <h1 className="relative mt-1 font-display text-3xl font-medium tracking-tight [overflow-wrap:anywhere] focus-within:outline-2 focus-within:outline-brand sm:text-4xl app-bar:has-[select]:pr-7">
+          <h1 className="relative font-display text-3xl font-medium tracking-tight [overflow-wrap:anywhere] focus-within:outline-2 focus-within:outline-brand sm:text-4xl app-bar:has-[select]:pr-7">
             {form?.name || 'Create form'}
             {form?.id && forms?.length > 1 && (
               <FormSwitcher forms={forms} current={form.id} />
@@ -394,6 +392,7 @@ export default function Form({
           />
         </div>
       )}
+      {overview}
       <fieldset
         className="m-0 flex min-w-0 flex-col border-0 p-0"
         disabled={isReverifyPending || isPending}
@@ -508,9 +507,8 @@ export default function Form({
           }
           description={
             <p id="spam-filter-help">
-              Built-in filtering keeps every submission in your inbox. Items
-              needing review and suspected spam are held from email delivery
-              until you approve them.
+              Built-in filtering holds suspicious submissions in Needs review
+              and moves spam to Spam. Neither is emailed until you approve it.
             </p>
           }
         >

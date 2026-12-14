@@ -19,8 +19,8 @@ import { ButtonLink } from '../_components/button';
 import EmptyState from '../_components/emptyState';
 import { Tag } from '../_components/pageHeader';
 import { FormsSkeleton } from '../_components/skeletons';
-import TeamEyebrow from '../_components/teamEyebrow';
 import CopyToClipboardButton from './copyToClipboardButton';
+import { protectionNotes } from './protection';
 
 async function fetchForms(): Promise<Form[]> {
   'use cache: private';
@@ -68,14 +68,9 @@ async function FormsList() {
   return (
     <div className="mx-auto max-w-[1080px]">
       <header className="mb-6 flex items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-widest text-fd-slate">
-            <TeamEyebrow />
-          </p>
-          <h1 className="mt-1 font-display text-4xl font-medium tracking-tight">
-            Forms
-          </h1>
-        </div>
+        <h1 className="font-display text-4xl font-medium tracking-tight">
+          Forms
+        </h1>
         {forms.length > 0 && (
           <ButtonLink variant="primary" href="/forms/new">
             <Plus aria-hidden="true" />
@@ -105,12 +100,20 @@ async function FormsList() {
                   <FormMark index={i} />
                   <span className="[overflow-wrap:anywhere]">{form.name}</span>
                 </Link>
-                <p className="flex flex-wrap items-center gap-2 text-xs text-fd-slate">
-                  <Tag tone={form.verified ? 'success' : 'warning'}>
-                    {form.verified ? 'Verified' : 'Pending verification'}
-                  </Tag>
-                  {form.submission_count.toLocaleString()}{' '}
-                  {form.submission_count === 1 ? 'submission' : 'submissions'}
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fd-slate">
+                  <span>
+                    {form.submission_count.toLocaleString()}{' '}
+                    {form.submission_count === 1 ? 'submission' : 'submissions'}
+                  </span>
+                  {protectionNotes(form).map(({ label, warning }) =>
+                    warning ? (
+                      <Tag key={label} tone="warning">
+                        {label}
+                      </Tag>
+                    ) : (
+                      <span key={label}>· {label}</span>
+                    )
+                  )}
                 </p>
               </div>
               <div className="min-w-0 flex-[2_1_380px]">
@@ -123,15 +126,14 @@ async function FormsList() {
                   />
                 </div>
                 <div className="flex flex-wrap gap-5 text-[13px] font-medium [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a:hover]:underline">
+                  <Link href={`/submissions?form[]=${form.id}`}>
+                    Open inbox
+                  </Link>
                   <Link
                     href={`/forms/${form.id}/edit`}
                     aria-label={`Edit ${form.name}`}
                   >
                     Settings
-                  </Link>
-                  <Link href={`/forms/${form.id}`}>Overview</Link>
-                  <Link href={`/submissions?form[]=${form.id}`}>
-                    Open inbox
                   </Link>
                 </div>
               </div>
