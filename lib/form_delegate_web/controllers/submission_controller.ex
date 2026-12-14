@@ -149,14 +149,14 @@ defmodule FormDelegateWeb.SubmissionController do
     end
   end
 
-  def index(conn, %{"summary" => "review"}, current_user) do
+  def index(conn, %{"summary" => "counts"}, current_user) do
     with :ok <-
            Authorizer.authorize(
              :show_user_submissions,
              current_user,
              conn.assigns.current_membership
            ) do
-      json(conn, %{count: Submissions.review_count(conn.assigns.current_team)})
+      json(conn, Submissions.view_counts(conn.assigns.current_team))
     end
   end
 

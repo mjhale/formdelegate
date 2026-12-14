@@ -55,7 +55,7 @@ defmodule FormDelegate.Submissions do
       page =
         team
         |> team_submissions_query()
-        |> maybe_filter_by_review(params)
+        |> maybe_filter_by_view(params)
         |> maybe_filter_by_forms(form_ids)
         |> maybe_filter_by_search(params)
         |> Repo.paginate(params)
@@ -121,22 +121,45 @@ defmodule FormDelegate.Submissions do
       ]
   end
 
-  @doc "Number of classified messages still awaiting a decision in this workspace."
-  def review_count(%Team{} = team) do
-    team |> team_submissions_query() |> awaiting_review() |> Repo.aggregate(:count)
+  @doc """
+  Counts the submissions in the views that ask for a person's attention.
+
+  `review` is the number held for a decision. `spam` is the number caught as
+  spam, automatically or by a member.
+  """
+  def view_counts(%Team{} = team) do
+    query = team |> team_submissions_query() |> exclude(:preload) |> exclude(:order_by)
+
+    %{
+      review: query |> in_view(:review) |> Repo.aggregate(:count),
+      spam: query |> in_view(:spam) |> Repo.aggregate(:count)
+    }
   end
 
-  defp maybe_filter_by_review(query, %{"review" => "true"}), do: awaiting_review(query)
-  defp maybe_filter_by_review(query, _params), do: query
+  defp maybe_filter_by_view(query, %{"view" => "inbox"}), do: in_view(query, :inbox)
+  defp maybe_filter_by_view(query, %{"view" => "review"}), do: in_view(query, :review)
+  defp maybe_filter_by_view(query, %{"view" => "spam"}), do: in_view(query, :spam)
+  defp maybe_filter_by_view(query, _params), do: query
 
-  # A manual junk decision also sets flagged_at. It must leave the queue.
-  defp awaiting_review(query) do
+  # The three views never overlap, and together they hold every submission.
+  # Spam wins: a manual spam decision sets flagged_at whatever the status was.
+
+  # Delivered mail.
+  defp in_view(query, :inbox) do
     where(
       query,
       [s],
-      is_nil(s.reviewed_at) and
-        (s.moderation_status in [:review, :spam] or not is_nil(s.flagged_at))
+      is_nil(s.flagged_at) and s.moderation_status in [:accepted, :approved, :unclassified]
     )
+  end
+
+  # Held for a person. Spam caught automatically does not need one.
+  defp in_view(query, :review) do
+    where(query, [s], is_nil(s.flagged_at) and s.moderation_status in [:review, :pending])
+  end
+
+  defp in_view(query, :spam) do
+    where(query, [s], s.moderation_status == :spam or not is_nil(s.flagged_at))
   end
 
   defp maybe_filter_by_forms(query, []), do: query

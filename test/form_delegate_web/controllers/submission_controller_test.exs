@@ -493,7 +493,7 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
     end
 
     @tag :as_inserted_user
-    test "review count and pages include only undecided holds from this workspace", %{
+    test "inbox, review and spam views split this workspace's submissions", %{
       conn: conn,
       jwt: jwt,
       user: user,
@@ -503,43 +503,59 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
       other = FormDelegate.Factory.insert(:form, user: user, team: team)
       outsider = FormDelegate.Factory.insert(:form, team: FormDelegate.Factory.insert(:team))
       FormDelegate.Factory.insert(:submission, form: outsider, moderation_status: :review)
+      FormDelegate.Factory.insert(:submission, form: outsider, moderation_status: :spam)
 
-      target =
-        FormDelegate.Factory.insert(:submission,
-          form: form,
-          sender: "Test Sender",
-          moderation_status: :review
+      insert = fn form, attrs ->
+        FormDelegate.Factory.insert(:submission, [form: form] ++ attrs).id
+      end
+
+      held = insert.(form, sender: "Test Sender", moderation_status: :review)
+      pending = insert.(other, moderation_status: :pending)
+      caught = insert.(other, moderation_status: :spam)
+
+      marked =
+        insert.(form,
+          moderation_status: :spam,
+          flagged_at: ~N[2026-01-01 00:00:00],
+          reviewed_at: DateTime.utc_now()
         )
 
-      spam = FormDelegate.Factory.insert(:submission, form: other, moderation_status: :spam)
+      legacy_flagged =
+        insert.(form, moderation_status: :unclassified, flagged_at: ~N[2026-01-01 00:00:00])
 
-      FormDelegate.Factory.insert(:submission,
-        form: form,
-        moderation_status: :spam,
-        reviewed_at: DateTime.utc_now()
-      )
-
-      FormDelegate.Factory.insert(:submission, form: form, moderation_status: :accepted)
-      FormDelegate.Factory.insert(:submission, form: other, moderation_status: :pending)
+      accepted = insert.(form, sender: "Test Sender", moderation_status: :accepted)
+      approved = insert.(other, moderation_status: :approved, reviewed_at: DateTime.utc_now())
+      unclassified = insert.(form, moderation_status: :unclassified)
 
       fetch = fn params ->
         conn |> authorize(jwt) |> get(Routes.team_submission_path(conn, :index, team.id), params)
       end
 
-      assert %{"count" => 2} = fetch.(%{"summary" => "review"}) |> json_response(200)
+      ids = fn params ->
+        fetch.(params) |> json_response(200) |> submission_ids() |> Enum.sort()
+      end
+
+      assert %{"review" => 2, "spam" => 3} =
+               fetch.(%{"summary" => "counts"}) |> json_response(200)
+
+      assert ids.(%{"view" => "inbox"}) == Enum.sort([accepted, approved, unclassified])
+      assert ids.(%{"view" => "review"}) == Enum.sort([held, pending])
+      assert ids.(%{"view" => "spam"}) == Enum.sort([caught, marked, legacy_flagged])
+      assert length(ids.(%{})) == 8
 
       pages =
         for page <- 1..2 do
-          result = fetch.(%{"review" => "true", "page_size" => 1, "page" => page})
+          result = fetch.(%{"view" => "review", "page_size" => 1, "page" => page})
           assert get_resp_header(result, "total") == ["2"]
           [id] = result |> json_response(200) |> submission_ids()
           id
         end
 
-      assert Enum.sort(pages) == Enum.sort([target.id, spam.id])
+      assert Enum.sort(pages) == Enum.sort([held, pending])
 
-      filtered = fetch.(%{"review" => "true", "form" => [form.id], "query" => "Test Sender"})
-      assert filtered |> json_response(200) |> submission_ids() == [target.id]
+      filter = %{"form" => [form.id], "query" => "Test Sender"}
+      assert ids.(Map.put(filter, "view", "review")) == [held]
+      assert ids.(Map.put(filter, "view", "inbox")) == [accepted]
     end
 
     @tag :as_inserted_user
