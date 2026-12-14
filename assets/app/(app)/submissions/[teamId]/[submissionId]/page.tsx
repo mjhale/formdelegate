@@ -7,7 +7,8 @@ import { z } from 'zod';
 import { getProfileContext } from 'utils/profile';
 import { serverApiHost } from 'utils/serverApiHost';
 
-import { markSelectedAsHam, markSelectedAsSpam } from '../../actions';
+import { markRead, markSelectedAsHam, markSelectedAsSpam } from '../../actions';
+import MarkReadOnView from '../../markReadOnView';
 import PageHeader from '../../../_components/pageHeader';
 import { SubmissionsSkeleton } from '../../../_components/skeletons';
 import { SubmissionDetailsView } from '../../submission';
@@ -58,6 +59,11 @@ async function SubmissionDetails({ params }: { params: Params }) {
         back={{ href: '/submissions', label: 'Inbox' }}
         title={submission.form.name}
       />
+      {submission.read === false && (
+        <MarkReadOnView
+          action={markRead.bind(null, teamId, [submission.id], true)}
+        />
+      )}
       <SubmissionDetailsView
         submission={submission}
         onApprove={markSelectedAsHam.bind(null, teamId)}

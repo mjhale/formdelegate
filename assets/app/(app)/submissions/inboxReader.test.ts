@@ -100,6 +100,33 @@ describe('real submissions inbox', () => {
     assert.match(details, /A real submission message/);
   });
 
+  it('marks unread rows only where read state is tracked', () => {
+    const rows = [
+      { ...submission, id: 'open', read: false },
+      { ...submission, id: 'new', sender: 'New sender', read: false },
+      { ...submission, id: 'old', sender: 'Old sender', read: true },
+    ];
+    const render = (onRead?: () => Promise<void>) =>
+      renderToStaticMarkup(
+        createElement(InboxReader, {
+          submissions: rows,
+          onRead,
+          onSelection: () => {},
+          selected: new Set<string>(),
+          allSelected: false,
+          toggleAll: () => {},
+        })
+      );
+    const tracked = render(async () => {});
+    // The first row is open in the reader, so only the second is unread.
+    assert.equal(tracked.match(/>Unread</g)?.length, 1);
+    assert.match(tracked, /Unread<\/span><\/span><span[^>]*>New sender/);
+    assert.ok(tracked.includes('Mark unread'));
+    const untracked = render();
+    assert.ok(!untracked.includes('>Unread<'));
+    assert.ok(!untracked.includes('Mark unread'));
+  });
+
   it('links each attachment from a multi-file field', () => {
     const file = {
       field_name: 'docs',

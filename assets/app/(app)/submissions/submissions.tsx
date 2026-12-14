@@ -7,7 +7,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-import { markSelectedAsHam, markSelectedAsSpam } from './actions';
+import { markRead, markSelectedAsHam, markSelectedAsSpam } from './actions';
 import { paginateSubmissionParams, type SubmissionView } from './filterParams';
 import InboxReader from './inboxReader';
 import Toolbar from './toolbar';
@@ -22,6 +22,7 @@ export default function Submissions({
   repliesEnabled,
   view,
   reviewCount,
+  unreadCount,
   currentPage,
 }: {
   teamId: string;
@@ -33,6 +34,7 @@ export default function Submissions({
   repliesEnabled: boolean;
   view: SubmissionView;
   reviewCount?: number;
+  unreadCount?: number;
   currentPage: number;
 }) {
   const params = useSearchParams();
@@ -74,6 +76,7 @@ export default function Submissions({
         <Toolbar
           view={view}
           reviewCount={reviewCount}
+          unreadCount={unreadCount}
           forms={forms}
           summary={formFilterSummary}
           onSelection={setSelection}
@@ -112,6 +115,7 @@ export default function Submissions({
       positionOffset={positionOffset}
       onApprove={markSelectedAsHam.bind(null, teamId)}
       onSpam={markSelectedAsSpam.bind(null, teamId)}
+      onRead={view === 'inbox' ? markRead.bind(null, teamId) : undefined}
       total={total}
       submissions={submissions}
       selecting={selection !== null}

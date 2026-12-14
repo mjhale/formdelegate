@@ -23,6 +23,8 @@ export default interface Submission {
   } | null;
   reviewed_at?: string | null;
   reviewed_by_id?: number | null;
+  // Whether the signed-in member has read it.
+  read?: boolean | null;
   form: Form;
   id: string;
   inserted_at: string;

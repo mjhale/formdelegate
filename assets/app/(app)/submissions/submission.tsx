@@ -52,12 +52,14 @@ export function SubmissionDetailsView({
   formIndex,
   onApprove,
   onSpam,
+  onMarkUnread,
   children,
 }: {
   submission: Submission;
   formIndex?: number;
   onApprove?: ReviewAction;
   onSpam?: ReviewAction;
+  onMarkUnread?: () => void;
   children?: React.ReactNode;
 }) {
   const { sender, email, body, extra, fields, files } = messageParts(s);
@@ -203,8 +205,17 @@ export function SubmissionDetailsView({
                   </button>
                 </>
               )}
+              {onMarkUnread && (
+                <button
+                  type="button"
+                  className="ml-auto min-h-11 px-2 text-xs text-fd-slate hover:text-fd-navy"
+                  onClick={onMarkUnread}
+                >
+                  Mark unread
+                </button>
+              )}
               {onSpam && (
-                <form action={onSpam} className="ml-auto">
+                <form action={onSpam} className={onMarkUnread ? '' : 'ml-auto'}>
                   <input type="hidden" name="submissionSelect" value={s.id} />
                   <button
                     type="submit"

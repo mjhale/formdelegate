@@ -34,7 +34,13 @@ export const getFormNames = cache(async () =>
   })
 );
 
-export type ViewCounts = { review: number; spam: number };
+export type ViewCounts = {
+  review: number;
+  spam: number;
+  // Inbox submissions the signed-in member has not read.
+  unread: number;
+  unreadByForm: Record<string, number>;
+};
 
 export const getViewCounts = cache(
   async (): Promise<ViewCounts | undefined> => {
@@ -51,9 +57,14 @@ export const getViewCounts = cache(
         }
       );
       if (!response.ok) return undefined;
-      const { review, spam } = await response.json();
+      const { review, spam, unread, unread_by_form } = await response.json();
       return typeof review === 'number' && typeof spam === 'number'
-        ? { review, spam }
+        ? {
+            review,
+            spam,
+            unread: typeof unread === 'number' ? unread : 0,
+            unreadByForm: unread_by_form ?? {},
+          }
         : undefined;
     } catch {
       return undefined;

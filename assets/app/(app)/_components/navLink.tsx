@@ -35,6 +35,7 @@ export default function WorkspaceLinks({
       icon: Inbox,
       href: '/submissions',
       active: view === 'inbox' && !selected.length,
+      count: counts?.unread,
     },
     {
       label: 'Needs review',

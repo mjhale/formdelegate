@@ -140,6 +140,7 @@ async function SubmissionsContent({
       ])}
       teamId={profileContext.selectedTeam.id}
       reviewCount={counts?.review}
+      unreadCount={counts?.unread}
       currentPage={currentPage}
       view={view}
       positionOffset={(currentPage - 1) * result.pagination.limit}

@@ -37,6 +37,7 @@ export default function InboxReader({
   total = submissions.length,
   onApprove,
   onSpam,
+  onRead,
   forms,
   toolbar,
   pagination,
@@ -56,6 +57,8 @@ export default function InboxReader({
   total?: number;
   onApprove?: ReviewAction;
   onSpam?: ReviewAction;
+  // Given in views that track what the member has read.
+  onRead?: (ids: string[], read: boolean) => Promise<void>;
   forms?: FormFilterMetadata[];
   toolbar?: React.ReactNode;
   pagination?: React.ReactNode;
@@ -70,6 +73,9 @@ export default function InboxReader({
   );
   const [mobileReader, setMobileReader] = useState(!!initialMessage);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  // The submission the member marked unread while it was open.
+  const [keptUnread, setKeptUnread] = useState<string | null>(null);
+  const markedRead = useRef(new Set<string>());
   const hydrated = useHydrated();
   const reader = useRef<HTMLDivElement>(null);
   const activeRow = useRef<HTMLButtonElement>(null);
@@ -92,7 +98,24 @@ export default function InboxReader({
     }
   }, [active, mobileReader]);
 
+  // Showing a submission in the reader reads it. On a phone the reader only
+  // shows after a row is opened.
+  const activeUnread = active?.read === false && active.id !== keptUnread;
+  useEffect(() => {
+    if (!onRead || !active || !activeUnread) return;
+    if (markedRead.current.has(active.id)) return;
+    if (!mobileReader && window.matchMedia('(width < 48rem)').matches) return;
+    markedRead.current.add(active.id);
+    void onRead([active.id], true);
+  }, [onRead, active, activeUnread, mobileReader]);
+
+  function markUnread(id: string) {
+    markedRead.current.delete(id);
+    setKeptUnread(id);
+    void onRead?.([id], false);
+  }
   function open(id: string) {
+    setKeptUnread(null);
     setActiveId(id);
     setMobileReader(true);
   }
@@ -206,6 +229,11 @@ export default function InboxReader({
           {submissions.map((s) => {
             const { sender, body, extra, files } = messageParts(s);
             const isActive = active === s;
+            // The open submission reads as read at once, before the server
+            // confirms it. Phones hide the list while the reader is open.
+            const unread =
+              !!onRead && s.read === false && !(isActive && activeUnread);
+            const settles = unread && isActive && s.id !== keptUnread;
             const preview =
               body ||
               extra.map(([key, value]) => `${key}: ${value}`).join(' · ') ||
@@ -249,12 +277,36 @@ export default function InboxReader({
                   )}
                 >
                   <span className="flex min-w-0 items-center justify-between gap-3">
-                    <span className="truncate font-semibold">{sender}</span>
+                    <span
+                      className={clsx(
+                        'flex min-w-0 items-center gap-2',
+                        unread || !onRead ? 'font-semibold' : 'font-normal',
+                        settles && 'md:font-normal'
+                      )}
+                    >
+                      {unread && (
+                        <span
+                          className={clsx(
+                            'size-2 shrink-0 rounded-full bg-fd-flame',
+                            settles && 'md:hidden'
+                          )}
+                        >
+                          <span className="sr-only">Unread</span>
+                        </span>
+                      )}
+                      <span className="truncate">{sender}</span>
+                    </span>
                     <span className="shrink-0 text-xs tabular-nums text-fd-slate">
                       <ListTime dateTime={s.inserted_at} hydrated={hydrated} />
                     </span>
                   </span>
-                  <span className="truncate text-[13px] text-fd-slate">
+                  <span
+                    className={clsx(
+                      'truncate text-[13px]',
+                      unread ? 'text-fd-navy' : 'text-fd-slate',
+                      settles && 'md:text-fd-slate'
+                    )}
+                  >
                     {preview}
                   </span>
                   <span className="flex min-h-5 min-w-0 items-center gap-1.5 text-xs text-fd-slate">
@@ -358,6 +410,11 @@ export default function InboxReader({
             formIndex={formIndex(active.form.id)}
             onApprove={onApprove}
             onSpam={onSpam}
+            onMarkUnread={
+              onRead && active.id !== keptUnread
+                ? () => markUnread(active.id)
+                : undefined
+            }
           >
             {repliesEnabled && (
               <details className="mt-5">

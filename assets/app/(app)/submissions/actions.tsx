@@ -36,3 +36,24 @@ export async function markSelectedAsSpam(teamId: string, formData: FormData) {
 export async function markSelectedAsHam(teamId: string, formData: FormData) {
   await moderate('ham', teamId, formData);
 }
+
+// Read state belongs to the signed-in member, not the workspace.
+export async function markRead(teamId: string, ids: string[], read: boolean) {
+  const { accessToken, profile } = await getProfileContext();
+  assertTeamMembership(profile, teamId);
+  const response = await fetch(
+    `${serverApiHost}/v1/teams/${teamId}/submissions/read`,
+    {
+      method: 'PUT',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ ids, read }),
+    }
+  );
+  if (!response.ok)
+    throw new Error(`Unable to update read state (HTTP ${response.status}).`);
+  revalidatePath('/submissions', 'layout');
+}

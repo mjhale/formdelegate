@@ -18,6 +18,15 @@ import FormFilterPicker from './formFilterPicker';
 const iconClass =
   'grid size-10 shrink-0 place-items-center rounded-full text-fd-slate hover:bg-fd-cream hover:text-fd-navy max-md:size-11';
 
+function TabCount({ count }: { count?: number }) {
+  if (!count) return null;
+  return (
+    <span className="ml-1 rounded bg-[#eef1f5] px-1.5 py-0.5 tabular-nums text-fd-navy max-[360px]:hidden">
+      {count}
+    </span>
+  );
+}
+
 const tabClass =
   'border-b-2 border-transparent text-fd-slate aria-pressed:border-fd-flame aria-pressed:text-fd-navy';
 
@@ -26,12 +35,14 @@ export default function Toolbar({
   summary,
   view,
   reviewCount,
+  unreadCount,
   onSelection,
 }: {
   forms?: FormFilterMetadata[];
   summary?: string;
   view: SubmissionView;
   reviewCount?: number;
+  unreadCount?: number;
   onSelection: (value: Set<string> | null) => void;
 }) {
   const params = useSearchParams();
@@ -77,6 +88,7 @@ export default function Toolbar({
             onClick={() => show('inbox')}
           >
             Inbox
+            <TabCount count={unreadCount} />
           </button>
           <button
             type="button"
@@ -85,11 +97,7 @@ export default function Toolbar({
             onClick={() => show('review')}
           >
             Needs review
-            {reviewCount != null && reviewCount > 0 && (
-              <span className="ml-1 rounded bg-[#eef1f5] px-1.5 py-0.5 text-fd-navy max-[360px]:hidden">
-                {reviewCount}
-              </span>
-            )}
+            <TabCount count={reviewCount} />
           </button>
           <button
             type="button"
