@@ -2,7 +2,7 @@ defmodule FormDelegateWeb.SubmissionController do
   use FormDelegateWeb, :controller
 
   plug FormDelegateWeb.Plugs.LoadCurrentTeam
-       when action in [:index, :show, :ham, :spam, :recent_activity]
+       when action in [:index, :show, :ham, :spam, :read, :recent_activity]
 
   plug FormDelegateWeb.Plugs.SetForm when action in [:create]
   plug FormDelegateWeb.Plugs.SetPlan when action in [:create]
@@ -145,7 +145,7 @@ defmodule FormDelegateWeb.SubmissionController do
            ),
          {:ok, submission} <-
            Moderation.review(submission, :approved, current_user.id) do
-      render(conn, "show.json", submission: submission)
+      render(conn, "show.json", submission: Submissions.put_read(submission, current_user))
     end
   end
 
@@ -156,7 +156,7 @@ defmodule FormDelegateWeb.SubmissionController do
              current_user,
              conn.assigns.current_membership
            ) do
-      json(conn, Submissions.view_counts(conn.assigns.current_team))
+      json(conn, Submissions.view_counts(conn.assigns.current_team, current_user))
     end
   end
 
@@ -165,7 +165,7 @@ defmodule FormDelegateWeb.SubmissionController do
     current_membership = conn.assigns.current_membership
 
     with :ok <- Authorizer.authorize(:show_user_submissions, current_user, current_membership),
-         {:ok, page} <- Submissions.list_submissions_of_team(current_team, params) do
+         {:ok, page} <- Submissions.list_submissions_of_team(current_team, params, current_user) do
       conn
       |> Scrivener.Headers.paginate(page)
       |> render("index.json", submissions: page.entries)
@@ -177,6 +177,22 @@ defmodule FormDelegateWeb.SubmissionController do
         error
     end
   end
+
+  # Marks submissions as read or unread for the signed-in member only.
+  def read(conn, %{"ids" => ids, "read" => read?}, current_user)
+      when is_list(ids) and is_boolean(read?) do
+    with :ok <-
+           Authorizer.authorize(
+             :show_user_submissions,
+             current_user,
+             conn.assigns.current_membership
+           ) do
+      marked = Submissions.mark_read(conn.assigns.current_team, current_user, ids, read?)
+      json(conn, %{marked: marked})
+    end
+  end
+
+  def read(_conn, _params, _current_user), do: {:error, :bad_request, %{type: "INVALID_READ"}}
 
   def recent_activity(conn, _params, current_user) do
     current_team = conn.assigns.current_team
@@ -209,7 +225,7 @@ defmodule FormDelegateWeb.SubmissionController do
            ),
          {:ok, submission} <-
            Moderation.review(submission, :spam, current_user.id) do
-      render(conn, "show.json", submission: submission)
+      render(conn, "show.json", submission: Submissions.put_read(submission, current_user))
     end
   end
 
@@ -226,7 +242,7 @@ defmodule FormDelegateWeb.SubmissionController do
              current_membership,
              submission
            ) do
-      render(conn, "show.json", submission: submission)
+      render(conn, "show.json", submission: Submissions.put_read(submission, current_user))
     end
   end
 

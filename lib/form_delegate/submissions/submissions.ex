@@ -8,7 +8,8 @@ defmodule FormDelegate.Submissions do
   alias Ecto.{Changeset, Multi}
   alias FormDelegate.Accounts.User
   alias FormDelegate.Forms.Form
-  alias FormDelegate.Submissions.{FlaggedType, Submission}
+  alias FormDelegate.Memberships.Membership
+  alias FormDelegate.Submissions.{FlaggedType, Submission, SubmissionRead}
   alias FormDelegate.Repo
   alias FormDelegate.Teams.Team
 
@@ -50,11 +51,12 @@ defmodule FormDelegate.Submissions do
       {:error, :invalid_form_filter}
 
   """
-  def list_submissions_of_team(%Team{} = team, params) do
+  def list_submissions_of_team(%Team{} = team, params, reader \\ nil) do
     with {:ok, form_ids} <- form_filter_ids(params) do
       page =
         team
         |> team_submissions_query()
+        |> maybe_select_read(reader)
         |> maybe_filter_by_view(params)
         |> maybe_filter_by_forms(form_ids)
         |> maybe_filter_by_search(params)
@@ -127,14 +129,106 @@ defmodule FormDelegate.Submissions do
   `review` is the number held for a decision. `spam` is the number caught as
   spam, automatically or by a member.
   """
-  def view_counts(%Team{} = team) do
+  def view_counts(%Team{} = team, %User{} = reader) do
     query = team |> team_submissions_query() |> exclude(:preload) |> exclude(:order_by)
+
+    unread_by_form =
+      query
+      |> in_view(:inbox)
+      |> join_read_state(reader)
+      |> where(^unread())
+      |> group_by([s], s.form_id)
+      |> select([s], {s.form_id, count(s.id)})
+      |> Repo.all()
+      |> Map.new()
 
     %{
       review: query |> in_view(:review) |> Repo.aggregate(:count),
-      spam: query |> in_view(:spam) |> Repo.aggregate(:count)
+      spam: query |> in_view(:spam) |> Repo.aggregate(:count),
+      unread: unread_by_form |> Map.values() |> Enum.sum(),
+      unread_by_form: unread_by_form
     }
   end
+
+  @doc """
+  Marks the team's submissions with these ids as read or unread for one member.
+
+  Ids that are not UUIDs or belong to another team are ignored. Returns the
+  number of submissions marked.
+  """
+  def mark_read(%Team{} = team, %User{} = reader, ids, read?)
+      when is_list(ids) and is_boolean(read?) do
+    uuids =
+      Enum.flat_map(ids, fn id ->
+        case Ecto.UUID.cast(id) do
+          {:ok, uuid} -> [uuid]
+          :error -> []
+        end
+      end)
+
+    now = DateTime.utc_now()
+
+    rows =
+      from(s in Submission,
+        inner_join: form in Form,
+        on: form.id == s.form_id,
+        where: form.team_id == ^team.id and s.id in ^uuids,
+        select: s.id
+      )
+      |> Repo.all()
+      |> Enum.map(
+        &%{user_id: reader.id, submission_id: &1, read: read?, inserted_at: now, updated_at: now}
+      )
+
+    {count, _} =
+      Repo.insert_all(SubmissionRead, rows,
+        on_conflict: {:replace, [:read, :updated_at]},
+        conflict_target: [:user_id, :submission_id]
+      )
+
+    count
+  end
+
+  @doc "Fills in whether this member has read the submission."
+  def put_read(%Submission{} = submission, %User{} = reader) do
+    read? =
+      from(s in Submission, as: :submission, where: s.id == ^submission.id)
+      |> join(:inner, [s], form in Form, on: form.id == s.form_id)
+      |> join_read_state(reader)
+      |> select(^read())
+      |> Repo.one()
+
+    %{submission | read: read?}
+  end
+
+  defp maybe_select_read(query, nil), do: query
+
+  defp maybe_select_read(query, %User{} = reader) do
+    query |> join_read_state(reader) |> select_merge(^%{read: read()})
+  end
+
+  # Expects the submission and its form as the first two bindings.
+  defp join_read_state(query, %User{id: user_id}) do
+    query
+    |> join(:left, [s], r in SubmissionRead,
+      as: :read_state,
+      on: r.submission_id == s.id and r.user_id == ^user_id
+    )
+    |> join(:left, [_s, form], m in Membership,
+      as: :reader_membership,
+      on: m.team_id == form.team_id and m.user_id == ^user_id
+    )
+  end
+
+  # Someone without a membership, such as an administrator, has no unread mail.
+  defp read do
+    dynamic(
+      [s, read_state: r, reader_membership: m],
+      fragment("coalesce(?, ? <= ?, true)", r.read, s.inserted_at, m.submissions_read_before)
+    )
+  end
+
+  defp unread, do: dynamic(not (^read()))
 
   defp maybe_filter_by_view(query, %{"view" => "inbox"}), do: in_view(query, :inbox)
   defp maybe_filter_by_view(query, %{"view" => "review"}), do: in_view(query, :review)

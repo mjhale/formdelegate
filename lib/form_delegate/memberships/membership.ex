@@ -11,6 +11,8 @@ defmodule FormDelegate.Memberships.Membership do
 
   schema "memberships" do
     field :is_billing_account, :boolean, default: false
+    # Set by the database when the membership is created.
+    field :submissions_read_before, :utc_datetime_usec, read_after_writes: true
 
     belongs_to :user, User, type: :id
     belongs_to :team, Team, type: Ecto.UUID
