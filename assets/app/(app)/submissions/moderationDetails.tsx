@@ -36,6 +36,35 @@ export function moderationLabel(submission: Submission): string {
   }
 }
 
+// One line on where a submission stands and who decided it.
+export function statusLine(
+  submission: Submission,
+  currentUserId?: number
+): string | null {
+  const reviewer =
+    submission.reviewed_by_id == null
+      ? ''
+      : submission.reviewed_by_id === currentUserId
+        ? ' by you'
+        : ' by a teammate';
+  if (isSpam(submission))
+    return submission.reviewed_at
+      ? `Marked as spam${reviewer}`
+      : 'Caught by the spam filter';
+  switch (submission.moderation_status) {
+    case 'approved':
+      return `Approved${reviewer}`;
+    case 'accepted':
+      return 'Passed the spam filter';
+    case 'review':
+      return 'Held for review';
+    case 'pending':
+      return 'Waiting for the spam check';
+    default:
+      return null;
+  }
+}
+
 export function isHeld(submission: Submission): boolean {
   return (
     Boolean(submission.flagged_at) ||

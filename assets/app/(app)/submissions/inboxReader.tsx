@@ -16,8 +16,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import EmptyState from '../_components/emptyState';
 import FormMark from '../_components/formMark';
+import Highlight, { searchPreview } from './highlight';
 import { useHydrated } from './localTime';
-import { isHeld, moderationLabel } from './moderationDetails';
 import {
   messageParts,
   SubmissionDetailsView,
@@ -45,6 +45,8 @@ export default function InboxReader({
   pagination,
   view = 'inbox',
   filtered,
+  query,
+  currentUserId,
   selecting = false,
   onPage,
   initialMessage,
@@ -66,6 +68,9 @@ export default function InboxReader({
   pagination?: React.ReactNode;
   view?: SubmissionView;
   filtered?: boolean;
+  // The search the list answers, to show where it matched.
+  query?: string;
+  currentUserId?: number;
   selecting?: boolean;
   onPage?: (delta: number, read: boolean) => void;
   initialMessage?: 'first' | 'last';
@@ -266,18 +271,23 @@ export default function InboxReader({
             const unread =
               !!onRead && s.read === false && !(isActive && activeUnread);
             const settles = unread && isActive && s.id !== keptUnread;
-            const preview =
+            const { fields } = messageParts(s);
+            const preview = searchPreview(
               body ||
-              extra.map(([key, value]) => `${key}: ${value}`).join(' · ') ||
-              files[0]?.file_name ||
-              'No text';
+                extra.map(([key, value]) => `${key}: ${value}`).join(' · ') ||
+                files[0]?.file_name ||
+                'No text',
+              fields,
+              query
+            );
             return (
               <div
                 key={s.id}
                 className={clsx(
-                  'flex items-center border-b border-fd-line hover:bg-white',
-                  isActive &&
-                    'md:bg-[#fcf0e5] md:shadow-[inset_3px_0_0_#e0634f]'
+                  'flex items-center border-b border-fd-line',
+                  isActive
+                    ? 'max-md:hover:bg-white md:bg-[#fcf0e5] md:shadow-[inset_3px_0_0_#e0634f]'
+                    : 'hover:bg-white'
                 )}
               >
                 {selecting && (
@@ -304,11 +314,11 @@ export default function InboxReader({
                   ref={isActive ? activeRow : undefined}
                   onClick={() => open(s.id)}
                   className={clsx(
-                    'grid min-w-0 flex-1 gap-1 py-3.5 pr-4 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand',
+                    'grid min-w-0 flex-1 gap-1 py-3 pr-4 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand',
                     selecting ? 'pl-1' : 'pl-4'
                   )}
                 >
-                  <span className="flex min-w-0 items-center justify-between gap-3">
+                  <span className="flex min-w-0 items-center gap-2.5">
                     <span
                       className={clsx(
                         'flex min-w-0 items-center gap-2',
@@ -326,41 +336,33 @@ export default function InboxReader({
                           <span className="sr-only">Unread</span>
                         </span>
                       )}
-                      <span className="truncate">{sender}</span>
+                      <span className="truncate">
+                        <Highlight text={sender} query={query} />
+                      </span>
                     </span>
-                    <span className="shrink-0 text-xs tabular-nums text-fd-slate">
+                    <span className="flex min-w-0 max-w-[45%] shrink-0 items-center gap-1.5 text-xs text-fd-slate">
+                      <FormMark small index={formIndex(s.form.id)} />
+                      <span className="truncate">{s.form.name}</span>
+                    </span>
+                    <span className="ml-auto shrink-0 text-xs tabular-nums text-fd-slate">
                       <ListTime dateTime={s.inserted_at} hydrated={hydrated} />
                     </span>
                   </span>
-                  <span
-                    className={clsx(
-                      'truncate text-[13px]',
-                      unread ? 'text-fd-navy' : 'text-fd-slate',
-                      settles && 'md:text-fd-slate'
-                    )}
-                  >
-                    {preview}
-                  </span>
-                  <span className="flex min-h-5 min-w-0 items-center gap-1.5 text-xs text-fd-slate">
-                    <FormMark small index={formIndex(s.form.id)} />
-                    <span className="mr-auto truncate">{s.form.name}</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span
+                      className={clsx(
+                        'truncate text-[13px]',
+                        unread ? 'text-fd-navy' : 'text-fd-slate',
+                        settles && 'md:text-fd-slate'
+                      )}
+                    >
+                      <Highlight text={preview} query={query} />
+                    </span>
                     {files.length > 0 && (
                       <Paperclip
                         aria-label="Has attachments"
-                        className="size-3.5 shrink-0"
+                        className="ml-auto size-3.5 shrink-0 text-fd-slate"
                       />
-                    )}
-                    {isHeld(s) && (
-                      <span
-                        className={clsx(
-                          'shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium',
-                          moderationLabel(s) === 'Spam'
-                            ? 'bg-[#fdecea] text-[#9a3a33]'
-                            : 'bg-[#fff1d1] text-[#85440c]'
-                        )}
-                      >
-                        {moderationLabel(s)}
-                      </span>
                     )}
                   </span>
                 </button>
@@ -394,7 +396,8 @@ export default function InboxReader({
             !mobileReader && 'hidden md:block'
           )}
         >
-          <div className="flex min-h-16 items-center justify-between gap-2 border-b border-fd-line max-md:min-h-12">
+          {/* As wide as the submission below, so the pager stays beside it. */}
+          <div className="flex min-h-16 max-w-[740px] items-center justify-between gap-2 border-b border-fd-line max-md:min-h-12">
             <button
               type="button"
               onClick={back}
@@ -442,6 +445,7 @@ export default function InboxReader({
             formIndex={formIndex(active.form.id)}
             onApprove={onApprove}
             onSpam={onSpam}
+            currentUserId={currentUserId}
             onMarkUnread={
               onRead && active.id !== keptUnread
                 ? () => markUnread(active.id)

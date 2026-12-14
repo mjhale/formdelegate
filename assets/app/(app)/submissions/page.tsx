@@ -142,6 +142,7 @@ async function SubmissionsContent({
       reviewCount={counts?.review}
       unreadCount={counts?.unread}
       currentPage={currentPage}
+      currentUserId={profileContext.profile.user.id}
       view={view}
       positionOffset={(currentPage - 1) * result.pagination.limit}
       repliesEnabled={process.env.FORMDELEGATE_ENABLE_INBOX_REPLIES === 'true'}

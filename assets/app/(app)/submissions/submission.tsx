@@ -9,7 +9,11 @@ import FormMark from '../_components/formMark';
 import { Button, ButtonAnchor } from '../_components/button';
 import LocalTime from './localTime';
 import { messageParts } from './messageParts';
-import ModerationDetails, { isHeld, isSpam } from './moderationDetails';
+import ModerationDetails, {
+  isHeld,
+  isSpam,
+  statusLine,
+} from './moderationDetails';
 
 export { messageParts };
 export type ReviewAction = (data: FormData) => Promise<void>;
@@ -20,6 +24,7 @@ export function SubmissionDetailsView({
   onApprove,
   onSpam,
   onMarkUnread,
+  currentUserId,
   children,
 }: {
   submission: Submission;
@@ -27,24 +32,29 @@ export function SubmissionDetailsView({
   onApprove?: ReviewAction;
   onSpam?: ReviewAction;
   onMarkUnread?: () => void;
+  currentUserId?: number;
   children?: React.ReactNode;
 }) {
   const { sender, email, body, extra, fields, files } = messageParts(s);
   const held = isHeld(s);
+  const status = statusLine(s, currentUserId);
   const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle');
   return (
     <article className="max-w-[740px] pb-10 pt-7 [overflow-wrap:anywhere] max-md:pt-5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fd-slate">
-        <LocalTime
-          dateTime={s.inserted_at}
-          options={{
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-            hour: 'numeric',
-            minute: '2-digit',
-          }}
-        />
+        <p>
+          <LocalTime
+            dateTime={s.inserted_at}
+            options={{
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+              hour: 'numeric',
+              minute: '2-digit',
+            }}
+          />
+          {status && <> · {status}</>}
+        </p>
         {formIndex != null && (
           <Link
             className="inline-flex min-h-11 max-w-full items-center gap-1.5 font-medium text-fd-navy md:hidden"
@@ -146,7 +156,7 @@ export function SubmissionDetailsView({
                   </ButtonAnchor>
                   <button
                     type="button"
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full text-xs hover:bg-fd-cream"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-3 text-xs font-medium hover:bg-fd-cream"
                     aria-label="Copy sender email"
                     onClick={async () => {
                       try {
@@ -167,7 +177,7 @@ export function SubmissionDetailsView({
                         ? 'Copied'
                         : copy === 'failed'
                           ? 'Copy failed'
-                          : ''}
+                          : 'Copy email'}
                     </span>
                   </button>
                 </>

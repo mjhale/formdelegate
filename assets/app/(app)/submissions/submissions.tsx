@@ -24,6 +24,7 @@ export default function Submissions({
   reviewCount,
   unreadCount,
   currentPage,
+  currentUserId,
 }: {
   teamId: string;
   positionOffset: number;
@@ -36,6 +37,7 @@ export default function Submissions({
   reviewCount?: number;
   unreadCount?: number;
   currentPage: number;
+  currentUserId?: number;
 }) {
   const params = useSearchParams();
   const router = useRouter();
@@ -110,6 +112,8 @@ export default function Submissions({
       }
       forms={forms}
       filtered={filtered}
+      query={params.get('query') ?? undefined}
+      currentUserId={currentUserId}
       view={view}
       repliesEnabled={repliesEnabled}
       positionOffset={positionOffset}

@@ -66,6 +66,7 @@ async function SubmissionDetails({ params }: { params: Params }) {
       )}
       <SubmissionDetailsView
         submission={submission}
+        currentUserId={profile.user.id}
         onApprove={markSelectedAsHam.bind(null, teamId)}
         onSpam={markSelectedAsSpam.bind(null, teamId)}
       />
