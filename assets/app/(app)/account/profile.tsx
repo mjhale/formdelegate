@@ -66,7 +66,6 @@ export default function AccountProfile({ user }) {
   return (
     <>
       <PageHeader
-        eyebrow="Account"
         title="Profile"
         description="Manage your profile and sign-in details."
       />

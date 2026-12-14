@@ -90,7 +90,6 @@ async function BillingContent() {
   return (
     <>
       <PageHeader
-        eyebrow="Account"
         title="Billing"
         description="Review your plan, usage and payment settings."
         actions={<StripePortalButton />}

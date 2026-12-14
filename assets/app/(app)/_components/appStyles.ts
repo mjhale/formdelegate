@@ -1,13 +1,6 @@
 // Shared class names for the signed-in app, in the marketing site's system
 // (the `fd` colours and type families in tailwind.config.js).
 
-// Letterspaced capitals in the text face. There is no class merging here, so a
-// label with its own size or colour starts from this, not from capsLabelClass.
-export const capsTypeClass = 'font-medium uppercase tracking-[0.06em]';
-
-// A small uppercase label: eyebrows, section names, column headings.
-export const capsLabelClass = `${capsTypeClass} text-xs text-fd-slate`;
-
 const pillBase =
   'inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0';
 

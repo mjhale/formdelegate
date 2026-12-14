@@ -65,7 +65,6 @@ export default function TeamManagement({
   return (
     <>
       <PageHeader
-        eyebrow="Account"
         title="Team"
         description="Manage the workspace name, members, invitations and roles."
         actions={

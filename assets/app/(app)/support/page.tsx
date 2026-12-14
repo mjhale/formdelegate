@@ -19,7 +19,6 @@ export default async function SupportPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Help and resources"
         title="Support"
         description="Find implementation guidance, report a problem, or review the policies."
       />

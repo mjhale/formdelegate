@@ -43,8 +43,7 @@ function Fields({ rows = 3 }: { rows?: number }) {
 export function PageHeaderSkeleton() {
   return (
     <div aria-hidden="true" className="mb-6 space-y-3">
-      <Block className="h-3 w-32" />
-      <Block className="h-8 w-56" />
+      <Block className="h-9 w-56" />
       <Block className="h-4 w-80" />
     </div>
   );
