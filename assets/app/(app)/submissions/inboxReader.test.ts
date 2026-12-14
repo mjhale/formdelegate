@@ -127,6 +127,40 @@ describe('real submissions inbox', () => {
     assert.ok(!untracked.includes('Mark unread'));
   });
 
+  it('offers only the bulk actions that fit the view', () => {
+    const action = async () => {};
+    const render = (view: 'inbox' | 'review' | 'spam') =>
+      renderToStaticMarkup(
+        createElement(InboxReader, {
+          submissions: [{ ...submission, read: false }],
+          view,
+          selecting: true,
+          selected: new Set([submission.id]),
+          onApprove: action,
+          onSpam: action,
+          onRead: view === 'inbox' ? action : undefined,
+          onSelection: () => {},
+          allSelected: true,
+          toggleAll: () => {},
+        })
+      );
+    const bar = (markup: string) =>
+      [...markup.split('<form')[0].matchAll(/<button[^>]*>([^<]+)</g)].map(
+        (match) => match[1]
+      );
+    assert.deepEqual(bar(render('inbox')), [
+      'Mark read',
+      'Mark as spam',
+      'Done',
+    ]);
+    assert.deepEqual(bar(render('review')), [
+      'Approve',
+      'Mark as spam',
+      'Done',
+    ]);
+    assert.deepEqual(bar(render('spam')), ['Not spam', 'Done']);
+  });
+
   it('links each attachment from a multi-file field', () => {
     const file = {
       field_name: 'docs',

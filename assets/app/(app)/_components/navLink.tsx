@@ -5,7 +5,12 @@ import { Inbox, OctagonX, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 
-import { parseSubmissionView } from '../submissions/filterParams';
+import {
+  parseSubmissionView,
+  setSubmissionFormFilters,
+  setSubmissionView,
+  submissionsHref,
+} from '../submissions/filterParams';
 import type { FormFilterMetadata } from '../submissions/formFilterSummary';
 import type { ViewCounts } from '../submissions/mailbox';
 import FormMark from './formMark';
@@ -20,7 +25,6 @@ export default function WorkspaceLinks({
 }) {
   const path = usePathname();
   const params = useSearchParams();
-  const editing = path.startsWith('/forms');
   const inbox = path.startsWith('/submissions');
   const view = inbox
     ? parseSubmissionView({
@@ -34,7 +38,7 @@ export default function WorkspaceLinks({
       label: 'Inbox',
       icon: Inbox,
       href: '/submissions',
-      active: view === 'inbox' && !selected.length,
+      active: view === 'inbox',
       count: counts?.unread,
     },
     {
@@ -57,7 +61,7 @@ export default function WorkspaceLinks({
       label: 'Forms',
       icon: SlidersHorizontal,
       href: '/forms',
-      active: editing,
+      active: path.startsWith('/forms'),
     },
   ];
   const linkClass = (active: boolean) =>
@@ -98,18 +102,24 @@ export default function WorkspaceLinks({
       ))}
       {forms.length > 0 && (
         <p className="mb-1 mt-6 px-3 text-xs font-medium uppercase tracking-widest text-[#afbdd1]">
-          {editing ? 'Edit form' : 'By form'}
+          By form
         </p>
       )}
       {forms.map(({ id, name }, index) => {
-        const active = editing
-          ? path.split('/')[2] === id
-          : inbox && selected.includes(id);
+        // Always a filter on the current view. Choosing the active form
+        // again clears it.
+        const active = inbox && selected.includes(id);
+        const unread = counts?.unreadByForm[id];
         return (
           <Link
             key={id}
             prefetch={false}
-            href={editing ? `/forms/${id}/edit` : `/submissions?form[]=${id}`}
+            href={submissionsHref(
+              setSubmissionFormFilters(
+                setSubmissionView(new URLSearchParams(), view ?? 'inbox'),
+                active && selected.length === 1 ? [] : [id]
+              )
+            )}
             onClick={() => setMenuOpen(false)}
             className={linkClass(active)}
             aria-current={active ? 'true' : undefined}
@@ -118,6 +128,17 @@ export default function WorkspaceLinks({
             <span className="truncate" title={name}>
               {name}
             </span>
+            {unread != null && unread > 0 && (
+              <span
+                className={clsx(
+                  'ml-auto text-xs tabular-nums',
+                  !active && 'text-[#afbdd1]'
+                )}
+              >
+                {unread}
+                <span className="sr-only"> unread</span>
+              </span>
+            )}
           </Link>
         );
       })}

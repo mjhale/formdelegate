@@ -24,6 +24,8 @@ import {
   type ReviewAction,
 } from './submission';
 
+const bulkButton =
+  'min-h-9 rounded-full border border-[#d5dbe3] bg-white px-3 font-medium hover:border-fd-slate';
 const iconButton =
   'grid size-11 shrink-0 place-items-center rounded-full hover:bg-fd-cream disabled:opacity-35';
 export default function InboxReader({
@@ -167,6 +169,21 @@ export default function InboxReader({
     />
   );
 
+  // Only what makes sense for the view: spam can't be approved into spam,
+  // and delivered submissions don't need approving.
+  const bulkActions: [string, ReviewAction | undefined][] =
+    view === 'spam'
+      ? [['Not spam', onApprove]]
+      : view === 'review'
+        ? [
+            ['Approve', onApprove],
+            ['Mark as spam', onSpam],
+          ]
+        : [['Mark as spam', onSpam]];
+  const selectedUnread = submissions.some(
+    (s) => selected.has(s.id) && s.read === false
+  );
+
   return (
     <section
       aria-label="Submission inbox"
@@ -195,24 +212,39 @@ export default function InboxReader({
               />
               {selected.size ? `${selected.size} selected` : 'Select all'}
             </label>
-            {selected.size > 0 &&
-              [onApprove, onSpam].map(
-                (action, i) =>
-                  action && (
-                    <button
-                      key={i}
-                      type="submit"
-                      form="submissions_management"
-                      className="min-h-11 font-medium hover:underline"
-                      formAction={async (data) => {
-                        await action(data);
-                        onSelection(null);
-                      }}
-                    >
-                      {i ? 'Mark as spam' : 'Approve'}
-                    </button>
-                  )
-              )}
+            {selected.size > 0 && (
+              <>
+                {onRead && (
+                  <button
+                    type="button"
+                    className={bulkButton}
+                    onClick={() => {
+                      void onRead([...selected], selectedUnread);
+                      onSelection(null);
+                    }}
+                  >
+                    {selectedUnread ? 'Mark read' : 'Mark unread'}
+                  </button>
+                )}
+                {bulkActions.map(
+                  ([label, action]) =>
+                    action && (
+                      <button
+                        key={label}
+                        type="submit"
+                        form="submissions_management"
+                        className={bulkButton}
+                        formAction={async (data) => {
+                          await action(data);
+                          onSelection(null);
+                        }}
+                      >
+                        {label}
+                      </button>
+                    )
+                )}
+              </>
+            )}
             <button
               type="button"
               className="ml-auto min-h-11 font-medium"

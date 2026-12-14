@@ -108,14 +108,17 @@ export default function Toolbar({
             Spam
           </button>
         </div>
-        <FormFilterPicker
-          key={formIds.join(':')}
-          forms={forms}
-          summary={summary}
-          selectedFormIds={formIds}
-          onApply={chooseForms}
-          onClear={() => chooseForms([])}
-        />
+        {/* The sidebar's form list is the filter where the sidebar shows. */}
+        <div className="hidden min-w-0 max-w-[28%] app-bar:block">
+          <FormFilterPicker
+            key={formIds.join(':')}
+            forms={forms}
+            summary={summary}
+            selectedFormIds={formIds}
+            onApply={chooseForms}
+            onClear={() => chooseForms([])}
+          />
+        </div>
         <button
           type="button"
           aria-label={showSearch ? 'Close search' : 'Search inbox'}

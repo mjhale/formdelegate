@@ -114,7 +114,7 @@ export default function FormFilterPicker({
   return (
     <section
       aria-label={summary || 'Submission form filters'}
-      className="relative min-w-0 max-w-[40%] app-bar:max-w-[28%]"
+      className="relative min-w-0"
     >
       <div
         className="relative"
