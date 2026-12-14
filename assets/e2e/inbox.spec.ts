@@ -28,7 +28,7 @@ test('mobile inbox, reader and forms use the space for the active page', async (
   await page.getByRole('button', { name: 'Spam', exact: true }).click();
   await expect(page).toHaveURL(/view=spam/);
   await expect(page.getByRole('heading', { name: 'No spam' })).toBeVisible();
-  await page.getByRole('button', { name: 'All mail' }).click();
+  await page.getByRole('button', { name: 'Inbox', exact: true }).click();
   await row.click();
   await expect(
     page.getByRole('heading', { name: 'Mina Castillo' })

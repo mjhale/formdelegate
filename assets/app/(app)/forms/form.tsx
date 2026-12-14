@@ -374,7 +374,7 @@ export default function Form({
             href={`/submissions?form[]=${form.id}`}
           >
             <Inbox size={16} />
-            View inbox
+            Open inbox
           </Link>
         )}
       </header>

@@ -76,7 +76,7 @@ export default function Toolbar({
             className={tabClass}
             onClick={() => show('inbox')}
           >
-            All mail
+            Inbox
           </button>
           <button
             type="button"

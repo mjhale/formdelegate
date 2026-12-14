@@ -61,7 +61,7 @@ async function SubmissionDetails({ params }: { params: Params }) {
       <SubmissionDetailsView
         submission={submission}
         onApprove={markSelectedAsHam.bind(null, teamId)}
-        onJunk={markSelectedAsSpam.bind(null, teamId)}
+        onSpam={markSelectedAsSpam.bind(null, teamId)}
       />
     </section>
   );

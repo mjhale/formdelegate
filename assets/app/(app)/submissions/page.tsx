@@ -108,7 +108,7 @@ async function SubmissionsContent({
             className={`mt-2 inline-block ${textLinkClass}`}
             href={submissionFilterRecoveryHref(query)}
           >
-            View all submissions
+            Open inbox
           </Link>
         </div>
       </>

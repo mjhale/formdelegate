@@ -36,7 +36,7 @@ export default function InboxReader({
   positionOffset = 0,
   total = submissions.length,
   onApprove,
-  onJunk,
+  onSpam,
   forms,
   toolbar,
   pagination,
@@ -55,7 +55,7 @@ export default function InboxReader({
   positionOffset?: number;
   total?: number;
   onApprove?: ReviewAction;
-  onJunk?: ReviewAction;
+  onSpam?: ReviewAction;
   forms?: FormFilterMetadata[];
   toolbar?: React.ReactNode;
   pagination?: React.ReactNode;
@@ -109,7 +109,7 @@ export default function InboxReader({
   }
   const empty = filtered ? (
     <EmptyState
-      title="No matching messages"
+      title="No matching submissions"
       description="Try another search or form."
       action="Clear search and filters"
       href={view === 'inbox' ? '/submissions' : `/submissions?view=${view}`}
@@ -119,19 +119,19 @@ export default function InboxReader({
       title="No spam"
       description="Submissions caught as spam are kept here, away from your inbox."
       href="/submissions"
-      action="View inbox"
+      action="Open inbox"
     />
   ) : view === 'review' ? (
     <EmptyState
       title="All caught up"
-      description="No messages need review."
+      description="No submissions need review."
       href="/submissions"
-      action="View inbox"
+      action="Open inbox"
     />
   ) : forms?.length === 0 ? (
     <EmptyState
       title="Create your first form"
-      description="Connect a form to start receiving messages here."
+      description="Connect a form to start receiving submissions here."
       action="Create form"
       href="/forms/new"
     />
@@ -173,7 +173,7 @@ export default function InboxReader({
               {selected.size ? `${selected.size} selected` : 'Select all'}
             </label>
             {selected.size > 0 &&
-              [onApprove, onJunk].map(
+              [onApprove, onSpam].map(
                 (action, i) =>
                   action && (
                     <button
@@ -186,7 +186,7 @@ export default function InboxReader({
                         onSelection(null);
                       }}
                     >
-                      {i ? 'Mark as junk' : 'Approve'}
+                      {i ? 'Mark as spam' : 'Approve'}
                     </button>
                   )
               )}
@@ -210,7 +210,7 @@ export default function InboxReader({
               body ||
               extra.map(([key, value]) => `${key}: ${value}`).join(' · ') ||
               files[0]?.file_name ||
-              'No message text';
+              'No text';
             return (
               <div
                 key={s.id}
@@ -275,9 +275,7 @@ export default function InboxReader({
                             : 'bg-[#fff1d1] text-[#85440c]'
                         )}
                       >
-                        {moderationLabel(s) === 'Needs review'
-                          ? 'Review'
-                          : moderationLabel(s)}
+                        {moderationLabel(s)}
                       </span>
                     )}
                   </span>
@@ -292,7 +290,7 @@ export default function InboxReader({
             <button
               className="flex min-h-11 items-center gap-1.5"
               type="button"
-              aria-label="Select messages"
+              aria-label="Select submissions"
               aria-pressed={selecting}
               onClick={() => onSelection(selecting ? null : new Set())}
             >
@@ -359,7 +357,7 @@ export default function InboxReader({
             submission={active}
             formIndex={formIndex(active.form.id)}
             onApprove={onApprove}
-            onJunk={onJunk}
+            onSpam={onSpam}
           >
             {repliesEnabled && (
               <details className="mt-5">
@@ -381,7 +379,7 @@ export default function InboxReader({
                 />
                 <p className="mt-2 text-xs text-fd-slate">
                   Email sending not connected. You can draft a reply here.
-                  Drafts stay here while switching messages on this page.
+                  Drafts stay here while switching submissions on this page.
                   Refreshing clears them.
                 </p>
               </details>

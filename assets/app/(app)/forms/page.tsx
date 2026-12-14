@@ -86,7 +86,7 @@ async function FormsList() {
       {forms.length === 0 ? (
         <EmptyState
           title="Create your first form"
-          description="Add an endpoint and connect it to your website to start receiving messages."
+          description="Add an endpoint and connect it to your website to start receiving submissions."
           href="/forms/new"
           action="Create form"
         />
@@ -110,7 +110,7 @@ async function FormsList() {
                     {form.verified ? 'Verified' : 'Pending verification'}
                   </Tag>
                   {form.submission_count.toLocaleString()}{' '}
-                  {form.submission_count === 1 ? 'message' : 'messages'}
+                  {form.submission_count === 1 ? 'submission' : 'submissions'}
                 </p>
               </div>
               <div className="min-w-0 flex-[2_1_380px]">
@@ -131,7 +131,7 @@ async function FormsList() {
                   </Link>
                   <Link href={`/forms/${form.id}`}>Overview</Link>
                   <Link href={`/submissions?form[]=${form.id}`}>
-                    View inbox
+                    Open inbox
                   </Link>
                 </div>
               </div>

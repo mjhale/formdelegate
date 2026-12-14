@@ -51,13 +51,13 @@ export function SubmissionDetailsView({
   submission: s,
   formIndex,
   onApprove,
-  onJunk,
+  onSpam,
   children,
 }: {
   submission: Submission;
   formIndex?: number;
   onApprove?: ReviewAction;
-  onJunk?: ReviewAction;
+  onSpam?: ReviewAction;
   children?: React.ReactNode;
 }) {
   const { sender, email, body, extra, fields, files } = messageParts(s);
@@ -154,10 +154,10 @@ export function SubmissionDetailsView({
                   </Button>
                 </form>
               )}
-              {onJunk && !isSpam(s) && (
-                <form action={onJunk}>
+              {onSpam && !isSpam(s) && (
+                <form action={onSpam}>
                   <input type="hidden" name="submissionSelect" value={s.id} />
-                  <Button type="submit">Mark as junk</Button>
+                  <Button type="submit">Mark as spam</Button>
                 </form>
               )}
             </div>
@@ -203,14 +203,14 @@ export function SubmissionDetailsView({
                   </button>
                 </>
               )}
-              {onJunk && (
-                <form action={onJunk} className="ml-auto">
+              {onSpam && (
+                <form action={onSpam} className="ml-auto">
                   <input type="hidden" name="submissionSelect" value={s.id} />
                   <button
                     type="submit"
                     className="min-h-11 text-xs text-fd-slate hover:text-brand"
                   >
-                    Mark as junk
+                    Mark as spam
                   </button>
                 </form>
               )}

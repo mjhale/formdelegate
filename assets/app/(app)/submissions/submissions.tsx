@@ -111,7 +111,7 @@ export default function Submissions({
       repliesEnabled={repliesEnabled}
       positionOffset={positionOffset}
       onApprove={markSelectedAsHam.bind(null, teamId)}
-      onJunk={markSelectedAsSpam.bind(null, teamId)}
+      onSpam={markSelectedAsSpam.bind(null, teamId)}
       total={total}
       submissions={submissions}
       selecting={selection !== null}

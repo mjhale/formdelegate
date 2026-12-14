@@ -60,7 +60,7 @@ async function FormDetails({
           <>
             <ButtonLink href={editHref}>Edit form</ButtonLink>
             <ButtonLink variant="primary" href={submissionsHref}>
-              View submissions
+              Open inbox
             </ButtonLink>
           </>
         }

@@ -91,7 +91,7 @@ describe('real submissions inbox', () => {
       })
     );
     assert.ok(!markup.includes('Select submission from'));
-    assert.ok(markup.includes('Select messages'));
+    assert.ok(markup.includes('Select submissions'));
     const article = markup.split('<article')[1];
     const [visible, details] = article.split('<details');
     assert.match(visible, /555-0199/);
