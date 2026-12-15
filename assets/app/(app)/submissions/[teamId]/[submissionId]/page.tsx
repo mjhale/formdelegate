@@ -10,14 +10,14 @@ import { serverApiHost } from 'utils/serverApiHost';
 import { markRead, markSelectedAsHam, markSelectedAsSpam } from '../../actions';
 import MarkReadOnView from '../../markReadOnView';
 import PageHeader from '../../../_components/pageHeader';
-import { SubmissionsSkeleton } from '../../../_components/skeletons';
+import { SubmissionSkeleton } from '../../../_components/skeletons';
 import { SubmissionDetailsView } from '../../submission';
 
 type Params = Promise<{ teamId: string; submissionId: string }>;
 
 export default function SubmissionPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<SubmissionsSkeleton />}>
+    <Suspense fallback={<SubmissionSkeleton />}>
       <SubmissionDetails params={params} />
     </Suspense>
   );

@@ -4,22 +4,12 @@ import { Suspense } from 'react';
 
 import { createForm } from '../actions';
 
-import {
-  FormEditorSkeleton,
-  PageHeaderSkeleton,
-} from '../../_components/skeletons';
+import { FormEditorSkeleton } from '../../_components/skeletons';
 import Form from '../form';
 
 export default function NewFormPage() {
   return (
-    <Suspense
-      fallback={
-        <>
-          <PageHeaderSkeleton />
-          <FormEditorSkeleton />
-        </>
-      }
-    >
+    <Suspense fallback={<FormEditorSkeleton />}>
       <NewForm />
     </Suspense>
   );

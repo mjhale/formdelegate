@@ -8,10 +8,7 @@ import { formCacheTag, formsCacheTag } from 'utils/cacheTags';
 import { getProfileContext } from 'utils/profile';
 import { serverApiHost } from 'utils/serverApiHost';
 
-import {
-  FormEditorSkeleton,
-  PageHeaderSkeleton,
-} from '../../../_components/skeletons';
+import { FormEditorSkeleton } from '../../../_components/skeletons';
 import DeleteFormSection from '../../deleteFormSection';
 import FormOverview from './formOverview';
 import Form from '../../form';
@@ -23,14 +20,7 @@ export default function EditFormPage({
   params: Promise<{ formId: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <>
-          <PageHeaderSkeleton />
-          <FormEditorSkeleton />
-        </>
-      }
-    >
+    <Suspense fallback={<FormEditorSkeleton existing />}>
       <EditForm params={params} />
     </Suspense>
   );
