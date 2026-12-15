@@ -136,7 +136,7 @@ export function SubmissionsSkeleton() {
     <div
       role="status"
       aria-label="Loading inbox"
-      className="mx-auto h-dvh w-full min-w-0 max-w-[1360px] overflow-hidden app-bar:h-[calc(100dvh-3.5rem)] md:px-[clamp(16px,3vw,40px)] md:pb-6 min-[56rem]:pt-7"
+      className="mx-auto h-dvh w-full min-w-0 max-w-[1360px] overflow-hidden app-bar:h-[calc(100dvh-3.5rem)] md:h-[calc(100dvh-3.75rem)] md:px-[clamp(16px,3vw,40px)] md:pb-2 min-[56rem]:pt-7 app-bar:md:h-[calc(100dvh-7.25rem)]"
     >
       <span className="sr-only">Loading inbox…</span>
       <div

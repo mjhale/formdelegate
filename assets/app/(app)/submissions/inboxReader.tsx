@@ -192,7 +192,7 @@ export default function InboxReader({
   return (
     <section
       aria-label="Submission inbox"
-      className="mx-auto h-dvh w-full min-w-0 max-w-[1360px] overflow-hidden app-bar:h-[calc(100dvh-3.5rem)] md:px-[clamp(16px,3vw,40px)] md:pb-6 min-[56rem]:pt-7"
+      className="mx-auto h-dvh w-full min-w-0 max-w-[1360px] overflow-hidden app-bar:h-[calc(100dvh-3.5rem)] md:h-[calc(100dvh-3.75rem)] md:px-[clamp(16px,3vw,40px)] md:pb-2 min-[56rem]:pt-7 app-bar:md:h-[calc(100dvh-7.25rem)]"
     >
       {/* The same 1080px column as Forms and the account pages: the page
           heading, then the list and the open submission in one panel. */}

@@ -40,32 +40,39 @@ export default function DashboardLayout({
         >
           <WorkspaceContent
             footer={
-              <footer className="mx-auto flex w-full max-w-[1360px] flex-wrap gap-x-5 px-[clamp(16px,3vw,40px)] pb-4 text-xs text-fd-slate">
-                <a
-                  href="https://github.com/mjhale/formdelegate"
-                  className={footerLinkClass}
-                  target="_blank"
-                  rel="noopener"
-                >
-                  GitHub
-                </a>
-                <Link
-                  href="/privacy"
-                  className={footerLinkClass}
-                  prefetch={false}
-                >
-                  Privacy Policy
-                </Link>
-                <Link href="/tos" className={footerLinkClass} prefetch={false}>
-                  Terms of Service
-                </Link>
-                <Link
-                  href="/contact"
-                  className={footerLinkClass}
-                  prefetch={false}
-                >
-                  Contact
-                </Link>
+              <footer className="mx-auto w-full max-w-[1360px] px-[clamp(16px,3vw,40px)] pb-4 text-xs text-fd-slate">
+                {/* In the same 1080px column as every page above it. */}
+                <div className="mx-auto flex max-w-[1080px] flex-wrap gap-x-5">
+                  <a
+                    href="https://github.com/mjhale/formdelegate"
+                    className={footerLinkClass}
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    GitHub
+                  </a>
+                  <Link
+                    href="/privacy"
+                    className={footerLinkClass}
+                    prefetch={false}
+                  >
+                    Privacy Policy
+                  </Link>
+                  <Link
+                    href="/tos"
+                    className={footerLinkClass}
+                    prefetch={false}
+                  >
+                    Terms of Service
+                  </Link>
+                  <Link
+                    href="/contact"
+                    className={footerLinkClass}
+                    prefetch={false}
+                  >
+                    Contact
+                  </Link>
+                </div>
               </footer>
             }
           >

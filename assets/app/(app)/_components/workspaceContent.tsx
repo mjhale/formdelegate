@@ -25,7 +25,9 @@ export default function WorkspaceContent({
       >
         {children}
       </main>
-      {!inbox && footer}
+      {/* The inbox fills the screen and leaves 3.75rem for the footer beside
+          the reader. Phones give the whole screen to the list. */}
+      {inbox ? <div className="max-md:hidden">{footer}</div> : footer}
     </>
   );
 }
