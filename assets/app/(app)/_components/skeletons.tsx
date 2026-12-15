@@ -64,7 +64,7 @@ export function SubmissionsSkeleton() {
     <div
       role="status"
       aria-label="Loading inbox"
-      className="grid h-dvh overflow-hidden md:grid-cols-[clamp(280px,30vw,420px)_1fr] app-bar:h-[calc(100dvh-3.5rem)]"
+      className="mx-auto grid h-dvh max-w-[1080px] overflow-hidden md:grid-cols-[minmax(280px,36%)_1fr] app-bar:h-[calc(100dvh-3.5rem)]"
     >
       <div
         aria-hidden="true"

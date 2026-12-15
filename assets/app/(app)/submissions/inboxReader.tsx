@@ -192,294 +192,309 @@ export default function InboxReader({
   return (
     <section
       aria-label="Submission inbox"
-      className={clsx(
-        'grid h-dvh min-w-0 overflow-hidden app-bar:h-[calc(100dvh-3.5rem)]',
-        active &&
-          'md:grid-cols-[clamp(280px,30vw,420px)_minmax(0,1fr)] app-bar:md:grid-cols-[minmax(280px,38%)_minmax(0,1fr)]'
-      )}
+      className="mx-auto h-dvh w-full min-w-0 max-w-[1360px] overflow-hidden app-bar:h-[calc(100dvh-3.5rem)] md:px-[clamp(16px,3vw,40px)] md:pb-6 min-[56rem]:pt-7"
     >
-      <div
-        className={clsx(
-          'min-h-0 min-w-0 flex-col bg-[#fafaf9] md:border-r md:border-fd-line',
-          active && mobileReader ? 'hidden md:flex' : 'flex'
-        )}
-      >
-        {toolbar}
-        {selecting && (
-          <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-2 border-b border-fd-line bg-fd-cream px-3 text-xs">
-            <label className="flex min-h-11 cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                aria-label="Select all submissions on this page"
-                checked={allSelected}
-                onChange={toggleAll}
-                className="size-4 accent-fd-navy"
-              />
-              {selected.size ? `${selected.size} selected` : 'Select all'}
-            </label>
-            {selected.size > 0 && (
-              <>
-                {onRead && (
-                  <button
-                    type="button"
-                    className={bulkButton}
-                    onClick={() => {
-                      void onRead([...selected], selectedUnread);
-                      onSelection(null);
-                    }}
-                  >
-                    {selectedUnread ? 'Mark read' : 'Mark unread'}
-                  </button>
-                )}
-                {bulkActions.map(
-                  ([label, action]) =>
-                    action && (
+      {/* The same 1080px column as Forms and the account pages: the page
+          heading, then the list and the open submission in one panel. */}
+      <div className="mx-auto flex h-full max-w-[1080px] flex-col">
+        <div className={active && mobileReader ? 'max-md:hidden' : undefined}>
+          {toolbar}
+        </div>
+        <div
+          className={clsx(
+            'grid min-h-0 flex-1 overflow-hidden md:rounded-[18px] md:border md:border-fd-sand md:bg-white',
+            active && 'md:grid-cols-[minmax(280px,36%)_minmax(0,1fr)]'
+          )}
+        >
+          <div
+            className={clsx(
+              'min-h-0 min-w-0 flex-col md:border-r md:border-fd-line',
+              active && mobileReader ? 'hidden md:flex' : 'flex'
+            )}
+          >
+            {selecting && (
+              <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-2 border-b border-fd-line bg-fd-cream px-3 text-xs">
+                <label className="flex min-h-11 cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all submissions on this page"
+                    checked={allSelected}
+                    onChange={toggleAll}
+                    className="size-4 accent-fd-navy"
+                  />
+                  {selected.size ? `${selected.size} selected` : 'Select all'}
+                </label>
+                {selected.size > 0 && (
+                  <>
+                    {onRead && (
                       <button
-                        key={label}
-                        type="submit"
-                        form="submissions_management"
+                        type="button"
                         className={bulkButton}
-                        formAction={async (data) => {
-                          await action(data);
+                        onClick={() => {
+                          void onRead([...selected], selectedUnread);
                           onSelection(null);
                         }}
                       >
-                        {label}
+                        {selectedUnread ? 'Mark read' : 'Mark unread'}
                       </button>
-                    )
-                )}
-              </>
-            )}
-            <button
-              type="button"
-              className="ml-auto min-h-11 font-medium"
-              onClick={() => onSelection(null)}
-            >
-              Done
-            </button>
-          </div>
-        )}
-        <form
-          id="submissions_management"
-          className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] max-md:bg-white"
-        >
-          {submissions.map((s) => {
-            const { sender, body, extra, files } = messageParts(s);
-            const isActive = active === s;
-            // The open submission reads as read at once, before the server
-            // confirms it. Phones hide the list while the reader is open.
-            const unread =
-              !!onRead && s.read === false && !(isActive && activeUnread);
-            const settles = unread && isActive && s.id !== keptUnread;
-            const { fields } = messageParts(s);
-            const preview = searchPreview(
-              body ||
-                extra.map(([key, value]) => `${key}: ${value}`).join(' · ') ||
-                files[0]?.file_name ||
-                'No text',
-              fields,
-              query
-            );
-            return (
-              <div
-                key={s.id}
-                className={clsx(
-                  'flex items-center border-b border-fd-line',
-                  isActive
-                    ? 'max-md:hover:bg-white md:bg-[#fcf0e5] md:shadow-[inset_3px_0_0_#e0634f]'
-                    : 'hover:bg-white'
-                )}
-              >
-                {selecting && (
-                  <label className="grid w-10 shrink-0 cursor-pointer place-items-center self-stretch">
-                    <input
-                      aria-label={`Select submission from ${sender}`}
-                      type="checkbox"
-                      name="submissionSelect"
-                      value={s.id}
-                      checked={selected.has(s.id)}
-                      onChange={(e) => {
-                        const next = new Set(selected);
-                        if (e.currentTarget.checked) next.add(s.id);
-                        else next.delete(s.id);
-                        onSelection(next);
-                      }}
-                      className="size-4 accent-fd-navy"
-                    />
-                  </label>
+                    )}
+                    {bulkActions.map(
+                      ([label, action]) =>
+                        action && (
+                          <button
+                            key={label}
+                            type="submit"
+                            form="submissions_management"
+                            className={bulkButton}
+                            formAction={async (data) => {
+                              await action(data);
+                              onSelection(null);
+                            }}
+                          >
+                            {label}
+                          </button>
+                        )
+                    )}
+                  </>
                 )}
                 <button
                   type="button"
-                  aria-pressed={isActive}
-                  ref={isActive ? activeRow : undefined}
-                  onClick={() => open(s.id)}
-                  className={clsx(
-                    'grid min-w-0 flex-1 gap-1 py-3 pr-4 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand',
-                    selecting ? 'pl-1' : 'pl-4'
-                  )}
+                  className="ml-auto min-h-11 font-medium"
+                  onClick={() => onSelection(null)}
                 >
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className={clsx(
-                        'flex min-w-0 items-center gap-2',
-                        unread || !onRead ? 'font-semibold' : 'font-normal',
-                        settles && 'md:font-normal'
-                      )}
-                    >
-                      {unread && (
-                        <span
-                          className={clsx(
-                            'size-2 shrink-0 rounded-full bg-fd-flame',
-                            settles && 'md:hidden'
-                          )}
-                        >
-                          <span className="sr-only">Unread</span>
-                        </span>
-                      )}
-                      <span className="truncate">
-                        <Highlight text={sender} query={query} />
-                      </span>
-                    </span>
-                    <span className="flex min-w-0 max-w-[45%] shrink-0 items-center gap-1.5 text-xs text-fd-slate">
-                      <FormMark small index={formIndex(s.form.id)} />
-                      <span className="truncate">{s.form.name}</span>
-                    </span>
-                    <span className="ml-auto shrink-0 text-xs tabular-nums text-fd-slate">
-                      <ListTime dateTime={s.inserted_at} hydrated={hydrated} />
-                    </span>
-                  </span>
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span
-                      className={clsx(
-                        'truncate text-[13px]',
-                        unread ? 'text-fd-navy' : 'text-fd-slate',
-                        settles && 'md:text-fd-slate'
-                      )}
-                    >
-                      <Highlight text={preview} query={query} />
-                    </span>
-                    {files.length > 0 && (
-                      <Paperclip
-                        aria-label="Has attachments"
-                        className="ml-auto size-3.5 shrink-0 text-fd-slate"
-                      />
-                    )}
-                  </span>
+                  Done
                 </button>
               </div>
-            );
-          })}
-          {!active && empty}
-        </form>
-        {active && (
-          <div className="flex shrink-0 items-center justify-between border-t border-fd-line bg-white px-3 text-xs text-fd-slate">
-            <button
-              className="flex min-h-11 items-center gap-1.5"
-              type="button"
-              aria-label="Select submissions"
-              aria-pressed={selecting}
-              onClick={() => onSelection(selecting ? null : new Set())}
-            >
-              <ListChecks size={15} />
-              Select
-            </button>
-            {pagination || <span>End of inbox</span>}
-          </div>
-        )}
-      </div>
-      {active && (
-        <div
-          ref={reader}
-          aria-live="polite"
-          className={clsx(
-            'min-h-0 min-w-0 overflow-y-auto px-[clamp(18px,3vw,46px)]',
-            !mobileReader && 'hidden md:block'
-          )}
-        >
-          {/* As wide as the submission below, so the pager stays beside it. */}
-          <div className="flex min-h-16 max-w-[740px] items-center justify-between gap-2 border-b border-fd-line max-md:min-h-12">
-            <button
-              type="button"
-              onClick={back}
-              aria-label="Back to inbox"
-              className="flex min-h-11 items-center gap-1.5 font-medium md:hidden"
-            >
-              <ArrowLeft size={16} />
-              Inbox
-            </button>
-            <Link
-              href={`/forms/${active.form.id}/edit`}
-              className="hidden min-w-0 items-center gap-2 font-medium hover:underline md:flex"
-            >
-              <FormMark index={formIndex(active.form.id)} />
-              <span className="truncate">{active.form.name}</span>
-            </Link>
-            <div className="flex shrink-0 items-center gap-0.5 text-xs tabular-nums text-fd-slate">
-              <button
-                type="button"
-                className={iconButton}
-                disabled={position <= 1 || (!onPage && activeIndex === 0)}
-                aria-label="Previous submission"
-                onClick={() => move(-1)}
-              >
-                <ChevronLeft size={16} />
-              </button>
-              {position} of {Math.max(position, total)}
-              <button
-                type="button"
-                className={iconButton}
-                disabled={
-                  activeIndex === submissions.length - 1 &&
-                  (!onPage || position >= total)
-                }
-                aria-label="Next submission"
-                onClick={() => move(1)}
-              >
-                <ChevronRight size={16} />
-              </button>
-            </div>
-          </div>
-          <SubmissionDetailsView
-            key={active.id}
-            submission={active}
-            formIndex={formIndex(active.form.id)}
-            onApprove={onApprove}
-            onSpam={onSpam}
-            currentUserId={currentUserId}
-            onMarkUnread={
-              onRead && active.id !== keptUnread
-                ? () => markUnread(active.id)
-                : undefined
-            }
-          >
-            {repliesEnabled && (
-              <details className="mt-5">
-                <summary className="cursor-pointer font-medium">
-                  Write a draft
-                </summary>
-                <label className="mt-4 block" htmlFor="inline-reply">
-                  Draft to {messageParts(active).email || 'unavailable address'}
-                </label>
-                <textarea
-                  id="inline-reply"
-                  className="mt-2 block w-full rounded-lg border border-fd-line p-3 text-base"
-                  rows={5}
-                  disabled={!messageParts(active).email}
-                  value={drafts[active.id] || ''}
-                  onChange={(e) =>
-                    setDrafts({ ...drafts, [active.id]: e.target.value })
-                  }
-                />
-                <p className="mt-2 text-xs text-fd-slate">
-                  Email sending not connected. You can draft a reply here.
-                  Drafts stay here while switching submissions on this page.
-                  Refreshing clears them.
-                </p>
-              </details>
             )}
-          </SubmissionDetailsView>
+            <form
+              id="submissions_management"
+              className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] max-md:bg-white"
+            >
+              {submissions.map((s) => {
+                const { sender, body, extra, files } = messageParts(s);
+                const isActive = active === s;
+                // The open submission reads as read at once, before the server
+                // confirms it. Phones hide the list while the reader is open.
+                const unread =
+                  !!onRead && s.read === false && !(isActive && activeUnread);
+                const settles = unread && isActive && s.id !== keptUnread;
+                const { fields } = messageParts(s);
+                const preview = searchPreview(
+                  body ||
+                    extra
+                      .map(([key, value]) => `${key}: ${value}`)
+                      .join(' · ') ||
+                    files[0]?.file_name ||
+                    'No text',
+                  fields,
+                  query
+                );
+                return (
+                  <div
+                    key={s.id}
+                    className={clsx(
+                      'flex items-center border-b border-fd-line',
+                      isActive
+                        ? 'md:bg-fd-blush md:shadow-[inset_3px_0_0_#e0634f]'
+                        : 'hover:bg-[#fafaf9]'
+                    )}
+                  >
+                    {selecting && (
+                      <label className="grid w-10 shrink-0 cursor-pointer place-items-center self-stretch">
+                        <input
+                          aria-label={`Select submission from ${sender}`}
+                          type="checkbox"
+                          name="submissionSelect"
+                          value={s.id}
+                          checked={selected.has(s.id)}
+                          onChange={(e) => {
+                            const next = new Set(selected);
+                            if (e.currentTarget.checked) next.add(s.id);
+                            else next.delete(s.id);
+                            onSelection(next);
+                          }}
+                          className="size-4 accent-fd-navy"
+                        />
+                      </label>
+                    )}
+                    <button
+                      type="button"
+                      aria-pressed={isActive}
+                      ref={isActive ? activeRow : undefined}
+                      onClick={() => open(s.id)}
+                      className={clsx(
+                        'grid min-w-0 flex-1 gap-1.5 py-4 pr-5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand',
+                        selecting ? 'pl-1' : 'pl-5'
+                      )}
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className={clsx(
+                            'flex min-w-0 items-center gap-2',
+                            unread || !onRead ? 'font-semibold' : 'font-normal',
+                            settles && 'md:font-normal'
+                          )}
+                        >
+                          {unread && (
+                            <span
+                              className={clsx(
+                                'size-2 shrink-0 rounded-full bg-fd-flame',
+                                settles && 'md:hidden'
+                              )}
+                            >
+                              <span className="sr-only">Unread</span>
+                            </span>
+                          )}
+                          <span className="truncate">
+                            <Highlight text={sender} query={query} />
+                          </span>
+                        </span>
+                        <span className="flex min-w-0 max-w-[45%] shrink-0 items-center gap-1.5 text-xs text-fd-slate">
+                          <FormMark small index={formIndex(s.form.id)} />
+                          <span className="truncate">{s.form.name}</span>
+                        </span>
+                        <span className="ml-auto shrink-0 text-xs tabular-nums text-fd-slate">
+                          <ListTime
+                            dateTime={s.inserted_at}
+                            hydrated={hydrated}
+                          />
+                        </span>
+                      </span>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={clsx(
+                            'truncate text-[13px]',
+                            unread ? 'text-fd-navy' : 'text-fd-slate',
+                            settles && 'md:text-fd-slate'
+                          )}
+                        >
+                          <Highlight text={preview} query={query} />
+                        </span>
+                        {files.length > 0 && (
+                          <Paperclip
+                            aria-label="Has attachments"
+                            className="ml-auto size-3.5 shrink-0 text-fd-slate"
+                          />
+                        )}
+                      </span>
+                    </button>
+                  </div>
+                );
+              })}
+              {!active && empty}
+            </form>
+            {active && (
+              <div className="flex shrink-0 items-center justify-between border-t border-fd-line bg-white px-4 text-xs text-fd-slate">
+                <button
+                  className="flex min-h-11 items-center gap-1.5"
+                  type="button"
+                  aria-label="Select submissions"
+                  aria-pressed={selecting}
+                  onClick={() => onSelection(selecting ? null : new Set())}
+                >
+                  <ListChecks size={15} />
+                  Select
+                </button>
+                {pagination || <span>End of inbox</span>}
+              </div>
+            )}
+          </div>
+          {active && (
+            <div
+              ref={reader}
+              aria-live="polite"
+              className={clsx(
+                'min-h-0 min-w-0 overflow-y-auto px-[clamp(18px,3vw,40px)]',
+                !mobileReader && 'hidden md:block'
+              )}
+            >
+              {/* As wide as the submission below, so the pager stays beside it. */}
+              <div className="flex min-h-16 items-center justify-between gap-2 border-b border-fd-line max-md:min-h-12">
+                <button
+                  type="button"
+                  onClick={back}
+                  aria-label="Back to inbox"
+                  className="flex min-h-11 items-center gap-1.5 font-medium md:hidden"
+                >
+                  <ArrowLeft size={16} />
+                  Inbox
+                </button>
+                <Link
+                  href={`/forms/${active.form.id}/edit`}
+                  className="hidden min-w-0 items-center gap-2 font-medium hover:underline md:flex"
+                >
+                  <FormMark index={formIndex(active.form.id)} />
+                  <span className="truncate">{active.form.name}</span>
+                </Link>
+                <div className="flex shrink-0 items-center gap-0.5 text-xs tabular-nums text-fd-slate">
+                  <button
+                    type="button"
+                    className={iconButton}
+                    disabled={position <= 1 || (!onPage && activeIndex === 0)}
+                    aria-label="Previous submission"
+                    onClick={() => move(-1)}
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                  {position} of {Math.max(position, total)}
+                  <button
+                    type="button"
+                    className={iconButton}
+                    disabled={
+                      activeIndex === submissions.length - 1 &&
+                      (!onPage || position >= total)
+                    }
+                    aria-label="Next submission"
+                    onClick={() => move(1)}
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+              </div>
+              <SubmissionDetailsView
+                key={active.id}
+                submission={active}
+                formIndex={formIndex(active.form.id)}
+                onApprove={onApprove}
+                onSpam={onSpam}
+                currentUserId={currentUserId}
+                onMarkUnread={
+                  onRead && active.id !== keptUnread
+                    ? () => markUnread(active.id)
+                    : undefined
+                }
+              >
+                {repliesEnabled && (
+                  <details className="mt-5">
+                    <summary className="cursor-pointer font-medium">
+                      Write a draft
+                    </summary>
+                    <label className="mt-4 block" htmlFor="inline-reply">
+                      Draft to{' '}
+                      {messageParts(active).email || 'unavailable address'}
+                    </label>
+                    <textarea
+                      id="inline-reply"
+                      className="mt-2 block w-full rounded-lg border border-fd-line p-3 text-base"
+                      rows={5}
+                      disabled={!messageParts(active).email}
+                      value={drafts[active.id] || ''}
+                      onChange={(e) =>
+                        setDrafts({ ...drafts, [active.id]: e.target.value })
+                      }
+                    />
+                    <p className="mt-2 text-xs text-fd-slate">
+                      Email sending not connected. You can draft a reply here.
+                      Drafts stay here while switching submissions on this page.
+                      Refreshing clears them.
+                    </p>
+                  </details>
+                )}
+              </SubmissionDetailsView>
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </section>
   );
 }

@@ -65,16 +65,12 @@ export function SubmissionDetailsView({
           </Link>
         )}
       </div>
-      <h2 className="mt-3 font-display text-[clamp(27px,3vw,36px)] font-medium leading-tight tracking-tight">
-        {sender}
-      </h2>
+      <h2 className="mt-3 text-2xl font-semibold">{sender}</h2>
       {email && email !== sender && (
         <p className="mt-1 text-fd-slate">{email}</p>
       )}
       {body && (
-        <p className="mt-6 max-w-[62ch] whitespace-pre-wrap text-base leading-relaxed">
-          {body}
-        </p>
+        <p className="mt-7 max-w-[62ch] whitespace-pre-wrap text-lg">{body}</p>
       )}
       {files.length > 0 && (
         <div className="mt-5 flex flex-wrap gap-2.5">

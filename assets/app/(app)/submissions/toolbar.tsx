@@ -75,9 +75,9 @@ export default function Toolbar({
           ? forms?.find((f) => f.id === formIds[0])?.name
           : 'Inbox';
   return (
-    <header className="shrink-0 border-b border-fd-line bg-white">
-      <div className="flex min-h-16 items-center gap-1 pl-4 pr-2 app-bar:min-h-12 app-bar:pl-3 app-bar:pr-1">
-        <h1 className="mr-auto truncate font-display text-[26px] font-medium leading-tight tracking-tight app-bar:sr-only">
+    <header className="shrink-0 min-[56rem]:mb-6 app-bar:border-b app-bar:border-fd-line app-bar:bg-white">
+      <div className="flex min-h-11 items-center gap-1 app-bar:min-h-12 app-bar:pl-3 app-bar:pr-1">
+        <h1 className="mr-auto truncate font-display text-4xl font-medium tracking-tight app-bar:sr-only">
           {title || 'Inbox'}
         </h1>
         <div className="mr-auto hidden items-stretch gap-3 self-stretch text-xs font-medium app-bar:flex max-[370px]:gap-1.5">
@@ -137,7 +137,7 @@ export default function Toolbar({
       {showSearch && (
         <form
           role="search"
-          className="flex items-center gap-1 px-3 pb-3"
+          className="flex items-center gap-1 px-3 pb-3 min-[56rem]:px-0 min-[56rem]:pb-0 min-[56rem]:pt-4"
           onSubmit={(event) => {
             event.preventDefault();
             search.cancel();
