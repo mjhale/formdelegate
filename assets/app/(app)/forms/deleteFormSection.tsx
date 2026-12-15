@@ -30,26 +30,23 @@ export default function DeleteFormSection({
       description={
         <p>
           Deleting a form removes its endpoint. Websites still posting to it
-          will get an error.
+          will get an error. This cannot be undone.
         </p>
       }
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#f1c4bf] bg-[#fdecea] px-[18px] py-4">
-        <p className="text-[#8d302b]">This cannot be undone.</p>
-        <form
-          action={deleteForm.bind(null, formId)}
-          onSubmit={(event) => {
-            if (
-              !window.confirm(
-                `Permanently delete “${formName}”? This cannot be undone.`
-              )
+      <form
+        action={deleteForm.bind(null, formId)}
+        onSubmit={(event) => {
+          if (
+            !window.confirm(
+              `Permanently delete “${formName}”? This cannot be undone.`
             )
-              event.preventDefault();
-          }}
-        >
-          <DeleteButton />
-        </form>
-      </div>
+          )
+            event.preventDefault();
+        }}
+      >
+        <DeleteButton />
+      </form>
     </EditorSection>
   );
 }

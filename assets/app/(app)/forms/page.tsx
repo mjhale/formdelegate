@@ -67,7 +67,7 @@ async function FormsList() {
   const forms = await fetchForms();
   return (
     <div className="mx-auto max-w-[1080px]">
-      <header className="mb-6 flex items-center justify-between gap-3">
+      <header className="mb-8 flex items-center justify-between gap-3">
         <h1 className="font-display text-4xl font-medium tracking-tight">
           Forms
         </h1>
@@ -86,56 +86,55 @@ async function FormsList() {
           action="Create form"
         />
       ) : (
-        <ul className="divide-y divide-fd-line border-y border-fd-line">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-6">
           {forms.map((form, i) => (
             <li
               key={form.id}
-              className="flex flex-wrap items-center gap-x-6 gap-y-3 py-5"
+              className="flex min-w-0 flex-col rounded-[18px] border border-fd-sand bg-white p-6 sm:p-7"
             >
-              <div className="min-w-0 flex-[1_1_260px]">
+              <h2 className="text-xl font-semibold">
                 <Link
-                  className="inline-flex min-h-11 max-w-full items-center gap-2.5 text-lg font-semibold hover:underline"
+                  className="inline-flex min-h-11 max-w-full items-center gap-3 hover:underline"
                   href={`/forms/${form.id}/edit`}
                 >
                   <FormMark index={i} />
                   <span className="[overflow-wrap:anywhere]">{form.name}</span>
                 </Link>
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fd-slate">
-                  <span>
-                    {form.submission_count.toLocaleString()}{' '}
-                    {form.submission_count === 1 ? 'submission' : 'submissions'}
-                  </span>
-                  {protectionNotes(form).map(({ label, warning }) =>
-                    warning ? (
-                      <Tag key={label} tone="warning">
-                        {label}
-                      </Tag>
-                    ) : (
-                      <span key={label}>· {label}</span>
-                    )
-                  )}
-                </p>
+              </h2>
+              <p className="mt-4 text-3xl font-semibold tabular-nums">
+                {form.submission_count.toLocaleString()}
+              </p>
+              <p className="text-fd-slate">
+                {form.submission_count === 1 ? 'submission' : 'submissions'}
+              </p>
+              <div className="mt-6 flex items-center gap-2 rounded-xl bg-[#f5f6f8] py-1 pl-4 pr-2">
+                <code
+                  className="min-w-0 flex-1 truncate font-mono text-xs"
+                  title={publicFormEndpoint(form.id)}
+                >
+                  {publicFormEndpoint(form.id)}
+                </code>
+                <CopyToClipboardButton
+                  form={{ id: form.id, name: form.name }}
+                />
               </div>
-              <div className="min-w-0 flex-[2_1_380px]">
-                <div className="flex items-center gap-2 rounded-lg bg-[#f5f6f8] px-3 py-1">
-                  <code className="min-w-0 flex-1 font-mono text-xs [overflow-wrap:anywhere]">
-                    {publicFormEndpoint(form.id)}
-                  </code>
-                  <CopyToClipboardButton
-                    form={{ id: form.id, name: form.name }}
-                  />
-                </div>
-                <div className="flex flex-wrap gap-5 text-[13px] font-medium [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a:hover]:underline">
-                  <Link href={`/submissions?form[]=${form.id}`}>
-                    Open inbox
-                  </Link>
-                  <Link
-                    href={`/forms/${form.id}/edit`}
-                    aria-label={`Edit ${form.name}`}
-                  >
-                    Settings
-                  </Link>
-                </div>
+              <p className="mt-4 flex flex-wrap gap-2">
+                {protectionNotes(form).map(({ label, warning }) => (
+                  <Tag key={label} tone={warning ? 'warning' : 'neutral'}>
+                    {label}
+                  </Tag>
+                ))}
+              </p>
+              <div className="mt-auto flex flex-wrap gap-2.5 pt-7">
+                <ButtonLink href={`/submissions?form[]=${form.id}`}>
+                  Open inbox
+                </ButtonLink>
+                <ButtonLink
+                  href={`/forms/${form.id}/edit`}
+                  aria-label={`Edit ${form.name}`}
+                >
+                  Settings
+                </ButtonLink>
               </div>
             </li>
           ))}

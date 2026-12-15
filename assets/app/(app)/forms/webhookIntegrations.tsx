@@ -67,13 +67,6 @@ export default function WebhookIntegrations({
       id="outbound-webhooks-heading"
       title="Webhooks"
       invalid={!!errors}
-      summary={
-        enabled.length > 1
-          ? `${enabled.length} enabled`
-          : enabled.length
-            ? enabled[0].url || 'Add a destination'
-            : 'Off'
-      }
       description={
         <>
           <p>

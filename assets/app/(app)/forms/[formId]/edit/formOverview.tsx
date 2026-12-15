@@ -22,7 +22,7 @@ const dateOptions = {
 export default function FormOverview({ form }: { form: Form }) {
   const warnings = protectionNotes(form).filter((note) => note.warning);
   return (
-    <section aria-label="Form activity" className="mb-6">
+    <section aria-label="Form activity" className="mb-8">
       <p className="flex flex-wrap gap-x-2 gap-y-1 text-[13px] text-fd-slate">
         <span>
           <strong className="font-semibold tabular-nums text-fd-navy">

@@ -48,10 +48,10 @@ async function EditForm({ params }: { params: Promise<{ formId: string }> }) {
         form={form}
         forms={forms}
         overview={<FormOverview form={form} />}
+        after={<DeleteFormSection formId={form.id} formName={form.name} />}
         saveFormAction={updateForm}
         reverifyEmailIntegrationAction={reverifyEmailIntegration}
       />
-      <DeleteFormSection formId={form.id} formName={form.name} />
     </>
   );
 }

@@ -23,6 +23,7 @@ import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { sanitizeWebhookDefaults } from './webhookPayload';
 import WebhookIntegrations from './webhookIntegrations';
 import EditorSection, {
+  editorSections,
   editorHintClass,
   editorLabelClass,
 } from './editorSection';
@@ -33,7 +34,7 @@ import type { FormFilterMetadata } from '../submissions/formFilterSummary';
 import { publicFormEndpoint } from 'utils/publicFormEndpoint';
 import CopyToClipboardButton from './copyToClipboardButton';
 
-import { Button, buttonClasses } from '../_components/button';
+import { Button, ButtonLink, buttonClasses } from '../_components/button';
 import type { TagTone } from '../_components/appStyles';
 import { inputBaseClass } from '../_components/input';
 import { Tag } from '../_components/pageHeader';
@@ -183,6 +184,7 @@ export default function Form({
   form,
   forms = [],
   overview = null,
+  after = null,
   saveFormAction,
   reverifyEmailIntegrationAction = unavailableReverifyAction,
 }) {
@@ -241,27 +243,12 @@ export default function Form({
   });
 
   const mode = useWatch({ control, name: 'spam_filter_mode' });
-  const hosts = useWatch({ control, name: 'host_rules' })
-    .map((rule) => rule.value.trim())
-    .filter(Boolean);
-  const integrations = useWatch({ control, name: 'email_integrations' });
-  const recipients = integrations
-    .filter((item) => item.enabled)
-    .flatMap((item) =>
-      item.email_integration_recipients.map((recipient) => recipient.email)
-    )
-    .filter(Boolean);
   const errors = state?.errors;
   const editor = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    const section = editor.current?.querySelector<HTMLDetailsElement>(
-      'details[data-invalid]'
-    );
-    if (section) {
-      section.open = true;
-      section.querySelector('summary')?.focus({ preventScroll: true });
-      section.scrollIntoView({ block: 'start' });
-    }
+    editor.current
+      ?.querySelector<HTMLElement>('section[data-invalid]')
+      ?.scrollIntoView({ block: 'start' });
   }, [state, reverifyState]);
 
   const onSubmit = handleSubmit((data) => {
@@ -347,17 +334,8 @@ export default function Form({
   }, [getValues, reverifyStatusUpdates, setValue]);
 
   return (
-    <form
-      id="form-editor"
-      ref={editor}
-      aria-busy={isReverifyPending || isPending}
-      onInvalidCapture={(event) => {
-        const section = (event.target as HTMLElement).closest('details');
-        if (section) section.open = true;
-      }}
-      onSubmit={onSubmit}
-    >
-      <header className="mb-5 flex flex-wrap items-center justify-between gap-2">
+    <>
+      <header className="mb-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <h1 className="relative font-display text-3xl font-medium tracking-tight [overflow-wrap:anywhere] focus-within:outline-2 focus-within:outline-brand sm:text-4xl app-bar:has-[select]:pr-7">
             {form?.name || 'Create form'}
@@ -367,262 +345,291 @@ export default function Form({
           </h1>
         </div>
         {form?.id && (
-          <Link
-            className="inline-flex min-h-11 items-center gap-2 text-[13px] font-medium hover:underline"
-            href={`/submissions?form[]=${form.id}`}
-          >
-            <Inbox size={16} />
+          <ButtonLink href={`/submissions?form[]=${form.id}`}>
+            <Inbox aria-hidden="true" />
             Open inbox
-          </Link>
+          </ButtonLink>
         )}
       </header>
-      {form?.id && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-fd-navy p-4 text-fd-cream sm:px-5">
-          <div className="min-w-0 flex-[1_1_340px]">
-            <p className="mb-1 text-xs font-medium uppercase tracking-widest text-[#bdc9da]">
-              Form endpoint
-            </p>
-            <code className="font-mono text-[13px] [overflow-wrap:anywhere]">
-              {publicFormEndpoint(form.id)}
-            </code>
-          </div>
-          <CopyToClipboardButton
-            appearance="cream"
-            form={{ id: form.id, name: form.name }}
-          />
-        </div>
-      )}
-      {overview}
-      <fieldset
-        className="m-0 flex min-w-0 flex-col border-0 p-0"
-        disabled={isReverifyPending || isPending}
-      >
-        <EditorSection
-          id="general-settings-heading"
-          title="Basics"
-          initiallyOpen={!form}
-          invalid={!!(errors?.name || errors?.callback_success_url)}
-          summary={successUrl || 'Default thank-you page'}
+      <div className="grid gap-x-12 lg:grid-cols-[176px_minmax(0,1fr)]">
+        <nav
+          aria-label="Form settings"
+          className="sticky top-8 hidden self-start lg:grid"
         >
-          <div className="flex min-w-0 flex-col gap-1.5">
-            {/* Form id */}
-            <input
-              {...register(`id`)}
-              type="hidden"
-              defaultValue={form?.id ?? ''}
-            />
-
-            {/* Form name */}
-            <label className={editorLabelClass} htmlFor="name">
-              Form name
-            </label>
-            <input
-              {...register(`name`)}
-              id="name"
-              type="text"
-              autoComplete="off"
-              className={`${textControl} flex-1 appearance-none`}
-              aria-describedby="name.error"
-              defaultValue={form?.name ?? ''}
-            />
-          </div>
-          {state?.errors?.name &&
-            state?.errors.name._errors.map((error: string) => (
-              <p className="mt-2 text-sm text-[#b3261e]" key={error}>
-                {error}
-              </p>
-            ))}
-
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <label className={editorLabelClass} htmlFor="success-url">
-              Success page URL
-            </label>
-
-            <div>
-              <input
-                {...register('callback_success_url')}
-                id="success-url"
-                type="url"
-                maxLength={255}
-                placeholder="https://example.com/thanks"
-                className={textControl}
-                aria-describedby="success-url-hint success-url-error"
-                aria-invalid={Boolean(state?.errors?.callback_success_url)}
-              />
-
-              <p id="success-url-hint" className={`mt-1.5 ${editorHintClass}`}>
-                Where people land after submitting. Leave blank to use the
-                default thank-you page.
-              </p>
-
-              <p
-                id="success-url-error"
-                role="alert"
-                className="text-sm text-[#b3261e]"
+          {editorSections
+            .filter(({ title }) => form?.id || title !== 'Delete form')
+            .map(({ id, title }) => (
+              <a
+                key={id}
+                href={`#${id}`}
+                className="flex min-h-10 items-center rounded-lg px-3 text-[#3b4658] hover:bg-fd-blush hover:text-fd-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
               >
-                {state?.errors?.callback_success_url?._errors.join(' ')}
-              </p>
-
-              {successUrl && (
-                <label className="mt-3 flex items-start gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    className={choiceControl}
-                    {...register('callback_success_includes_data')}
-                  />
-                  Include submitted fields and attachment links in the
-                  destination URL
-                </label>
-              )}
-            </div>
-          </div>
-        </EditorSection>
-        <EditorSection
-          id="allowed-websites-heading"
-          title="Websites"
-          invalid={!!(errors?.hosts || errors?.submission_source_policy)}
-          summary={
-            submissionSourcePolicy === 'unrestricted'
-              ? 'Any website'
-              : hosts.length > 1
-                ? `${hosts[0]} +${hosts.length - 1}`
-                : hosts[0] || 'Add a website'
-          }
-        >
-          <SubmissionSourcesFields
-            appendHostRule={appendHostRule}
-            hostRuleFields={hostRuleFields}
-            policy={submissionSourcePolicy}
-            register={register}
-            removeHostRule={removeHostRule}
-            state={state}
-          />
-        </EditorSection>
-        <EditorSection
-          id="spam-filter-heading"
-          title="Spam filtering"
-          invalid={!!errors?.spam_filter_mode}
-          summary={
-            { balanced: 'Balanced', review_all: 'Review all', off: 'Off' }[mode]
-          }
-          description={
-            <p id="spam-filter-help">
-              Built-in filtering holds suspicious submissions in Needs review
-              and moves spam to Spam. Neither is emailed until you approve it.
-            </p>
-          }
-        >
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="spam-filter-mode" className={editorLabelClass}>
-              Moderation mode
-            </label>
-            <select
-              id="spam-filter-mode"
-              defaultValue={form?.spam_filter_mode ?? 'balanced'}
-              {...register('spam_filter_mode')}
-              className={textControl}
-              aria-describedby="spam-filter-help spam-filter-note spam-filter-errors"
-              aria-invalid={Boolean(state?.errors?.spam_filter_mode)}
+                {title}
+              </a>
+            ))}
+        </nav>
+        <div className="min-w-0">
+          <form
+            id="form-editor"
+            ref={editor}
+            aria-busy={isReverifyPending || isPending}
+            onInvalidCapture={(event) => {
+              const section = (event.target as HTMLElement).closest('details');
+              if (section) section.open = true;
+            }}
+            onSubmit={onSubmit}
+          >
+            {form?.id && (
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-[18px] bg-fd-navy p-5 text-fd-cream sm:px-7 sm:py-6">
+                <div className="min-w-0 flex-[1_1_340px]">
+                  <p className="mb-1.5 text-meta text-[#bdc9da]">
+                    Point your form’s action at this URL
+                  </p>
+                  <code className="font-mono text-meta [overflow-wrap:anywhere]">
+                    {publicFormEndpoint(form.id)}
+                  </code>
+                </div>
+                <CopyToClipboardButton
+                  appearance="cream"
+                  form={{ id: form.id, name: form.name }}
+                />
+              </div>
+            )}
+            {overview}
+            <fieldset
+              className="m-0 flex min-w-0 flex-col gap-6 border-0 p-0"
+              disabled={isReverifyPending || isPending}
             >
-              <option value="balanced">Balanced</option>
-              <option value="review_all">Review all</option>
-              <option value="off">Off</option>
-            </select>
-            <p id="spam-filter-note" className={editorHintClass}>
-              {mode === 'balanced'
-                ? 'Hold suspicious submissions for review.'
-                : mode === 'review_all'
-                  ? 'Hold every submission until you approve it.'
-                  : 'Deliver submissions without spam checks.'}{' '}
-              Changing this setting affects new submissions only.
-            </p>
-            <div id="spam-filter-errors" role="alert">
-              {state?.errors?.spam_filter_mode?._errors.map((error) => (
-                <p key={error} className="mt-2 text-sm text-[#b3261e]">
+              <EditorSection
+                id="general-settings-heading"
+                title="Basics"
+                invalid={!!(errors?.name || errors?.callback_success_url)}
+                description={
+                  <p>
+                    What the form is called and where people go after they
+                    submit.
+                  </p>
+                }
+              >
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  {/* Form id */}
+                  <input
+                    {...register(`id`)}
+                    type="hidden"
+                    defaultValue={form?.id ?? ''}
+                  />
+
+                  {/* Form name */}
+                  <label className={editorLabelClass} htmlFor="name">
+                    Form name
+                  </label>
+                  <input
+                    {...register(`name`)}
+                    id="name"
+                    type="text"
+                    autoComplete="off"
+                    className={`${textControl} flex-1 appearance-none`}
+                    aria-describedby="name.error"
+                    defaultValue={form?.name ?? ''}
+                  />
+                </div>
+                {state?.errors?.name &&
+                  state?.errors.name._errors.map((error: string) => (
+                    <p className="mt-2 text-sm text-[#b3261e]" key={error}>
+                      {error}
+                    </p>
+                  ))}
+
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <label className={editorLabelClass} htmlFor="success-url">
+                    Success page URL
+                  </label>
+
+                  <div>
+                    <input
+                      {...register('callback_success_url')}
+                      id="success-url"
+                      type="url"
+                      maxLength={255}
+                      placeholder="https://example.com/thanks"
+                      className={textControl}
+                      aria-describedby="success-url-hint success-url-error"
+                      aria-invalid={Boolean(
+                        state?.errors?.callback_success_url
+                      )}
+                    />
+
+                    <p
+                      id="success-url-hint"
+                      className={`mt-1.5 ${editorHintClass}`}
+                    >
+                      Where people land after submitting. Leave blank to use the
+                      default thank-you page.
+                    </p>
+
+                    <p
+                      id="success-url-error"
+                      role="alert"
+                      className="text-sm text-[#b3261e]"
+                    >
+                      {state?.errors?.callback_success_url?._errors.join(' ')}
+                    </p>
+
+                    {successUrl && (
+                      <label className="mt-3 flex items-start gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          className={choiceControl}
+                          {...register('callback_success_includes_data')}
+                        />
+                        Include submitted fields and attachment links in the
+                        destination URL
+                      </label>
+                    )}
+                  </div>
+                </div>
+              </EditorSection>
+              <EditorSection
+                id="allowed-websites-heading"
+                title="Websites"
+                invalid={!!(errors?.hosts || errors?.submission_source_policy)}
+                description={
+                  <p>Which websites are allowed to post to this form.</p>
+                }
+              >
+                <SubmissionSourcesFields
+                  appendHostRule={appendHostRule}
+                  hostRuleFields={hostRuleFields}
+                  policy={submissionSourcePolicy}
+                  register={register}
+                  removeHostRule={removeHostRule}
+                  state={state}
+                />
+              </EditorSection>
+              <EditorSection
+                id="spam-filter-heading"
+                title="Spam filtering"
+                invalid={!!errors?.spam_filter_mode}
+                description={
+                  <p id="spam-filter-help">
+                    Built-in filtering holds suspicious submissions in Needs
+                    review and moves spam to Spam. Neither is emailed until you
+                    approve it.
+                  </p>
+                }
+              >
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="spam-filter-mode"
+                    className={editorLabelClass}
+                  >
+                    Moderation mode
+                  </label>
+                  <select
+                    id="spam-filter-mode"
+                    defaultValue={form?.spam_filter_mode ?? 'balanced'}
+                    {...register('spam_filter_mode')}
+                    className={textControl}
+                    aria-describedby="spam-filter-help spam-filter-note spam-filter-errors"
+                    aria-invalid={Boolean(state?.errors?.spam_filter_mode)}
+                  >
+                    <option value="balanced">Balanced</option>
+                    <option value="review_all">Review all</option>
+                    <option value="off">Off</option>
+                  </select>
+                  <p id="spam-filter-note" className={editorHintClass}>
+                    {mode === 'balanced'
+                      ? 'Hold suspicious submissions for review.'
+                      : mode === 'review_all'
+                        ? 'Hold every submission until you approve it.'
+                        : 'Deliver submissions without spam checks.'}{' '}
+                    Changing this setting affects new submissions only.
+                  </p>
+                  <div id="spam-filter-errors" role="alert">
+                    {state?.errors?.spam_filter_mode?._errors.map((error) => (
+                      <p key={error} className="mt-2 text-sm text-[#b3261e]">
+                        {error}
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              </EditorSection>
+              <EditorSection
+                id="email-integrations-heading"
+                title="Email"
+                invalid={
+                  !!(
+                    errors?.email_integrations ||
+                    activeReverifyState.errors?.email_integrations
+                  )
+                }
+                description={
+                  <p>Who gets an email when a submission arrives.</p>
+                }
+              >
+                <EmailIntegrationsFieldArray
+                  {...{
+                    state,
+                    reverifyState: activeReverifyState,
+                    control,
+                    register,
+                    getValues,
+                    setValue,
+                    unregister,
+                    watch,
+                    formId: form?.id ?? '',
+                    clearReverifyState,
+                    isFormDirty: isDirty,
+                    isReverifyPending,
+                    requestReverify,
+                    reverifyStatusUpdates: reverifyStatusUpdates ?? [],
+                  }}
+                />
+              </EditorSection>
+              <WebhookIntegrations
+                control={control}
+                register={register}
+                getValues={getValues}
+                setValue={setValue}
+                errors={state?.errors?.webhook_integrations}
+                textControl={textControl}
+                choiceControl={choiceControl}
+                editorButton={editorButton}
+              />
+              {[
+                ...(errors?._errors ?? []),
+                ...(activeReverifyState.errors?._errors ?? []),
+              ].map((error, index) => (
+                <p
+                  key={index}
+                  role="alert"
+                  className="mt-4 text-sm text-[#b3261e]"
+                >
                   {error}
                 </p>
               ))}
-            </div>
-          </div>
-        </EditorSection>
-        <EditorSection
-          id="email-integrations-heading"
-          title="Email"
-          invalid={
-            !!(
-              errors?.email_integrations ||
-              activeReverifyState.errors?.email_integrations
-            )
-          }
-          summary={
-            recipients.length > 1
-              ? `${recipients[0]} +${recipients.length - 1}`
-              : recipients[0] ||
-                (integrations.some((item) => item.enabled)
-                  ? 'Check recipients'
-                  : 'Off')
-          }
-        >
-          <EmailIntegrationsFieldArray
-            {...{
-              state,
-              reverifyState: activeReverifyState,
-              control,
-              register,
-              getValues,
-              setValue,
-              unregister,
-              watch,
-              formId: form?.id ?? '',
-              clearReverifyState,
-              isFormDirty: isDirty,
-              isReverifyPending,
-              requestReverify,
-              reverifyStatusUpdates: reverifyStatusUpdates ?? [],
-            }}
-          />
-        </EditorSection>
-        <WebhookIntegrations
-          control={control}
-          register={register}
-          getValues={getValues}
-          setValue={setValue}
-          errors={state?.errors?.webhook_integrations}
-          textControl={textControl}
-          choiceControl={choiceControl}
-          editorButton={editorButton}
-        />
-        {[
-          ...(errors?._errors ?? []),
-          ...(activeReverifyState.errors?._errors ?? []),
-        ].map((error, index) => (
-          <p key={index} role="alert" className="mt-4 text-sm text-[#b3261e]">
-            {error}
-          </p>
-        ))}
-        <div className="sticky bottom-0 z-10 mt-6 flex flex-wrap items-center justify-between gap-2 bg-white py-3">
-          <p aria-live="polite" className={editorHintClass}>
-            {state?.message ||
-              (isDirty
-                ? 'Unsaved changes'
-                : 'Changes apply to new submissions.')}
-          </p>
-          <div className="ml-auto flex items-center gap-4">
-            <Link
-              className="inline-flex min-h-11 items-center text-[13px] text-fd-slate hover:underline"
-              href="/forms"
-            >
-              Cancel
-            </Link>
-            <SubmitButton
-              isPending={isPending}
-              creating={!form}
-              disabled={!!form && !isDirty}
-            />
-          </div>
+              <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 border-t border-fd-line bg-white py-4">
+                <p aria-live="polite" className={editorHintClass}>
+                  {state?.message ||
+                    (isDirty
+                      ? 'Unsaved changes'
+                      : 'Changes apply to new submissions.')}
+                </p>
+                <div className="ml-auto flex items-center gap-2.5">
+                  <ButtonLink href="/forms">Cancel</ButtonLink>
+                  <SubmitButton
+                    isPending={isPending}
+                    creating={!form}
+                    disabled={!!form && !isDirty}
+                  />
+                </div>
+              </div>
+            </fieldset>
+          </form>
+          {after && <div className="mt-6">{after}</div>}
         </div>
-      </fieldset>
-    </form>
+      </div>
+    </>
   );
 }
 

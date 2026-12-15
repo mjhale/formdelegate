@@ -29,7 +29,7 @@ describe('spam settings', () => {
       undefined
     );
   });
-  it('summarizes a saved form without expanding all of its editors', () => {
+  it('shows every section of a saved form open on the page', () => {
     const markup = renderToStaticMarkup(
       createElement(Form, {
         form: {
@@ -42,10 +42,9 @@ describe('spam settings', () => {
       })
     );
     assert.match(markup, /\/f\/form-id/);
-    assert.equal(markup.match(/name="form-settings"/g)?.length, 5);
-    assert.doesNotMatch(markup, /<details[^>]*open=""/);
-    assert.match(markup, /studio.example.org/);
-    assert.match(markup, /Default thank-you page/);
+    assert.equal(markup.match(/<section aria-labelledby=/g)?.length, 5);
+    assert.match(markup, /href="#outbound-webhooks-heading"/);
+    assert.match(markup, /default thank-you page/);
     assert.match(markup, /Balanced/);
   });
   it('renders persisted moderation choices and recovery guidance', () => {
