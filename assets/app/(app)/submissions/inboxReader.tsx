@@ -332,7 +332,9 @@ export default function InboxReader({
                           className={clsx(
                             'flex min-w-0 items-center gap-2',
                             unread || !onRead ? 'font-semibold' : 'font-normal',
-                            settles && 'md:font-normal'
+                            // The open row is bold in every view. Beside
+                            // the reader, unread is the dot alone.
+                            isActive && 'md:font-semibold'
                           )}
                         >
                           {unread && (
