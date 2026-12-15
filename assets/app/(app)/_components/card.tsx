@@ -3,7 +3,8 @@ import type { ComponentPropsWithoutRef } from 'react';
 import clsx from 'clsx';
 
 // A white panel with a sand border and 18px corners, as on the marketing
-// site. The header sits on a blush band.
+// site. The header is plain, with a hairline under it: blush is kept for
+// things that need attention.
 export function Card({
   className,
   ...props
@@ -26,7 +27,7 @@ export function CardHeader({
   return (
     <div
       className={clsx(
-        'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-fd-blush px-5 py-3.5',
+        'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-fd-line px-5 py-3.5',
         className
       )}
       {...props}

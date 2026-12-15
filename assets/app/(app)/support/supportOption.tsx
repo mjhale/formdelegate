@@ -10,12 +10,6 @@ const bands = {
       <path d="M0 0H64A64 64 0 0 1 0 64Z" fill={palette.flame} />
     </>
   ),
-  contact: (
-    <>
-      <rect width="64" height="64" fill={palette.brick} />
-      <circle cx="32" cy="32" r="22" fill={palette.peach} />
-    </>
-  ),
   github: (
     <>
       <rect width="64" height="64" fill={palette.peach} />

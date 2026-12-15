@@ -96,9 +96,6 @@ export default function TeamManagement({
         <CardHeader>
           <div>
             <CardTitle>Workspace details</CardTitle>
-            <CardDescription>
-              Identity and defaults shared by team members.
-            </CardDescription>
           </div>
         </CardHeader>
 
@@ -204,9 +201,6 @@ export default function TeamManagement({
           <CardHeader>
             <div>
               <CardTitle>Invitations</CardTitle>
-              <CardDescription>
-                Invite new members or cancel pending invitations.
-              </CardDescription>
             </div>
           </CardHeader>
           <div className="px-5 py-[18px]">
@@ -356,7 +350,7 @@ function MemberRow({
         </div>
       </td>
       <td>
-        <Tag>{membership.is_billing_account ? 'billing admin' : 'member'}</Tag>
+        <Tag>{membership.is_billing_account ? 'Billing admin' : 'Member'}</Tag>
       </td>
       {canManageTeam ? (
         <td>

@@ -20,13 +20,10 @@ export default async function SupportPage() {
     <>
       <PageHeader
         title="Support"
-        description="Find implementation guidance, report a problem, or review the policies."
+        description="Read the setup guides, or send us a message."
       />
 
-      <section aria-labelledby="help-heading" className="mt-8">
-        <h2 id="help-heading" className="mb-3 text-lg font-semibold">
-          How can we help?
-        </h2>
+      <section aria-label="Help and policies" className="mt-8">
         <div className="flex flex-wrap gap-3.5">
           <SupportOption
             band="documentation"
@@ -37,14 +34,6 @@ export default async function SupportPage() {
               Open FAQ
               <ArrowUpRight aria-hidden="true" />
             </ButtonLink>
-          </SupportOption>
-
-          <SupportOption
-            band="contact"
-            title="Contact support"
-            description="Send us a message and we’ll reply by email."
-          >
-            <ButtonAnchor href="#contact-support">Send message</ButtonAnchor>
           </SupportOption>
 
           <SupportOption
@@ -78,9 +67,10 @@ export default async function SupportPage() {
       <Card className="mt-5 scroll-mt-20" id="contact-support">
         <CardHeader>
           <div>
-            <CardTitle>Contact support</CardTitle>
+            <CardTitle>Send us a message</CardTitle>
             <CardDescription>
-              Include enough detail to reproduce the issue when possible.
+              We reply by email. Say what you did and what happened, so we can
+              reproduce it.
             </CardDescription>
           </div>
         </CardHeader>

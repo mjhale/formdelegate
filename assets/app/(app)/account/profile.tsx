@@ -14,12 +14,7 @@ import { updatePasswordAction, updateUserAction } from './actions';
 
 import AccountNav from '../_components/accountNav';
 import { Button as ActionButton, buttonClasses } from '../_components/button';
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '../_components/card';
+import { Card, CardHeader, CardTitle } from '../_components/card';
 import { Input } from '../_components/input';
 import PageHeader, { Tag } from '../_components/pageHeader';
 import SettingRow from '../_components/settingRow';
@@ -97,10 +92,7 @@ export default function AccountProfile({ user }) {
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>Profile</CardTitle>
-              <CardDescription>
-                Basic information associated with your account.
-              </CardDescription>
+              <CardTitle>Your details</CardTitle>
             </div>
             <div className="flex flex-wrap gap-2.5">{editActions}</div>
           </CardHeader>
@@ -160,9 +152,9 @@ export default function AccountProfile({ user }) {
                   {user.email}
                 </span>
                 {user.confirmed_at ? (
-                  <Tag tone="success">verified</Tag>
+                  <Tag tone="success">Verified</Tag>
                 ) : (
-                  <Tag tone="warning">not verified</Tag>
+                  <Tag tone="warning">Not verified</Tag>
                 )}
               </>
             )}
@@ -174,15 +166,12 @@ export default function AccountProfile({ user }) {
         <CardHeader>
           <div>
             <CardTitle>Security</CardTitle>
-            <CardDescription>
-              Review authentication and account access.
-            </CardDescription>
           </div>
         </CardHeader>
 
         <SettingRow
           label="Password"
-          hint="Update the password used to sign in to Form Delegate."
+          hint="What you use to sign in to Form Delegate."
         >
           <PasswordDialog
             isPending={isPending}

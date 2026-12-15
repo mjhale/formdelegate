@@ -108,11 +108,6 @@ async function BillingContent() {
           </div>
           <StatusTag status={overallStatus(billingUsage)} hideOk />
         </CardHeader>
-        <SettingRow label="Plan" hint="Your current workspace subscription.">
-          <strong className="text-base font-semibold">
-            {billingUsage.plan.name}
-          </strong>
-        </SettingRow>
         <UsageRow
           label="Forms"
           hint={limitLabel(billingUsage.usage.forms)}
@@ -140,9 +135,6 @@ async function BillingContent() {
         <CardHeader>
           <div>
             <CardTitle>Available plans</CardTitle>
-            <CardDescription>
-              Compare workspace limits and change plans when you need more room.
-            </CardDescription>
           </div>
         </CardHeader>
         <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-3.5 p-5">
@@ -159,10 +151,8 @@ async function BillingContent() {
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-3xl font-semibold leading-none">
-                    {plan.name}
-                  </h3>
-                  {current ? <Tag tone="warning">current plan</Tag> : null}
+                  <h3 className="text-xl font-semibold">{plan.name}</h3>
+                  {current ? <Tag tone="warning">Current plan</Tag> : null}
                 </div>
                 <ul
                   className={`mt-4 space-y-1.5 ${current ? 'text-[#e8ecf2]' : 'text-[#3b4658]'}`}
@@ -225,7 +215,7 @@ function UsageRow({
         />
       </div>
       <span className="tabular-nums text-meta">{used}</span>
-      <StatusTag status={status} />
+      <StatusTag status={status} hideOk />
     </SettingRow>
   );
 }
@@ -281,15 +271,15 @@ function limitLabel(usage: BillingCountUsage) {
 function statusLabel(status: BillingUsageStatus) {
   switch (status) {
     case 'blocked':
-      return 'blocked';
+      return 'Blocked';
     case 'over_limit':
-      return 'over limit';
+      return 'Over limit';
     case 'warning':
-      return 'near limit';
+      return 'Near limit';
     case 'unlimited':
-      return 'unlimited';
+      return 'Unlimited';
     default:
-      return 'within limit';
+      return 'Within limit';
   }
 }
 
