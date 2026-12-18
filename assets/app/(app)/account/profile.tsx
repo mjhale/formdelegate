@@ -237,7 +237,7 @@ function PasswordDialog({
                   </div>
                   {passwordState?.message ? (
                     <p
-                      className="mt-2 text-sm text-[#8d302b]"
+                      className={`mt-2 text-sm ${passwordState.ok ? 'text-[#2c6b3d]' : 'text-[#8d302b]'}`}
                       aria-live="polite"
                     >
                       {passwordState.message}

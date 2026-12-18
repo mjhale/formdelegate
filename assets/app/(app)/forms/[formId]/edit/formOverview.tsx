@@ -2,7 +2,6 @@ import type Form from 'types/form';
 import type Submission from 'types/submission';
 
 import Link from 'next/link';
-import { Suspense } from 'react';
 
 import { getProfileContext } from 'utils/profile';
 import { serverApiHost } from 'utils/serverApiHost';
@@ -28,7 +27,7 @@ export default function FormOverview({ form }: { form: Form }) {
           <strong className="font-semibold tabular-nums text-fd-navy">
             {form.submission_count.toLocaleString()}
           </strong>{' '}
-          {form.submission_count === 1 ? 'submission' : 'submissions'}
+          total {form.submission_count === 1 ? 'submission' : 'submissions'}
         </span>
         <span>
           · Created{' '}
@@ -45,9 +44,7 @@ export default function FormOverview({ form }: { form: Form }) {
           in the settings below.
         </p>
       )}
-      <Suspense fallback={null}>
-        <LatestSubmissions formId={form.id} />
-      </Suspense>
+      <LatestSubmissions formId={form.id} />
     </section>
   );
 }
@@ -76,7 +73,7 @@ async function LatestSubmissions({ formId }: { formId: string }) {
   return (
     <>
       <h2 className="mt-5 text-[13px] font-medium text-fd-slate">
-        Latest submissions
+        Latest inbox submissions
       </h2>
       <ul className="mt-1 divide-y divide-fd-line border-y border-fd-line">
         {latest.slice(0, 3).map((submission) => {

@@ -27,7 +27,10 @@ export default function CopyToClipboardButton({
     <button
       aria-label={`Copy endpoint for ${form.name}`}
       className={clsx(
-        'inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&>svg]:size-4',
+        'inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 [&>svg]:size-4',
+        appearance === 'cream'
+          ? 'focus-visible:outline-fd-coral'
+          : 'focus-visible:outline-brand',
         appearances[appearance]
       )}
       onClick={async () => {

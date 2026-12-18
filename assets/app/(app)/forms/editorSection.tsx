@@ -31,12 +31,13 @@ export default function EditorSection({
 }) {
   return (
     <section
-      aria-labelledby={id}
+      id={id}
+      aria-labelledby={`${id}-title`}
       data-invalid={invalid || undefined}
       className="min-w-0 scroll-mt-20 rounded-[18px] border border-fd-sand bg-white p-5 sm:p-8"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id={id} className="text-lg font-semibold">
+        <h2 id={`${id}-title`} className="text-lg font-semibold">
           {title}
         </h2>
         {invalid && <p className="text-meta text-[#b3261e]">Check settings</p>}

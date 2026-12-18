@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 
+import { fontVariables } from './(site)/_components/fonts';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#b83f38',
+  themeColor: '#13203a',
 };
 
 export default function RootLayout({
@@ -27,7 +28,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className="bg-[#fbf6ea] selection:bg-[#f2c7c2] selection:text-[#431715]"
+      className={`${fontVariables} bg-fd-cream font-sans selection:bg-fd-peach selection:text-fd-navy`}
     >
       <body className="group/app min-w-[320px] antialiased data-[menu-open=true]:overflow-hidden">
         {children}

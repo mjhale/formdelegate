@@ -25,6 +25,7 @@ import WebhookIntegrations from './webhookIntegrations';
 import EditorSection, {
   editorSections,
   editorHintClass,
+  editorErrorClass,
   editorLabelClass,
 } from './editorSection';
 import { ChevronDown, Inbox, Plus } from 'lucide-react';
@@ -154,9 +155,11 @@ const statusLabels = {
 function FormSwitcher({
   forms,
   current,
+  isDirty,
 }: {
   forms: FormFilterMetadata[];
   current: string;
+  isDirty: boolean;
 }) {
   const router = useRouter();
   return (
@@ -166,9 +169,14 @@ function FormSwitcher({
         className="absolute inset-0 w-full cursor-pointer opacity-0"
         aria-label="Choose form to edit"
         value={current}
-        onChange={(event) =>
-          router.push(`/forms/${event.currentTarget.value}/edit`)
-        }
+        onChange={(event) => {
+          if (
+            isDirty &&
+            !window.confirm('Discard unsaved changes and switch forms?')
+          )
+            return;
+          router.push(`/forms/${event.currentTarget.value}/edit`);
+        }}
       >
         {forms.map((item) => (
           <option key={item.id} value={item.id}>
@@ -285,6 +293,10 @@ export default function Form({
     reverifyState.reverifyRequestId === activeReverifyRequestId
       ? reverifyState
       : initialState;
+  const formErrors = [
+    ...(errors?._errors ?? []),
+    ...(activeReverifyState.errors?._errors ?? []),
+  ];
   const reverifyStatusUpdates =
     activeReverifyState.emailIntegrationStatusUpdates;
 
@@ -336,13 +348,13 @@ export default function Form({
   return (
     <>
       <header className="mb-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <div className="min-w-0">
-          <h1 className="relative font-display text-3xl font-medium tracking-tight [overflow-wrap:anywhere] focus-within:outline-2 focus-within:outline-brand sm:text-4xl app-bar:has-[select]:pr-7">
+        <div className="relative flex min-h-11 min-w-0 items-center focus-within:outline-2 focus-within:outline-brand app-bar:has-[select]:min-w-11 app-bar:has-[select]:pr-7">
+          <h1 className="font-display text-3xl font-medium tracking-tight [overflow-wrap:anywhere] sm:text-4xl">
             {form?.name || 'Create form'}
-            {form?.id && forms?.length > 1 && (
-              <FormSwitcher forms={forms} current={form.id} />
-            )}
           </h1>
+          {form?.id && forms?.length > 1 && (
+            <FormSwitcher forms={forms} current={form.id} isDirty={isDirty} />
+          )}
         </div>
         {form?.id && (
           <ButtonLink href={`/submissions?form[]=${form.id}`}>
@@ -400,6 +412,17 @@ export default function Form({
               className="m-0 flex min-w-0 flex-col gap-6 border-0 p-0"
               disabled={isReverifyPending || isPending}
             >
+              {formErrors.length > 0 && (
+                <section
+                  role="alert"
+                  data-invalid
+                  className={`scroll-mt-20 rounded-xl border border-[#f1c4bf] bg-[#fdecea] p-4 ${editorErrorClass}`}
+                >
+                  {formErrors.map((error, index) => (
+                    <p key={index}>{error}</p>
+                  ))}
+                </section>
+              )}
               <EditorSection
                 id="general-settings-heading"
                 title="Basics"
@@ -596,20 +619,15 @@ export default function Form({
                 choiceControl={choiceControl}
                 editorButton={editorButton}
               />
-              {[
-                ...(errors?._errors ?? []),
-                ...(activeReverifyState.errors?._errors ?? []),
-              ].map((error, index) => (
-                <p
-                  key={index}
-                  role="alert"
-                  className="mt-4 text-sm text-[#b3261e]"
-                >
-                  {error}
-                </p>
-              ))}
               <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 border-t border-fd-line bg-white py-4">
-                <p aria-live="polite" className={editorHintClass}>
+                <p
+                  aria-live="polite"
+                  className={
+                    state?.message && Object.keys(errors ?? {}).length
+                      ? editorErrorClass
+                      : editorHintClass
+                  }
+                >
                   {state?.message ||
                     (isDirty
                       ? 'Unsaved changes'

@@ -47,7 +47,7 @@ export default function SupportOption({
         {bands[band]}
       </svg>
       <div className="flex flex-1 flex-col px-5 pb-[18px] pt-4">
-        <h3 className="text-lg font-semibold">{title}</h3>
+        <h2 className="text-lg font-semibold">{title}</h2>
         <p className="mb-3 mt-1 text-fd-slate">{description}</p>
         <div className="mt-auto">{children}</div>
       </div>

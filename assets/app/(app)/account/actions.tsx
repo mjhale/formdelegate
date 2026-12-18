@@ -209,6 +209,7 @@ export async function updatePasswordAction(_currentState, formData: FormData) {
   revalidatePath('/account');
 
   return {
+    ok: true,
     message: 'Password updated.',
     errors: {},
   };

@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 
 import { displayFontVariable } from './_components/displayFont';
-import { fontVariables } from './_components/fonts';
 import SiteFooter from './_components/siteFooter';
 import SiteHeader from './_components/siteHeader';
 
@@ -12,7 +11,7 @@ export default function SiteLayout({
 }) {
   return (
     <div
-      className={`${fontVariables} ${displayFontVariable} min-h-screen w-full overflow-hidden bg-white font-sans text-fd-navy`}
+      className={`${displayFontVariable} min-h-screen w-full overflow-hidden bg-white font-sans text-fd-navy`}
     >
       <SiteHeader />
       <main>{children}</main>

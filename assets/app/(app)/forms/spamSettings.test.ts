@@ -42,8 +42,12 @@ describe('spam settings', () => {
       })
     );
     assert.match(markup, /\/f\/form-id/);
-    assert.equal(markup.match(/<section aria-labelledby=/g)?.length, 5);
+    assert.equal(markup.match(/<section[^>]* aria-labelledby=/g)?.length, 5);
     assert.match(markup, /href="#outbound-webhooks-heading"/);
+    assert.match(
+      markup,
+      /<section[^>]*id="outbound-webhooks-heading"[^>]*scroll-mt-20/
+    );
     assert.match(markup, /default thank-you page/);
     assert.match(markup, /Balanced/);
   });

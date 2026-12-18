@@ -43,22 +43,25 @@ export default function TeamManagement({
   memberships: TeamMembership[];
   selectedTeam: Team;
 }) {
-  const [state, formAction] = useActionState(
-    teamManagementAction,
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const [state, formAction, pending] = useActionState(
+    async (previous: TeamManagementActionState, data: FormData) => {
+      const result = await teamManagementAction(previous, data);
+      if (result.intent === 'rename_team' && result.ok) setDraftName(null);
+      return result;
+    },
     initialState
   );
   const billingMemberCount = memberships.filter(
     (membership) => membership.is_billing_account
   ).length;
   const teamName = selectedTeam.name || 'Team';
-  const [renaming, setRenaming] = useState(false);
-  // A failed rename keeps the field open until the person cancels it.
   const [dismissedState, setDismissedState] = useState(state);
   const renameFailed =
     state.intent === 'rename_team' && !state.ok && state !== dismissedState;
-  const showRenameForm = canManageTeam && (renaming || renameFailed);
+  const showRenameForm = canManageTeam && draftName !== null;
   const stopRenaming = () => {
-    setRenaming(false);
+    setDraftName(null);
     setDismissedState(state);
   };
 
@@ -79,7 +82,7 @@ export default function TeamManagement({
 
       <AccountNav />
 
-      {state.message ? (
+      {state.message && state !== dismissedState ? (
         <p
           aria-live="polite"
           className={`mt-5 rounded-[10px] border px-3.5 py-3 text-sm ${
@@ -111,23 +114,26 @@ export default function TeamManagement({
         >
           {showRenameForm ? (
             <form
-              action={(formData) => {
-                formAction(formData);
-                setRenaming(false);
-              }}
+              action={formAction}
               className="flex w-full max-w-[460px] flex-wrap items-start justify-end gap-2.5"
             >
               <input type="hidden" name="intent" value="rename_team" />
               <Input
                 aria-describedby="team-name-error"
                 className="flex-[1_1_220px]"
-                defaultValue={teamName}
+                value={draftName}
+                onChange={(event) => setDraftName(event.target.value)}
+                readOnly={pending}
                 id="team-name"
                 name="name"
                 type="text"
                 autoFocus
               />
-              <ActionButton type="button" onClick={stopRenaming}>
+              <ActionButton
+                type="button"
+                disabled={pending}
+                onClick={stopRenaming}
+              >
                 Cancel
               </ActionButton>
               <SubmitButton pendingLabel="Saving…" variant="primary">
@@ -138,13 +144,16 @@ export default function TeamManagement({
             <>
               <span className="text-base">{teamName}</span>
               {canManageTeam ? (
-                <ActionButton type="button" onClick={() => setRenaming(true)}>
+                <ActionButton
+                  type="button"
+                  onClick={() => setDraftName(teamName)}
+                >
                   Rename
                 </ActionButton>
               ) : null}
             </>
           )}
-          {state.intent === 'rename_team' ? (
+          {showRenameForm && renameFailed ? (
             <FieldErrors errors={state.errors.name} id="team-name-error" />
           ) : null}
         </SettingRow>
@@ -171,15 +180,23 @@ export default function TeamManagement({
           </div>
         </CardHeader>
         <div className="overflow-x-auto">
-          <table className={tableClass}>
-            <thead>
-              <tr>
-                <th scope="col">Member</th>
-                <th scope="col">Role</th>
-                {canManageTeam ? <th scope="col">Actions</th> : null}
+          <table role="table" className={tableClass}>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">
+                  Member
+                </th>
+                <th role="columnheader" scope="col">
+                  Role
+                </th>
+                {canManageTeam ? (
+                  <th role="columnheader" scope="col">
+                    Actions
+                  </th>
+                ) : null}
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {memberships.map((membership) => (
                 <MemberRow
                   billingMemberCount={billingMemberCount}
@@ -236,16 +253,24 @@ export default function TeamManagement({
 
           {invitations.length > 0 ? (
             <div className="overflow-x-auto">
-              <table className={tableClass}>
-                <thead>
-                  <tr>
-                    <th scope="col">Email</th>
-                    <th scope="col">Invited by</th>
-                    <th scope="col">Expires</th>
-                    <th scope="col">Actions</th>
+              <table role="table" className={tableClass}>
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th role="columnheader" scope="col">
+                      Email
+                    </th>
+                    <th role="columnheader" scope="col">
+                      Invited by
+                    </th>
+                    <th role="columnheader" scope="col">
+                      Expires
+                    </th>
+                    <th role="columnheader" scope="col">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {invitations.map((invitation) => (
                     <InvitationRow
                       formAction={formAction}
@@ -271,7 +296,7 @@ export default function TeamManagement({
 // On phones each row stacks: the first cell on its own line, then the rest
 // with the actions pushed to the right, so nothing scrolls out of view.
 const tableClass = [
-  'w-full min-w-[520px] [border-collapse:collapse] [&_td:last-child]:text-right [&_td]:border-t [&_td]:border-fd-line [&_td]:px-5 [&_td]:py-3 [&_td]:align-middle [&_th:last-child]:text-right [&_th]:px-5 [&_th]:py-3 [&_th]:text-left [&_th]:font-medium [&_th]:text-xs [&_th]:uppercase [&_th]:tracking-[0.06em] [&_th]:text-fd-slate',
+  'w-full min-w-[520px] [&_td]:[overflow-wrap:anywhere] max-sm:[&_td]:min-w-0 [border-collapse:collapse] [&_td:last-child]:text-right [&_td]:border-t [&_td]:border-fd-line [&_td]:px-5 [&_td]:py-3 [&_td]:align-middle [&_th:last-child]:text-right [&_th]:px-5 [&_th]:py-3 [&_th]:text-left [&_th]:font-medium [&_th]:text-xs [&_th]:uppercase [&_th]:tracking-[0.06em] [&_th]:text-fd-slate',
   'max-sm:block max-sm:min-w-0 max-sm:[&_tbody]:block max-sm:[&_thead]:sr-only',
   'max-sm:[&_tr]:flex max-sm:[&_tr]:flex-wrap max-sm:[&_tr]:items-center max-sm:[&_tr]:gap-x-4 max-sm:[&_tr]:gap-y-1.5 max-sm:[&_tr]:border-t max-sm:[&_tr]:border-fd-line max-sm:[&_tr]:px-5 max-sm:[&_tr]:py-3',
   'max-sm:[&_td:first-child]:basis-full max-sm:[&_td:last-child]:ml-auto max-sm:[&_td]:border-0 max-sm:[&_td]:p-0',
@@ -327,8 +352,8 @@ function MemberRow({
     (!membership.is_billing_account || billingMemberCount > 1);
 
   return (
-    <tr>
-      <td>
+    <tr role="row">
+      <td role="cell">
         <div className="flex items-center gap-3">
           <span
             aria-hidden="true"
@@ -349,11 +374,11 @@ function MemberRow({
           </div>
         </div>
       </td>
-      <td>
+      <td role="cell">
         <Tag>{membership.is_billing_account ? 'Billing admin' : 'Member'}</Tag>
       </td>
       {canManageTeam ? (
-        <td>
+        <td role="cell">
           <div className="flex flex-wrap justify-end gap-x-5">
             {canChangeRole ? (
               <form action={formAction}>
@@ -403,15 +428,23 @@ function InvitationRow({
   invitation: TeamInvitation;
 }) {
   return (
-    <tr>
-      <td className="[overflow-wrap:anywhere]">{invitation.email}</td>
-      <td>
+    <tr role="row">
+      <td role="cell" className="[overflow-wrap:anywhere]">
+        {invitation.email}
+      </td>
+      <td role="cell">
+        <span className="sm:hidden" aria-hidden="true">
+          Invited by{' '}
+        </span>
         {invitation.inviter?.name || invitation.inviter?.email || 'Unknown'}
       </td>
-      <td className="tabular-nums text-meta">
+      <td role="cell" className="tabular-nums text-meta">
+        <span className="sm:hidden" aria-hidden="true">
+          Expires{' '}
+        </span>
         {formatDate(invitation.expires_at)}
       </td>
-      <td>
+      <td role="cell">
         <form action={formAction}>
           <input type="hidden" name="intent" value="cancel_invitation" />
           <input type="hidden" name="invitation_id" value={invitation.id} />
@@ -456,7 +489,7 @@ function FieldErrors({ errors, id }: { errors?: string[]; id: string }) {
   return (
     <div
       aria-live="polite"
-      className="mt-1.5 basis-full text-right text-sm text-[#b3261e]"
+      className="mt-1.5 basis-full text-sm text-[#b3261e]"
       id={id}
     >
       {errors.map((error) => (

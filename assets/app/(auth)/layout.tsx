@@ -1,6 +1,5 @@
 import Link from 'next/link';
 
-import { fontVariables } from '../(site)/_components/fonts';
 import { LogoMark } from '../(site)/_components/logo';
 import { Stripes } from '../(site)/_components/midCentury';
 
@@ -16,9 +15,7 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div
-      className={`${fontVariables} flex min-h-screen flex-col bg-fd-cream font-sans text-fd-navy`}
-    >
+    <div className="flex min-h-screen flex-col bg-fd-cream font-sans text-fd-navy">
       <header className="flex justify-center px-6 pb-9 pt-12">
         <Link
           href="/"
