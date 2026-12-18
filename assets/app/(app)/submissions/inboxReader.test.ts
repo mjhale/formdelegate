@@ -118,8 +118,8 @@ describe('real submissions inbox', () => {
         })
       );
     const tracked = render(async () => {});
-    // The first row is open in the reader, so only the second is unread.
-    assert.equal(tracked.match(/>Unread</g)?.length, 1);
+    // Before hydration the viewport is unknown. Preserve both mobile dots.
+    assert.equal(tracked.match(/>Unread</g)?.length, 2);
     assert.match(tracked, /Unread<\/span><\/span><span[^>]*>New sender/);
     assert.ok(tracked.includes('Mark unread'));
     const untracked = render();

@@ -100,7 +100,7 @@ async function SubmissionsContent({
   ]);
   if ('errorType' in result) {
     return (
-      <>
+      <div className="mx-auto max-w-[1080px] px-[clamp(16px,3vw,40px)] py-7">
         <h1 className="font-display text-3xl font-semibold">Inbox</h1>
         <div className="mt-6 rounded-xl border border-[#f6d6ca] bg-[#fff6f2] p-4">
           <p>The form filter in this URL is invalid.</p>
@@ -111,7 +111,7 @@ async function SubmissionsContent({
             Open inbox
           </Link>
         </div>
-      </>
+      </div>
     );
   }
   // Reviewing the last item on a page can remove that page.
@@ -138,6 +138,7 @@ async function SubmissionsContent({
         view,
         selectedForms,
       ])}
+      unverified={!profileContext.profile.user.confirmed_at}
       teamId={profileContext.selectedTeam.id}
       reviewCount={counts?.review}
       unreadCount={counts?.unread}

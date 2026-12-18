@@ -3,6 +3,12 @@
 // exactly one of them.
 export type SubmissionView = 'inbox' | 'review' | 'spam';
 
+export const viewLabels = {
+  inbox: 'Inbox',
+  review: 'Needs review',
+  spam: 'Spam',
+};
+
 export type SubmissionsSearchParams = {
   query?: string;
   view?: string;

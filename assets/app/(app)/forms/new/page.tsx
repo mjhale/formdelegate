@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { connection } from 'next/server';
+import { getProfileContext } from 'utils/profile';
+import EmailVerificationWarning from '../../_components/emailVerificationWarning';
 import { Suspense } from 'react';
 
 import { createForm } from '../actions';
@@ -16,10 +17,18 @@ export default function NewFormPage() {
 }
 
 async function NewForm() {
-  // Prerendering otherwise leaves this action-backed editor empty.
-  await connection();
-
-  return <Form form={null} saveFormAction={createForm} />;
+  const { profile } = await getProfileContext();
+  return (
+    <Form
+      form={null}
+      overview={
+        !profile.user.confirmed_at ? (
+          <EmailVerificationWarning className="mb-6" />
+        ) : null
+      }
+      saveFormAction={createForm}
+    />
+  );
 }
 
 export const metadata: Metadata = {

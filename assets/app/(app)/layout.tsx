@@ -6,12 +6,12 @@ import { Suspense } from 'react';
 import { getProfileContext } from 'utils/profile';
 
 import { displayFontVariable } from '../(site)/_components/displayFont';
-import { fontVariables } from '../(site)/_components/fonts';
 import { initials } from './_components/appStyles';
 import MobileMenu from './_components/mobileMenu';
 import NavBar, { sidebarClass } from './_components/navbar';
 import { PageHeaderSkeleton } from './_components/skeletons';
 import WorkspaceContent from './_components/workspaceContent';
+import { DetailViewProvider } from './submissions/detailView';
 import { getFormNames, getViewCounts } from './submissions/mailbox';
 
 const footerLinkClass =
@@ -24,62 +24,64 @@ export default function DashboardLayout({
 }) {
   return (
     <div
-      className={`${fontVariables} ${displayFontVariable} min-h-screen bg-white font-sans text-sm text-fd-navy`}
+      className={`${displayFontVariable} min-h-screen bg-white font-sans text-sm text-fd-navy`}
     >
-      <Suspense fallback={<NavBarFallback />}>
-        <AuthenticatedNavBar />
-      </Suspense>
+      <DetailViewProvider>
+        <Suspense fallback={<NavBarFallback />}>
+          <AuthenticatedNavBar />
+        </Suspense>
 
-      <div className="flex min-h-screen min-w-0 flex-col min-[56rem]:pl-[clamp(196px,18vw,232px)] app-bar:pt-14">
-        <Suspense
-          fallback={
-            <div className="p-6">
-              <PageHeaderSkeleton />
-            </div>
-          }
-        >
-          <WorkspaceContent
-            footer={
-              <footer className="mx-auto w-full max-w-[1360px] px-[clamp(16px,3vw,40px)] pb-4 text-xs text-fd-slate">
-                {/* In the same 1080px column as every page above it. */}
-                <div className="mx-auto flex max-w-[1080px] flex-wrap gap-x-5">
-                  <a
-                    href="https://github.com/mjhale/formdelegate"
-                    className={footerLinkClass}
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    GitHub
-                  </a>
-                  <Link
-                    href="/privacy"
-                    className={footerLinkClass}
-                    prefetch={false}
-                  >
-                    Privacy Policy
-                  </Link>
-                  <Link
-                    href="/tos"
-                    className={footerLinkClass}
-                    prefetch={false}
-                  >
-                    Terms of Service
-                  </Link>
-                  <Link
-                    href="/contact"
-                    className={footerLinkClass}
-                    prefetch={false}
-                  >
-                    Contact
-                  </Link>
-                </div>
-              </footer>
+        <div className="flex min-h-screen min-w-0 flex-col min-[56rem]:pl-[clamp(196px,18vw,232px)] app-bar:pt-14">
+          <Suspense
+            fallback={
+              <div className="p-6">
+                <PageHeaderSkeleton />
+              </div>
             }
           >
-            {children}
-          </WorkspaceContent>
-        </Suspense>
-      </div>
+            <WorkspaceContent
+              footer={
+                <footer className="mx-auto w-full max-w-[1360px] px-[clamp(16px,3vw,40px)] pb-4 text-xs text-fd-slate">
+                  {/* In the same 1080px column as every page above it. */}
+                  <div className="mx-auto flex max-w-[1080px] flex-wrap gap-x-5">
+                    <a
+                      href="https://github.com/mjhale/formdelegate"
+                      className={footerLinkClass}
+                      target="_blank"
+                      rel="noopener"
+                    >
+                      GitHub
+                    </a>
+                    <Link
+                      href="/privacy"
+                      className={footerLinkClass}
+                      prefetch={false}
+                    >
+                      Privacy Policy
+                    </Link>
+                    <Link
+                      href="/tos"
+                      className={footerLinkClass}
+                      prefetch={false}
+                    >
+                      Terms of Service
+                    </Link>
+                    <Link
+                      href="/contact"
+                      className={footerLinkClass}
+                      prefetch={false}
+                    >
+                      Contact
+                    </Link>
+                  </div>
+                </footer>
+              }
+            >
+              {children}
+            </WorkspaceContent>
+          </Suspense>
+        </div>
+      </DetailViewProvider>
     </div>
   );
 }

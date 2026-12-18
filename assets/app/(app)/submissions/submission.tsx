@@ -3,7 +3,7 @@
 import type Submission from 'types/submission';
 import type { FileUploadField } from 'types/submission';
 import { Check, ChevronDown, Copy, Paperclip, Reply } from 'lucide-react';
-import { useState } from 'react';
+import { useOptimistic, useState } from 'react';
 import Link from 'next/link';
 import FormMark from '../_components/formMark';
 import { Button, ButtonAnchor } from '../_components/button';
@@ -18,12 +18,24 @@ import ModerationDetails, {
 export { messageParts };
 export type ReviewAction = (data: FormData) => Promise<void>;
 
+export function useModeration() {
+  // Form actions run in a transition. Disable all verdicts immediately,
+  // including buttons in the other form, until revalidation completes.
+  const [moderating, setModerating] = useOptimistic(false);
+  function moderate(action: ReviewAction, data: FormData) {
+    setModerating(true);
+    return action(data);
+  }
+  return { moderating, moderate };
+}
+
 export function SubmissionDetailsView({
   submission: s,
   formIndex,
   onApprove,
   onSpam,
   onMarkUnread,
+  moderating = false,
   currentUserId,
   children,
 }: {
@@ -31,6 +43,7 @@ export function SubmissionDetailsView({
   formIndex?: number;
   onApprove?: ReviewAction;
   onSpam?: ReviewAction;
+  moderating?: boolean;
   onMarkUnread?: () => void;
   currentUserId?: number;
   children?: React.ReactNode;
@@ -124,7 +137,7 @@ export function SubmissionDetailsView({
               {onApprove && (
                 <form action={onApprove}>
                   <input type="hidden" name="submissionSelect" value={s.id} />
-                  <Button variant="primary" type="submit">
+                  <Button variant="primary" type="submit" disabled={moderating}>
                     {isSpam(s) ? 'Not spam' : 'Approve'}
                   </Button>
                 </form>
@@ -132,7 +145,9 @@ export function SubmissionDetailsView({
               {onSpam && !isSpam(s) && (
                 <form action={onSpam}>
                   <input type="hidden" name="submissionSelect" value={s.id} />
-                  <Button type="submit">Mark as spam</Button>
+                  <Button type="submit" disabled={moderating}>
+                    Mark as spam
+                  </Button>
                 </form>
               )}
             </div>
@@ -192,7 +207,8 @@ export function SubmissionDetailsView({
                   <input type="hidden" name="submissionSelect" value={s.id} />
                   <button
                     type="submit"
-                    className="min-h-11 text-xs text-fd-slate hover:text-brand"
+                    disabled={moderating}
+                    className="min-h-11 text-xs text-fd-slate hover:text-brand disabled:opacity-45"
                   >
                     Mark as spam
                   </button>

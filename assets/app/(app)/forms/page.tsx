@@ -11,7 +11,6 @@ import { getProfileContext } from 'utils/profile';
 import { publicFormEndpoint } from 'utils/publicFormEndpoint';
 import { serverApiHost } from 'utils/serverApiHost';
 
-import AsyncPanelErrorBoundary from '../_components/asyncPanelErrorBoundary';
 import EmailVerificationWarning from '../_components/emailVerificationWarning';
 import FormMark from '../_components/formMark';
 import { ButtonLink } from '../_components/button';
@@ -48,23 +47,17 @@ async function fetchForms(): Promise<Form[]> {
 
 export default function FormsPage() {
   return (
-    <>
-      <AsyncPanelErrorBoundary title="Unable to check email verification.">
-        <Suspense fallback={null}>
-          <div className="mx-auto max-w-[1080px]">
-            <EmailVerificationWarning className="mb-6" />
-          </div>
-        </Suspense>
-      </AsyncPanelErrorBoundary>
-      <Suspense fallback={<FormsSkeleton />}>
-        <FormsList />
-      </Suspense>
-    </>
+    <Suspense fallback={<FormsSkeleton />}>
+      <FormsList />
+    </Suspense>
   );
 }
 
 async function FormsList() {
-  const forms = await fetchForms();
+  const [{ profile }, forms] = await Promise.all([
+    getProfileContext(),
+    fetchForms(),
+  ]);
   return (
     <div className="mx-auto max-w-[1080px]">
       <header className="mb-8 flex items-center justify-between gap-3">
@@ -78,6 +71,9 @@ async function FormsList() {
           </ButtonLink>
         )}
       </header>
+      {!profile.user.confirmed_at && (
+        <EmailVerificationWarning className="mb-6" />
+      )}
       {forms.length === 0 ? (
         <EmptyState
           title="Create your first form"
@@ -126,12 +122,15 @@ async function FormsList() {
                 ))}
               </p>
               <div className="mt-auto flex flex-wrap gap-2.5 pt-7">
-                <ButtonLink href={`/submissions?form[]=${form.id}`}>
+                <ButtonLink
+                  aria-label={`Open inbox for ${form.name}`}
+                  href={`/submissions?form[]=${form.id}`}
+                >
                   Open inbox
                 </ButtonLink>
                 <ButtonLink
                   href={`/forms/${form.id}/edit`}
-                  aria-label={`Edit ${form.name}`}
+                  aria-label={`Settings for ${form.name}`}
                 >
                   Settings
                 </ButtonLink>

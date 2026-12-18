@@ -8,11 +8,17 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { markRead, markSelectedAsHam, markSelectedAsSpam } from './actions';
-import { paginateSubmissionParams, type SubmissionView } from './filterParams';
+import {
+  submissionsHref,
+  paginateSubmissionParams,
+  type SubmissionView,
+} from './filterParams';
 import InboxReader from './inboxReader';
+import EmailVerificationWarning from '../_components/emailVerificationWarning';
 import Toolbar from './toolbar';
 
 export default function Submissions({
+  unverified,
   teamId,
   positionOffset,
   submissions,
@@ -26,6 +32,7 @@ export default function Submissions({
   currentPage,
   currentUserId,
 }: {
+  unverified: boolean;
   teamId: string;
   positionOffset: number;
   submissions: SubmissionType[];
@@ -57,7 +64,9 @@ export default function Submissions({
     setSelection(null);
     setReaderPage(read ? { page, last: delta < 0 } : null);
     router.replace(
-      `/submissions?${paginateSubmissionParams(new URLSearchParams(params), page)}`,
+      submissionsHref(
+        paginateSubmissionParams(new URLSearchParams(params), page)
+      ),
       { scroll: false }
     );
   };
@@ -75,14 +84,19 @@ export default function Submissions({
       }
       onPage={paging ? pageChange : undefined}
       toolbar={
-        <Toolbar
-          view={view}
-          reviewCount={reviewCount}
-          unreadCount={unreadCount}
-          forms={forms}
-          summary={formFilterSummary}
-          onSelection={setSelection}
-        />
+        <>
+          <Toolbar
+            view={view}
+            reviewCount={reviewCount}
+            unreadCount={unreadCount}
+            forms={forms}
+            summary={formFilterSummary}
+            onSelection={setSelection}
+          />
+          {unverified && (
+            <EmailVerificationWarning className="mb-4 max-md:mx-3 max-md:mt-3" />
+          )}
+        </>
       }
       pagination={
         paging && (

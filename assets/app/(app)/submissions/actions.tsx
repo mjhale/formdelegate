@@ -12,9 +12,11 @@ async function moderate(
   const { accessToken, profile } = await getProfileContext();
   // A notification can belong to a different workspace than the current one.
   assertTeamMembership(profile, teamId);
-  for (const value of formData.getAll('submissionSelect')) {
+  const ids = [...new Set(formData.getAll('submissionSelect').map(String))];
+  // Limit concurrent requests even if a caller submits more than one page.
+  const review = async (value: string) => {
     const response = await fetch(
-      `${serverApiHost}/v1/teams/${teamId}/submissions/${encodeURIComponent(String(value))}/${verdict}`,
+      `${serverApiHost}/v1/teams/${teamId}/submissions/${encodeURIComponent(value)}/${verdict}`,
       {
         method: 'PUT',
         headers: {
@@ -26,6 +28,9 @@ async function moderate(
     );
     if (!response.ok)
       throw new Error(`Unable to review submission (HTTP ${response.status}).`);
+  };
+  for (let i = 0; i < ids.length; i += 5) {
+    await Promise.all(ids.slice(i, i + 5).map(review));
   }
   revalidatePath('/submissions', 'layout');
 }

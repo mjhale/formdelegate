@@ -2,7 +2,9 @@ import type Submission from 'types/submission';
 
 // The sender, message and remaining fields of a submission, for a row or
 // the reader.
-export function messageParts(s: Submission) {
+export function messageParts(
+  s: Partial<Pick<Submission, 'sender' | 'body' | 'data'>>
+) {
   const entries = Object.entries(s.data ?? {});
   const fields = entries.filter(
     (e): e is [string, string] => typeof e[1] === 'string'

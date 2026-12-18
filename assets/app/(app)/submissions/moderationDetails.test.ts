@@ -6,6 +6,7 @@ import type Submission from 'types/submission';
 import ModerationDetails, {
   isHeld,
   moderationLabel,
+  statusLine,
 } from './moderationDetails';
 
 const make = (attrs: Partial<Submission>) =>
@@ -26,6 +27,34 @@ describe('submission moderation', () => {
       assert.equal(isHeld(s), held);
     }
     assert.equal(moderationLabel(make({ flagged_at: '2026-10-28' })), 'Spam');
+  });
+  it('describes automatic decisions and attributes manual verdicts', () => {
+    const approved = make({ moderation_status: 'approved', reviewed_by_id: 7 });
+    assert.equal(statusLine(approved, 7), 'Approved by you');
+    assert.equal(statusLine(approved, 8), 'Approved by a teammate');
+    assert.equal(
+      statusLine(make({ moderation_status: 'approved' })),
+      'Approved'
+    );
+    const flagged = { ...approved, flagged_at: '2026-11-01' };
+    assert.equal(statusLine(flagged, 7), 'Caught by the spam filter');
+    assert.equal(
+      statusLine({ ...flagged, reviewed_at: '2026-11-01' }, 7),
+      'Marked as spam by you'
+    );
+    assert.equal(
+      statusLine(make({ moderation_status: 'review' })),
+      'Held for review'
+    );
+    assert.equal(
+      statusLine(make({ moderation_status: 'pending' })),
+      'Waiting for the spam check'
+    );
+    assert.equal(
+      statusLine(make({ moderation_status: 'accepted' })),
+      'Passed the spam filter'
+    );
+    assert.equal(statusLine(make({ moderation_status: 'unclassified' })), null);
   });
   it('explains recovery, original reasons, and rule scores accessibly', () => {
     const markup = renderToStaticMarkup(

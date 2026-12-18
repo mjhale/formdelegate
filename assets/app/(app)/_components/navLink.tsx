@@ -5,7 +5,9 @@ import { Inbox, OctagonX, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 
+import { useDetailView } from '../submissions/detailView';
 import {
+  type SubmissionView,
   parseSubmissionView,
   setSubmissionFormFilters,
   setSubmissionView,
@@ -25,26 +27,32 @@ export default function WorkspaceLinks({
 }) {
   const path = usePathname();
   const params = useSearchParams();
-  const inbox = path.startsWith('/submissions');
+  const inbox = path === '/submissions';
+  const detailView = useDetailView();
   const view = inbox
     ? parseSubmissionView({
         view: params.get('view'),
         review: params.get('review'),
       })
-    : undefined;
+    : path.startsWith('/submissions/')
+      ? detailView
+      : undefined;
+  const filters = new URLSearchParams(inbox ? params : undefined);
+  const viewHref = (next: SubmissionView) =>
+    submissionsHref(setSubmissionView(filters, next));
   const selected = params.getAll('form[]');
   const items = [
     {
       label: 'Inbox',
       icon: Inbox,
-      href: '/submissions',
+      href: viewHref('inbox'),
       active: view === 'inbox',
       count: counts?.unread,
     },
     {
       label: 'Needs review',
       icon: ShieldCheck,
-      href: '/submissions?view=review',
+      href: viewHref('review'),
       active: view === 'review',
       count: counts?.review,
     },
@@ -52,7 +60,7 @@ export default function WorkspaceLinks({
     {
       label: 'Spam',
       icon: OctagonX,
-      href: '/submissions?view=spam',
+      href: viewHref('spam'),
       active: view === 'spam',
       count: counts?.spam,
       quiet: true,
@@ -116,7 +124,7 @@ export default function WorkspaceLinks({
             prefetch={false}
             href={submissionsHref(
               setSubmissionFormFilters(
-                setSubmissionView(new URLSearchParams(), view ?? 'inbox'),
+                setSubmissionView(filters, view ?? 'inbox'),
                 active && selected.length === 1 ? [] : [id]
               )
             )}

@@ -87,8 +87,7 @@ export default function Toolbar({
             className={tabClass}
             onClick={() => show('inbox')}
           >
-            Inbox
-            <TabCount count={unreadCount} />
+            Inbox <TabCount count={unreadCount} />
           </button>
           <button
             type="button"
@@ -96,8 +95,7 @@ export default function Toolbar({
             className={tabClass}
             onClick={() => show('review')}
           >
-            Needs review
-            <TabCount count={reviewCount} />
+            Needs review <TabCount count={reviewCount} />
           </button>
           <button
             type="button"

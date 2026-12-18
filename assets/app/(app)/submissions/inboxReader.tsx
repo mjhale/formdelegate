@@ -12,20 +12,29 @@ import {
   Paperclip,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import EmptyState from '../_components/emptyState';
 import FormMark from '../_components/formMark';
 import Highlight, { searchPreview } from './highlight';
+import { viewLabels } from './filterParams';
 import { useHydrated } from './localTime';
 import {
   messageParts,
   SubmissionDetailsView,
   type ReviewAction,
+  useModeration,
 } from './submission';
 
+const desktopQuery = '(width >= 48rem)';
+function subscribeToWidth(change: () => void) {
+  const media = window.matchMedia(desktopQuery);
+  media.addEventListener('change', change);
+  return () => media.removeEventListener('change', change);
+}
+
 const bulkButton =
-  'min-h-9 rounded-full border border-[#d5dbe3] bg-white px-3 font-medium hover:border-fd-slate';
+  'min-h-11 disabled:opacity-45 rounded-full border border-[#d5dbe3] bg-white px-3 font-medium hover:border-fd-slate';
 const iconButton =
   'grid size-11 shrink-0 place-items-center rounded-full hover:bg-fd-cream disabled:opacity-35';
 export default function InboxReader({
@@ -79,6 +88,13 @@ export default function InboxReader({
     initialMessage === 'last' ? (submissions.at(-1)?.id ?? null) : null
   );
   const [mobileReader, setMobileReader] = useState(!!initialMessage);
+  const desktop = useSyncExternalStore(
+    subscribeToWidth,
+    () => window.matchMedia(desktopQuery).matches,
+    () => false
+  );
+  const readerOpen = desktop || mobileReader;
+  const { moderating, moderate } = useModeration();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   // The submission the member marked unread while it was open.
   const [keptUnread, setKeptUnread] = useState<string | null>(null);
@@ -96,31 +112,36 @@ export default function InboxReader({
     forms?.findIndex((form) => form.id === id) ?? 0;
 
   useEffect(() => {
-    if (!active) return;
+    if (!active?.id || !readerOpen) return;
     if (reader.current) reader.current.scrollTop = 0;
-    if (mobileReader && window.matchMedia('(width < 48rem)').matches) {
+    if (!desktop) {
       reader.current?.querySelector('button')?.focus({ preventScroll: true });
     } else {
       activeRow.current?.scrollIntoView({ block: 'nearest' });
     }
-  }, [active, mobileReader]);
+  }, [active?.id, readerOpen, desktop]);
 
   // Showing a submission in the reader reads it. On a phone the reader only
   // shows after a row is opened.
   const activeUnread = active?.read === false && active.id !== keptUnread;
   useEffect(() => {
-    if (!onRead || !active || !activeUnread) return;
+    if (!onRead || !readerOpen || !active || !activeUnread) return;
     if (markedRead.current.has(active.id)) return;
-    if (!mobileReader && window.matchMedia('(width < 48rem)').matches) return;
     markedRead.current.add(active.id);
     void onRead([active.id], true);
-  }, [onRead, active, activeUnread, mobileReader]);
+  }, [onRead, active, activeUnread, readerOpen]);
 
-  function markUnread(id: string) {
-    markedRead.current.delete(id);
-    setKeptUnread(id);
-    void onRead?.([id], false);
+  function changeReadState(ids: string[], read: boolean) {
+    for (const id of ids) {
+      if (read) markedRead.current.add(id);
+      else markedRead.current.delete(id);
+    }
+    if (active && ids.includes(active.id)) {
+      setKeptUnread(read ? null : active.id);
+    }
+    void onRead?.(ids, read);
   }
+
   function open(id: string) {
     setKeptUnread(null);
     setActiveId(id);
@@ -231,7 +252,7 @@ export default function InboxReader({
                         type="button"
                         className={bulkButton}
                         onClick={() => {
-                          void onRead([...selected], selectedUnread);
+                          changeReadState([...selected], selectedUnread);
                           onSelection(null);
                         }}
                       >
@@ -245,9 +266,10 @@ export default function InboxReader({
                             key={label}
                             type="submit"
                             form="submissions_management"
+                            disabled={moderating}
                             className={bulkButton}
                             formAction={async (data) => {
-                              await action(data);
+                              await moderate(action, data);
                               onSelection(null);
                             }}
                           >
@@ -271,14 +293,14 @@ export default function InboxReader({
               className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin] max-md:bg-white"
             >
               {submissions.map((s) => {
-                const { sender, body, extra, files } = messageParts(s);
-                const isActive = active === s;
+                const { sender, body, extra, files, fields } = messageParts(s);
+                const isActive = readerOpen && active === s;
                 // The open submission reads as read at once, before the server
                 // confirms it. Phones hide the list while the reader is open.
                 const unread =
-                  !!onRead && s.read === false && !(isActive && activeUnread);
-                const settles = unread && isActive && s.id !== keptUnread;
-                const { fields } = messageParts(s);
+                  !!onRead &&
+                  s.read === false &&
+                  (!isActive || s.id === keptUnread);
                 const preview = searchPreview(
                   body ||
                     extra
@@ -320,7 +342,7 @@ export default function InboxReader({
                     <button
                       type="button"
                       aria-pressed={isActive}
-                      ref={isActive ? activeRow : undefined}
+                      ref={active === s ? activeRow : undefined}
                       onClick={() => open(s.id)}
                       className={clsx(
                         'grid min-w-0 flex-1 gap-1.5 py-4 pr-5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand',
@@ -338,12 +360,7 @@ export default function InboxReader({
                           )}
                         >
                           {unread && (
-                            <span
-                              className={clsx(
-                                'size-2 shrink-0 rounded-full bg-fd-flame',
-                                settles && 'md:hidden'
-                              )}
-                            >
+                            <span className="size-2 shrink-0 rounded-full bg-fd-flame">
                               <span className="sr-only">Unread</span>
                             </span>
                           )}
@@ -366,8 +383,7 @@ export default function InboxReader({
                         <span
                           className={clsx(
                             'truncate text-[13px]',
-                            unread ? 'text-fd-navy' : 'text-fd-slate',
-                            settles && 'md:text-fd-slate'
+                            unread ? 'text-fd-navy' : 'text-fd-slate'
                           )}
                         >
                           <Highlight text={preview} query={query} />
@@ -397,14 +413,18 @@ export default function InboxReader({
                   <ListChecks size={15} />
                   Select
                 </button>
-                {pagination || <span>End of inbox</span>}
+                {pagination || (
+                  <span>
+                    End of{' '}
+                    {filtered ? 'results' : viewLabels[view].toLowerCase()}
+                  </span>
+                )}
               </div>
             )}
           </div>
           {active && (
             <div
               ref={reader}
-              aria-live="polite"
               className={clsx(
                 'min-h-0 min-w-0 overflow-y-auto px-[clamp(18px,3vw,40px)]',
                 !mobileReader && 'hidden md:block'
@@ -415,11 +435,11 @@ export default function InboxReader({
                 <button
                   type="button"
                   onClick={back}
-                  aria-label="Back to inbox"
+                  aria-label={`Back to ${viewLabels[view].toLowerCase()}`}
                   className="flex min-h-11 items-center gap-1.5 font-medium md:hidden"
                 >
                   <ArrowLeft size={16} />
-                  Inbox
+                  {viewLabels[view]}
                 </button>
                 <Link
                   href={`/forms/${active.form.id}/edit`}
@@ -457,12 +477,13 @@ export default function InboxReader({
                 key={active.id}
                 submission={active}
                 formIndex={formIndex(active.form.id)}
-                onApprove={onApprove}
-                onSpam={onSpam}
+                onApprove={onApprove && ((data) => moderate(onApprove, data))}
+                onSpam={onSpam && ((data) => moderate(onSpam, data))}
+                moderating={moderating}
                 currentUserId={currentUserId}
                 onMarkUnread={
                   onRead && active.id !== keptUnread
-                    ? () => markUnread(active.id)
+                    ? () => changeReadState([active.id], false)
                     : undefined
                 }
               >
