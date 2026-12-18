@@ -9,7 +9,7 @@ const notificationSubmissionId = '40404040-4040-4040-8040-404040404040';
 
 const corsHeaders = {
   'Access-Control-Allow-Headers': 'Accept, Content-Type',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
   'Access-Control-Allow-Origin': frontendOrigin,
 };
 
@@ -37,6 +37,121 @@ async function readJson(request) {
 
 async function readForm(request) {
   return new URLSearchParams(await readBody(request));
+}
+
+// Keep state across revalidations without sharing mutations between parallel tests.
+const mailboxes = new Map();
+function mailbox(token, teamId) {
+  const key = `${token}/${teamId}`;
+  if (!mailboxes.has(key)) {
+    const notification = teamId === notificationTeamId;
+    const form = {
+      id: '10101010-1010-4010-8010-101010101010',
+      name: notification ? 'Notifications contact form' : 'Workshop',
+      team_id: teamId,
+      submission_count: notification ? 1 : 2,
+      inserted_at: '2026-11-01T10:00:00Z',
+      updated_at: '2026-11-01T10:00:00Z',
+      submission_source_policy: 'unrestricted',
+      email_integrations: [],
+      webhook_integrations: [],
+    };
+    const submissions = notification
+      ? [
+          {
+            id: notificationSubmissionId,
+            form,
+            data: { message: 'Message for the notifications team' },
+            inserted_at: '2026-12-01T10:00:00Z',
+            moderation_status: 'accepted',
+            read: false,
+          },
+        ]
+      : [
+          {
+            id: '20202020-2020-4020-8020-202020202020',
+            form,
+            sender: 'Mina Castillo',
+            body: 'Are there two places left?',
+            data: {
+              email: 'mina@example.test',
+              message: 'Are there two places left?',
+            },
+            inserted_at: '2026-12-01T10:00:00Z',
+            moderation_status: 'accepted',
+            read: false,
+          },
+          {
+            id: '30303030-3030-4030-8030-303030303030',
+            form,
+            sender: 'Growth Partners',
+            body: 'Claim your prize today.',
+            data: { message: 'Claim your prize today.' },
+            inserted_at: '2026-12-01T09:00:00Z',
+            moderation_status: 'review',
+            read: false,
+          },
+        ];
+    const forms = [form];
+    if (!notification) {
+      forms.push({
+        ...form,
+        name: 'Contact',
+        id: '50505050-5050-4050-8050-505050505050',
+        submission_count: 0,
+      });
+    }
+    mailboxes.set(key, { forms, submissions, name: 'E2E Team' });
+  }
+  return mailboxes.get(key);
+}
+
+function viewOf(submission) {
+  if (submission.flagged_at || submission.moderation_status === 'spam')
+    return 'spam';
+  return ['review', 'pending'].includes(submission.moderation_status)
+    ? 'review'
+    : 'inbox';
+}
+
+function listSubmissions(response, params, submissions) {
+  if (params.get('summary') === 'counts') {
+    const counts = { review: 0, spam: 0, unread: 0, unread_by_form: {} };
+    for (const submission of submissions) {
+      const view = viewOf(submission);
+      if (view !== 'inbox') counts[view]++;
+      else if (!submission.read) {
+        counts.unread++;
+        const id = submission.form.id;
+        counts.unread_by_form[id] = (counts.unread_by_form[id] ?? 0) + 1;
+      }
+    }
+    return sendJson(response, 200, counts);
+  }
+  const formIds = [...params.getAll('form[]'), ...params.getAll('form')];
+  if (
+    (params.has('form[]') && params.has('form')) ||
+    formIds.some(
+      (id) => !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)
+    )
+  ) {
+    return sendJson(response, 400, { error: { type: 'INVALID_FORM_FILTER' } });
+  }
+  const view = params.get('view');
+  const query = (params.get('query') ?? '').trim().toLowerCase();
+  const matches = submissions.filter(
+    (s) =>
+      (!view || viewOf(s) === view) &&
+      (!formIds.length || formIds.includes(s.form.id)) &&
+      [s.sender, JSON.stringify(s.data)].some((value) =>
+        value?.toLowerCase().includes(query)
+      )
+  );
+  const limit = Math.max(1, Number(params.get('page_size')) || 15);
+  const start = (Math.max(1, Number(params.get('page')) || 1) - 1) * limit;
+  response.setHeader('per-page', String(limit));
+  response.setHeader('total', String(matches.length));
+  sendJson(response, 200, { data: matches.slice(start, start + limit) });
 }
 
 const server = createServer(async (request, response) => {
@@ -226,15 +341,17 @@ const server = createServer(async (request, response) => {
     return;
   }
 
+  const token = request.headers.authorization;
+  const member = /^Bearer e2e-token-member(?:-[a-z0-9-]+)?$/.test(token);
   if (request.method === 'GET' && request.url === '/v1/users/202') {
-    if (request.headers.authorization !== 'Bearer e2e-token-member') {
+    if (!member) {
       sendJson(response, 401, { error: { code: 401, type: 'UNAUTHORIZED' } });
       return;
     }
 
     const team = {
       id: 'team-e2e',
-      name: 'E2E Team',
+      name: mailbox(token, 'team-e2e').name,
       stripe_customer_id: null,
       subscriptions: [],
     };
@@ -273,85 +390,130 @@ const server = createServer(async (request, response) => {
     return;
   }
 
-  if (
-    request.method === 'GET' &&
-    request.headers.authorization === 'Bearer e2e-token-member' &&
-    url.pathname.startsWith('/v1/teams/team-e2e/')
-  ) {
-    const form = {
-      id: '10101010-1010-4010-8010-101010101010',
-      name: 'Workshop',
-      submission_count: 1,
-      verified: true,
-    };
-    if (url.pathname === '/v1/teams/team-e2e/forms') {
-      sendJson(response, 200, { data: [form] });
-      return;
-    }
-    if (url.pathname === '/v1/teams/team-e2e/submissions') {
-      if (url.searchParams.get('summary') === 'counts') {
-        sendJson(response, 200, { review: 1, spam: 0 });
-        return;
-      }
-      const view = url.searchParams.get('view');
-      const data = [
-        {
-          id: '20202020-2020-4020-8020-202020202020',
-          form,
-          sender: 'Mina Castillo',
-          body: 'Are there two places left?',
-          data: {
-            email: 'mina@example.test',
-            message: 'Are there two places left?',
-          },
-          inserted_at: '2026-12-01T10:00:00Z',
-          moderation_status: 'accepted',
-        },
-        {
-          id: '30303030-3030-4030-8030-303030303030',
-          form,
-          sender: 'Growth Partners',
-          body: 'Claim your prize today.',
-          data: { message: 'Claim your prize today.' },
-          inserted_at: '2026-12-01T09:00:00Z',
-          moderation_status: 'review',
-        },
-      ].filter(
-        (submission) =>
-          !view ||
-          view ===
-            (submission.moderation_status === 'review' ? 'review' : 'inbox')
-      );
-      response.setHeader('per-page', '20');
-      response.setHeader('total', String(data.length));
-      sendJson(response, 200, { data });
-      return;
-    }
+  // The account navigation prefetches Billing in production.
+  const plan = {
+    id: 'free',
+    name: 'Free',
+    limit_forms: 5,
+    limit_submissions: 100,
+    limit_storage: 1000000000,
+  };
+  if (member && request.method === 'GET' && url.pathname === '/v1/plans') {
+    return sendJson(response, 200, { data: [plan] });
   }
 
+  const [, , , teamId, resource, id, verdict] = url.pathname.split('/');
   if (
-    request.method === 'GET' &&
-    url.pathname ===
-      `/v1/teams/${notificationTeamId}/submissions/${notificationSubmissionId}`
+    member &&
+    url.pathname.startsWith('/v1/teams/') &&
+    ['team-e2e', notificationTeamId].includes(teamId)
   ) {
-    if (request.headers.authorization !== 'Bearer e2e-token-member') {
-      sendJson(response, 401, { error: { code: 401, type: 'UNAUTHORIZED' } });
-      return;
-    }
-
-    sendJson(response, 200, {
-      data: {
-        id: notificationSubmissionId,
-        form: {
-          name: 'Notifications contact form',
-          team_id: notificationTeamId,
+    const box = mailbox(token, teamId);
+    const { forms, submissions } = box;
+    if (request.method === 'GET' && resource === 'billing' && id === 'usage') {
+      return sendJson(response, 200, {
+        data: {
+          plan,
+          period: { ended_at: '2027-01-01T00:00:00Z' },
+          usage: {
+            forms: {
+              used: forms.length,
+              limit: plan.limit_forms,
+              status: 'ok',
+            },
+            submissions: {
+              used: submissions.length,
+              limit: plan.limit_submissions,
+              status: 'ok',
+            },
+            storage: {
+              used_bytes: 0,
+              limit_bytes: plan.limit_storage,
+              status: 'ok',
+            },
+          },
         },
-        data: { message: 'Message for the notifications team' },
-        inserted_at: '2026-12-01T10:00:00Z',
-        moderation_status: 'accepted',
-      },
-    });
-    return;
+      });
+    }
+    if (request.method === 'PATCH' && !resource) {
+      const { team } = await readJson(request);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      if (team.name === 'Taken')
+        return sendJson(response, 422, {
+          error: {
+            type: 'UNPROCESSABLE_ENTITY',
+            errors: { name: ['Name already taken.'] },
+          },
+        });
+      box.name = team.name;
+      return sendJson(response, 200, { data: team });
+    }
+    const user = {
+      id: 202,
+      name: 'E2E Member',
+      email: 'member-with-an-especially-long-email-address@example.test',
+    };
+    if (request.method === 'GET' && resource === 'memberships') {
+      return sendJson(response, 200, {
+        data: [{ id: 'membership-e2e', is_billing_account: true, user }],
+      });
+    }
+    if (request.method === 'GET' && resource === 'invitations') {
+      return sendJson(response, 200, {
+        data: [
+          {
+            id: 'invite-e2e',
+            email: 'invited@example.test',
+            inviter: user,
+            expires_at: '2027-01-01T00:00:00Z',
+          },
+        ],
+      });
+    }
+    if (resource === 'forms') {
+      if (request.method === 'GET') {
+        return sendJson(response, 200, {
+          data: id ? forms.find((form) => form.id === id) : forms,
+        });
+      }
+      if (['POST', 'PUT'].includes(request.method)) {
+        return sendJson(response, 422, {
+          error: {
+            type: 'UNPROCESSABLE_ENTITY',
+            errors: { name: ['Already in use.'], hosts: ['Invalid domain.'] },
+          },
+        });
+      }
+    }
+    if (resource === 'submissions') {
+      if (request.method === 'GET' && !id)
+        return listSubmissions(response, url.searchParams, submissions);
+      if (request.method === 'PUT' && id === 'read') {
+        const { ids, read } = await readJson(request);
+        if (!Array.isArray(ids) || typeof read !== 'boolean')
+          return sendJson(response, 400, { error: { type: 'INVALID_READ' } });
+        const marked = submissions.filter((s) => ids.includes(s.id));
+        for (const submission of marked) submission.read = read;
+        return sendJson(response, 200, { marked: marked.length });
+      }
+      const submission = submissions.find((s) => s.id === id);
+      if (submission && request.method === 'GET')
+        return sendJson(response, 200, { data: submission });
+      if (
+        submission &&
+        request.method === 'PUT' &&
+        ['ham', 'spam'].includes(verdict)
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        const spam = verdict === 'spam';
+        submission.moderation_status = spam ? 'spam' : 'approved';
+        submission.reviewed_at = new Date().toISOString();
+        submission.reviewed_by_id = 202;
+        submission.flagged_at = spam ? submission.reviewed_at : null;
+        if (!spam) submission.read = true;
+        return sendJson(response, 200, { data: submission });
+      }
+    }
   }
 
   sendJson(response, 404, { error: { code: 404, type: 'NOT_FOUND' } });
