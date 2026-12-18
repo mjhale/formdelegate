@@ -1,17 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { AUTH_COOKIES } from 'utils/profile';
+import { safeRedirectPath } from 'utils/destination';
+import { AUTH_COOKIES, ExpiredSessionError, fetchProfile } from 'utils/profile';
 
-// Pages redirect here when the API rejects the stored access token. The proxy
-// only checks that the auth cookies exist, so they have to be cleared before
-// the login page will render instead of bouncing back to the inbox.
-export function GET(req: NextRequest) {
-  const response = NextResponse.redirect(new URL('/login', req.nextUrl));
+export async function GET(req: NextRequest) {
+  const token = req.cookies.get('access_token')?.value;
+  const userId = req.cookies.get('user_id')?.value;
 
-  // Ignore requests started by other sites so they can't sign people out.
-  if (req.headers.get('sec-fetch-site') !== 'cross-site') {
-    AUTH_COOKIES.forEach((name) => response.cookies.delete(name));
+  // A redirect from webmail stays cross-site through the whole chain.
+  // Confirm expiry before letting an external link sign anyone out.
+  if (req.headers.get('sec-fetch-site') === 'cross-site') {
+    // Subresource requests may omit SameSite cookies. Leave them untouched.
+    if (!token || !userId)
+      return NextResponse.redirect(new URL('/login', req.nextUrl));
+    try {
+      await fetchProfile(token, userId);
+      return NextResponse.redirect(new URL('/submissions', req.nextUrl));
+    } catch (error) {
+      if (!(error instanceof ExpiredSessionError)) throw error;
+    }
   }
 
+  const login = new URL('/login', req.nextUrl);
+  const destination = safeRedirectPath(
+    req.nextUrl.searchParams.get('destination'),
+    ''
+  );
+  if (destination) login.searchParams.set('destination', destination);
+  const response = NextResponse.redirect(login);
+  AUTH_COOKIES.forEach((name) => response.cookies.delete(name));
   return response;
 }

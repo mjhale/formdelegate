@@ -2,6 +2,7 @@
 
 import { revalidatePath, updateTag } from 'next/cache';
 import { cookies } from 'next/headers';
+import { redirect, unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
 
 import {
@@ -12,6 +13,7 @@ import {
 } from 'utils/cacheTags';
 import {
   CURRENT_TEAM_COOKIE,
+  expiredSessionUrl,
   fetchSignedInProfile,
   getProfileContext,
   setCurrentTeamCookie,
@@ -80,6 +82,7 @@ export async function teamManagementAction(
         return await cancelInvitation(formData, intent);
     }
   } catch (error) {
+    unstable_rethrow(error);
     return actionError('Unable to update team.', intent);
   }
 }
@@ -248,7 +251,7 @@ async function teamRequest(
   path: string,
   options: RequestInit
 ) {
-  return fetch(`${serverApiHost}${path}`, {
+  const response = await fetch(`${serverApiHost}${path}`, {
     ...options,
     cache: 'no-store',
     headers: {
@@ -258,6 +261,8 @@ async function teamRequest(
       ...options.headers,
     },
   });
+  if (response.status === 401) redirect(await expiredSessionUrl());
+  return response;
 }
 
 async function refreshTeamState(

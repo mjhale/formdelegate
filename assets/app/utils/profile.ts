@@ -3,7 +3,7 @@ import type { Membership, Profile, Team } from 'types/user';
 import 'server-only';
 
 import { cacheLife, cacheTag } from 'next/cache';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 
@@ -15,6 +15,13 @@ export const AUTH_COOKIES = ['access_token', 'user_id', CURRENT_TEAM_COOKIE];
 // Clears the auth cookies and sends the visitor to the login page.
 export const SESSION_EXPIRED_PATH = '/session-expired';
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
+
+export async function expiredSessionUrl() {
+  const destination = (await headers()).get('x-fd-destination');
+  return destination
+    ? `${SESSION_EXPIRED_PATH}?${new URLSearchParams({ destination })}`
+    : SESSION_EXPIRED_PATH;
+}
 
 export interface ProfileContext {
   accessToken: string;
@@ -85,14 +92,14 @@ export async function fetchSignedInProfile(
   userId: string | undefined
 ): Promise<Profile> {
   if (!accessToken || !userId) {
-    redirect(SESSION_EXPIRED_PATH);
+    redirect(await expiredSessionUrl());
   }
 
   try {
     return await fetchProfile(accessToken, userId);
   } catch (error) {
     if (error instanceof ExpiredSessionError) {
-      redirect(SESSION_EXPIRED_PATH);
+      redirect(await expiredSessionUrl());
     }
 
     throw error;
@@ -157,13 +164,13 @@ export const getProfileContext = cache(async (): Promise<ProfileContext> => {
   const accessToken = (await cookies()).get('access_token')?.value;
 
   if (!accessToken) {
-    redirect(SESSION_EXPIRED_PATH);
+    redirect(await expiredSessionUrl());
   }
 
   const result = await getPrivateProfileContext();
 
   if (result.status === 'expired') {
-    redirect(SESSION_EXPIRED_PATH);
+    redirect(await expiredSessionUrl());
   }
 
   return {
