@@ -75,7 +75,7 @@ export default function Toolbar({
           ? forms?.find((f) => f.id === formIds[0])?.name
           : 'Inbox';
   return (
-    <header className="shrink-0 min-[56rem]:mb-6 app-bar:border-b app-bar:border-fd-line app-bar:bg-white">
+    <header className="shrink-0 app-bar:md:mb-4 min-[56rem]:mb-6 app-bar:border-b app-bar:border-fd-line app-bar:bg-white">
       <div className="flex min-h-11 items-center gap-1 app-bar:min-h-12 app-bar:pl-3 app-bar:pr-1">
         <h1 className="mr-auto truncate font-display text-4xl font-medium tracking-tight app-bar:sr-only">
           {title || 'Inbox'}

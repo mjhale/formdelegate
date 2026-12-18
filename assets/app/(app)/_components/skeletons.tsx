@@ -143,7 +143,7 @@ export function SubmissionsSkeleton() {
         aria-hidden="true"
         className="mx-auto flex h-full max-w-[1080px] flex-col"
       >
-        <div className="flex min-h-11 shrink-0 items-center justify-between min-[56rem]:mb-6 app-bar:min-h-12 app-bar:border-b app-bar:border-fd-line app-bar:px-3">
+        <div className="flex min-h-11 shrink-0 items-center justify-between app-bar:md:mb-4 min-[56rem]:mb-6 app-bar:min-h-12 app-bar:border-b app-bar:border-fd-line app-bar:px-3">
           <Block className="h-9 w-28 app-bar:h-4 app-bar:w-48" />
           <Block className="size-6 rounded-full" />
         </div>
