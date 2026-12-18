@@ -166,9 +166,7 @@ defmodule FormDelegate.Submissions do
         end
       end)
 
-    now = DateTime.utc_now()
-
-    rows =
+    submission_ids =
       from(s in Submission,
         inner_join: form in Form,
         on: form.id == s.form_id,
@@ -176,9 +174,22 @@ defmodule FormDelegate.Submissions do
         select: s.id
       )
       |> Repo.all()
-      |> Enum.map(
-        &%{user_id: reader.id, submission_id: &1, read: read?, inserted_at: now, updated_at: now}
-      )
+
+    upsert_reads(submission_ids, reader.id, read?)
+  end
+
+  @doc false
+  def mark_reviewed_read(%Submission{id: id}, reviewer_id) do
+    upsert_reads([id], reviewer_id, true)
+  end
+
+  defp upsert_reads(submission_ids, user_id, read?) do
+    now = DateTime.utc_now()
+
+    rows =
+      Enum.map(submission_ids, fn id ->
+        %{user_id: user_id, submission_id: id, read: read?, inserted_at: now, updated_at: now}
+      end)
 
     {count, _} =
       Repo.insert_all(SubmissionRead, rows,

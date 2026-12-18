@@ -953,9 +953,34 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
       assert %{
                "data" => %{
                  "flagged_at" => nil,
-                 "flagged_type" => nil
+                 "flagged_type" => nil,
+                 "read" => true
                }
              } = response
+    end
+
+    @tag :as_inserted_user
+    test "approval only reads the submission for the reviewer", %{
+      conn: conn,
+      jwt: jwt,
+      user: user,
+      team: team
+    } do
+      form = FormDelegate.Factory.insert(:form, user: user, team: team)
+      held = FormDelegate.Factory.insert(:submission, form: form, moderation_status: :review)
+      teammate = FormDelegate.Factory.insert(:user)
+      Submissions.mark_read(team, teammate, [held.id], false)
+      Submissions.mark_read(team, user, [held.id], false)
+
+      response =
+        conn
+        |> authorize(jwt)
+        |> put(Routes.team_submission_ham_path(conn, :ham, team.id, held.id))
+        |> json_response(200)
+
+      assert response["data"]["read"]
+      assert Submissions.put_read(held, user).read
+      refute Submissions.put_read(held, teammate).read
     end
   end
 
@@ -1086,6 +1111,20 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
     end
   end
 
+  @tag :as_inserted_user
+  test "another team's counts and read state are private", %{conn: conn, jwt: jwt} do
+    team = FormDelegate.Factory.insert(:team)
+    conn = authorize(conn, jwt)
+
+    assert conn
+           |> get(Routes.team_submission_path(conn, :index, team.id), %{summary: "counts"})
+           |> json_response(404)
+
+    assert conn
+           |> put(Routes.team_submission_read_path(conn, :read, team.id), %{ids: [], read: true})
+           |> json_response(404)
+  end
+
   describe "without logged in user" do
     test "requires user authentication on all actions", %{conn: conn} do
       team_id = Ecto.UUID.generate()
@@ -1094,6 +1133,8 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
         [
           get(conn, Routes.submission_path(conn, :index)),
           get(conn, Routes.submission_path(conn, :show, "1")),
+          get(conn, Routes.team_submission_path(conn, :index, team_id), %{summary: "counts"}),
+          put(conn, Routes.team_submission_read_path(conn, :read, team_id), %{ids: [], read: true}),
           get(conn, Routes.team_submission_recent_activity_path(conn, :recent_activity, team_id)),
           get(conn, Routes.submission_recent_activity_path(conn, :recent_activity))
         ],
