@@ -504,7 +504,6 @@ const server = createServer(async (request, response) => {
         request.method === 'PUT' &&
         ['ham', 'spam'].includes(verdict)
       ) {
-        await new Promise((resolve) => setTimeout(resolve, 250));
         const spam = verdict === 'spam';
         submission.moderation_status = spam ? 'spam' : 'approved';
         submission.reviewed_at = new Date().toISOString();

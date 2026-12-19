@@ -94,13 +94,29 @@ test('moderation moves mail between views and approval reads it for the reviewer
 }) => {
   await signIn(context, baseURL!);
   await page.goto('/submissions?view=review');
+  // Wait for the desktop reader to select the row after hydration.
+  const approved = page.getByRole('button', { name: /Growth Partners/ });
+  await expect(approved).toHaveAttribute('aria-pressed', 'true');
+
+  // Keep the action in flight while checking both competing verdicts.
+  const approval = Promise.withResolvers<void>();
+  await page.route('**/submissions*', async (route) => {
+    if (route.request().method() === 'POST') await approval.promise;
+    await route.continue();
+  });
   const approve = page.getByRole('button', { name: 'Approve' });
-  await approve.click();
-  await expect(approve).toBeDisabled();
+  try {
+    await approve.click();
+    await expect(approve).toBeDisabled();
+    await expect(
+      page.getByRole('button', { name: 'Mark as spam' })
+    ).toBeDisabled();
+  } finally {
+    approval.resolve();
+  }
   await expect(page.getByText('All caught up')).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Sections' });
   await nav.getByRole('link', { name: /^Inbox/ }).click();
-  const approved = page.getByRole('button', { name: /Growth Partners/ });
   await expect(approved).toBeVisible();
   await expect(approved.getByText('Unread')).toHaveCount(0);
   await page.getByRole('button', { name: 'Select submissions' }).click();
