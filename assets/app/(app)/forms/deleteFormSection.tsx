@@ -5,17 +5,13 @@ import { useFormStatus } from 'react-dom';
 import { deleteForm } from './actions';
 
 import { Button as ActionButton } from '../_components/button';
+import EditorSection from './editorSection';
 
 function DeleteButton() {
   const { pending } = useFormStatus();
   return (
-    <ActionButton
-      type="submit"
-      disabled={pending}
-      size="small"
-      variant={'danger'}
-    >
-      {pending ? 'Deleting…' : 'Delete form'}
+    <ActionButton type="submit" disabled={pending} variant="danger">
+      {pending ? 'Deleting…' : 'Delete this form'}
     </ActionButton>
   );
 }
@@ -28,37 +24,29 @@ export default function DeleteFormSection({
   formName: string;
 }) {
   return (
-    <section
-      className="mt-8 max-w-5xl rounded-xl border border-[#edccc7] bg-white p-5 sm:p-6"
-      aria-labelledby="delete-form-heading"
+    <EditorSection
+      id="delete-form-heading"
+      title="Delete form"
+      description={
+        <p>
+          Deleting a form removes its endpoint. Websites still posting to it
+          will get an error. This cannot be undone.
+        </p>
+      }
     >
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <h2
-            id="delete-form-heading"
-            className="text-sm font-semibold text-brand-deep"
-          >
-            Delete form
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-muted">
-            Permanently remove this form. Your website will no longer be able to
-            submit to this endpoint.
-          </p>
-        </div>
-        <form
-          action={deleteForm.bind(null, formId)}
-          onSubmit={(event) => {
-            if (
-              !window.confirm(
-                `Permanently delete “${formName}”? This cannot be undone.`
-              )
+      <form
+        action={deleteForm.bind(null, formId)}
+        onSubmit={(event) => {
+          if (
+            !window.confirm(
+              `Permanently delete “${formName}”? This cannot be undone.`
             )
-              event.preventDefault();
-          }}
-        >
-          <DeleteButton />
-        </form>
-      </div>
-    </section>
+          )
+            event.preventDefault();
+        }}
+      >
+        <DeleteButton />
+      </form>
+    </EditorSection>
   );
 }

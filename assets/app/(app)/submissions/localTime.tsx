@@ -6,6 +6,12 @@ const subscribe = () => () => {};
 const clientSnapshot = () => true;
 const serverSnapshot = () => false;
 
+// False on the server and in the first client render, then true. Use it to
+// show anything that depends on the reader's locale or time zone.
+export function useHydrated() {
+  return useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
+}
+
 export default function LocalTime({
   dateTime,
   options,
@@ -15,11 +21,7 @@ export default function LocalTime({
   options?: Intl.DateTimeFormatOptions;
   className?: string;
 }) {
-  const hydrated = useSyncExternalStore(
-    subscribe,
-    clientSnapshot,
-    serverSnapshot
-  );
+  const hydrated = useHydrated();
 
   // Locale data and time zones can differ between Node and the browser.
   // Keep the first render identical, then display the reader's local time.

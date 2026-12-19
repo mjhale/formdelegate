@@ -14,12 +14,15 @@ import { getProfileContext } from 'utils/profile';
 import { serverApiHost } from 'utils/serverApiHost';
 
 import AccountNav from '../../_components/accountNav';
+import { type TagTone } from '../../_components/appStyles';
 import {
   Card,
   CardDescription,
   CardHeader,
   CardTitle,
 } from '../../_components/card';
+import PageHeader, { Tag } from '../../_components/pageHeader';
+import SettingRow from '../../_components/settingRow';
 import { BillingSkeleton } from '../../_components/skeletons';
 import PlanSubscribeButton from './planSubscribeButton';
 import StripePortalButton from './stripePortalButton';
@@ -86,174 +89,165 @@ async function BillingContent() {
 
   return (
     <>
-      <header className="mb-[18px] flex items-start justify-between gap-6 max-lg:flex-col max-lg:items-stretch max-lg:gap-[15px] [&_h1]:mb-[7px] [&_h1]:ml-0 [&_h1]:mr-0 [&_h1]:mt-0 [&_h1]:text-[clamp(27px,_2.3vw,_34px)] [&_h1]:font-bold [&_h1]:leading-[1.15] [&_h1]:tracking-[-0.035em] [&_h1]:text-[#202126]">
-        <div className="min-w-0">
-          <p className="mb-1.5 ml-0 mr-0 mt-0 text-[11px] font-extrabold uppercase tracking-[0.09em] text-[#a33a34]">
-            Subscription
-          </p>
-          <h1>Billing</h1>
-          <p className="m-0 max-w-[660px] text-sm leading-[1.45] text-muted">
-            Review your plan, usage, and payment settings.
-          </p>
-        </div>
-      </header>
+      <PageHeader
+        title="Billing"
+        description="Review your plan, usage and payment settings."
+        actions={<StripePortalButton />}
+      />
 
       <AccountNav />
 
-      <Card className="[&+section]:mt-[18px]">
+      <Card className="mt-5">
         <CardHeader>
           <div>
             <CardTitle>Current plan</CardTitle>
             <CardDescription>
               {billingUsage.plan.name} plan · period ends{' '}
-              {formatDate(billingUsage.period.ended_at)}.
+              {formatDate(billingUsage.period.ended_at)}
             </CardDescription>
           </div>
-          <StatusBadge status={overallStatus(billingUsage)} />
+          <StatusTag status={overallStatus(billingUsage)} hideOk />
         </CardHeader>
-
-        <div className="grid min-h-[82px] grid-cols-[minmax(210px,_0.9fr)_minmax(260px,_1.35fr)_auto] items-center gap-[26px] border-t border-t-[#e5ded3] px-[19px] py-[17px] first:border-t-0 max-[820px]:grid-cols-[minmax(0,_1fr)_auto] max-[820px]:gap-[10px_16px]">
-          <div className="[&_p]:m-0 [&_p]:text-[11px] [&_p]:text-muted [&_strong]:mb-[3px] [&_strong]:block [&_strong]:text-xs [&_strong]:font-[690] [&_strong]:text-[#33343a]">
-            <strong>Plan</strong>
-            <p>Your current workspace subscription.</p>
-          </div>
-          <div className="min-w-0 text-xs text-[#46474d] max-[820px]:col-span-full max-[820px]:row-start-2 [&_code]:block [&_code]:overflow-hidden [&_code]:text-ellipsis [&_code]:whitespace-nowrap [&_code]:rounded-[7px] [&_code]:border [&_code]:border-[#e5ded3] [&_code]:bg-[#f7f3eb] [&_code]:px-2.5 [&_code]:py-2 [&_code]:font-mono [&_code]:text-[10px] [&_code]:text-[#4a4140]">
-            <strong>{billingUsage.plan.name}</strong>
-          </div>
-          <div className="[justify-self:end] max-[820px]:col-start-2 max-[820px]:row-start-1">
-            <StripePortalButton />
-          </div>
-        </div>
-
-        <UsageSettingsRow label="Forms" usage={billingUsage.usage.forms} />
-        <UsageSettingsRow
-          label="Monthly submissions"
-          usage={billingUsage.usage.submissions}
+        <UsageRow
+          label="Forms"
+          hint={limitLabel(billingUsage.usage.forms)}
+          used={`${billingUsage.usage.forms.used.toLocaleString()} used`}
+          percent={countPercent(billingUsage.usage.forms)}
+          status={billingUsage.usage.forms.status}
         />
-        <StorageSettingsRow usage={billingUsage.usage.storage} />
+        <UsageRow
+          label="Monthly submissions"
+          hint={limitLabel(billingUsage.usage.submissions)}
+          used={`${billingUsage.usage.submissions.used.toLocaleString()} used`}
+          percent={countPercent(billingUsage.usage.submissions)}
+          status={billingUsage.usage.submissions.status}
+        />
+        <UsageRow
+          label="Storage"
+          hint={`${formatBytes(billingUsage.usage.storage.limit_bytes)} included`}
+          used={`${formatBytes(billingUsage.usage.storage.used_bytes)} used`}
+          percent={storagePercent(billingUsage.usage.storage)}
+          status={billingUsage.usage.storage.status}
+        />
       </Card>
 
-      <Card className="[&+section]:mt-[18px]">
+      <Card className="mt-4">
         <CardHeader>
           <div>
             <CardTitle>Available plans</CardTitle>
-            <CardDescription>
-              Compare workspace limits and change plans when you need more
-              capacity.
-            </CardDescription>
           </div>
         </CardHeader>
-        <div className="grid gap-0">
-          {sortedPlans.map((plan) => (
-            <div
-              className="grid min-h-[86px] grid-cols-[minmax(170px,_0.8fr)_minmax(260px,_1.45fr)_128px] items-center gap-5 border-t border-t-[#e5ded3] px-[18px] py-4 first:border-t-0 max-[820px]:grid-cols-[1fr_auto]"
-              key={plan.id}
-            >
-              <div className="[&_span]:mt-[3px] [&_span]:block [&_span]:text-[10px] [&_span]:text-muted [&_strong]:block [&_strong]:text-[13px]">
-                <strong>{plan.name}</strong>
-                <span>
-                  {plan.id === currentSubscriptionPlanId
-                    ? 'Current plan'
-                    : 'Available plan'}
-                </span>
-              </div>
-              <div className="grid min-w-0 grid-cols-[minmax(0,_0.8fr)_minmax(0,_1.3fr)_minmax(0,_1fr)] gap-[6px_12px] text-[11px] text-muted [font-variant-numeric:tabular-nums] max-[820px]:col-span-full max-[820px]:row-start-2">
-                <span>
-                  {plan.limit_forms === 0 ? 'Unlimited' : plan.limit_forms}{' '}
-                  forms
-                </span>
-                <span>
-                  {plan.limit_submissions.toLocaleString()} submissions
-                </span>
-                <span>{formatBytes(plan.limit_storage)} storage</span>
-              </div>
-              <div className="[justify-self:end] max-[820px]:col-start-2 max-[820px]:row-start-1">
-                <PlanSubscribeButton
-                  currentSubscriptionPlanId={currentSubscriptionPlanId}
-                  plan={plan}
-                  user={profile.user}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
+        <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-3.5 p-5">
+          {sortedPlans.map((plan) => {
+            const current = plan.id === currentSubscriptionPlanId;
+
+            return (
+              <li
+                key={plan.id}
+                className={`flex flex-col rounded-[14px] p-5 ${
+                  current
+                    ? 'bg-fd-navy text-white'
+                    : 'border border-fd-sand bg-white'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="text-xl font-semibold">{plan.name}</h3>
+                  {current ? <Tag tone="warning">Current plan</Tag> : null}
+                </div>
+                <ul
+                  className={`mt-4 space-y-1.5 ${current ? 'text-[#e8ecf2]' : 'text-[#3b4658]'}`}
+                >
+                  <li>
+                    {plan.limit_forms === 0
+                      ? 'Unlimited'
+                      : plan.limit_forms.toLocaleString()}{' '}
+                    forms
+                  </li>
+                  <li>
+                    {plan.limit_submissions.toLocaleString()} submissions a
+                    month
+                  </li>
+                  <li>{formatBytes(plan.limit_storage)} storage</li>
+                </ul>
+                {!current ? (
+                  <div className="mt-auto pt-5">
+                    <PlanSubscribeButton
+                      currentSubscriptionPlanId={currentSubscriptionPlanId}
+                      plan={plan}
+                      user={profile.user}
+                    />
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
       </Card>
     </>
   );
 }
 
-function UsageSettingsRow({
+function UsageRow({
+  hint,
   label,
-  usage,
+  percent,
+  status,
+  used,
 }: {
+  hint: string;
   label: string;
-  usage: BillingCountUsage;
+  percent: number;
+  status: BillingUsageStatus;
+  used: string;
 }) {
-  const width = usage.limit
-    ? Math.min((usage.used / usage.limit) * 100, 100)
-    : 0;
+  const alarming =
+    status === 'warning' || status === 'over_limit' || status === 'blocked';
 
   return (
-    <div className="grid min-h-[82px] grid-cols-[minmax(210px,_0.9fr)_minmax(260px,_1.35fr)_auto] items-center gap-[26px] border-t border-t-[#e5ded3] px-[19px] py-[17px] first:border-t-0 max-[820px]:grid-cols-[minmax(0,_1fr)_auto] max-[820px]:gap-[10px_16px]">
-      <div className="[&_p]:m-0 [&_p]:text-[11px] [&_p]:text-muted [&_strong]:mb-[3px] [&_strong]:block [&_strong]:text-xs [&_strong]:font-[690] [&_strong]:text-[#33343a]">
-        <strong>{label}</strong>
-        <p>{limitLabel(usage)}</p>
-      </div>
-      <div className="min-w-0 text-xs text-[#46474d] max-[820px]:col-span-full max-[820px]:row-start-2 [&_code]:block [&_code]:overflow-hidden [&_code]:text-ellipsis [&_code]:whitespace-nowrap [&_code]:rounded-[7px] [&_code]:border [&_code]:border-[#e5ded3] [&_code]:bg-[#f7f3eb] [&_code]:px-2.5 [&_code]:py-2 [&_code]:font-mono [&_code]:text-[10px] [&_code]:text-[#4a4140]">
-        {usage.used.toLocaleString()} used
+    <SettingRow label={label} hint={hint}>
+      <div
+        aria-hidden="true"
+        className="h-2 min-w-[120px] flex-1 overflow-hidden rounded-full bg-fd-line"
+      >
         <div
-          aria-hidden="true"
-          className="mt-2 h-1.5 overflow-hidden rounded-[999px] bg-[#efe9df] [&_>_span]:block [&_>_span]:h-full [&_>_span]:rounded-[inherit] [&_>_span]:bg-brand"
-        >
-          <span style={{ width: `${width}%` }} />
-        </div>
+          className={`h-full ${alarming ? 'bg-brand' : 'bg-fd-navy'}`}
+          style={{ width: `${percent}%` }}
+        />
       </div>
-      <div className="[justify-self:end] max-[820px]:col-start-2 max-[820px]:row-start-1">
-        <StatusBadge status={usage.status} />
-      </div>
-    </div>
+      <span className="tabular-nums text-meta">{used}</span>
+      <StatusTag status={status} hideOk />
+    </SettingRow>
   );
 }
 
-function StorageSettingsRow({ usage }: { usage: BillingStorageUsage }) {
-  const width = usage.limit_bytes
+function countPercent(usage: BillingCountUsage) {
+  return usage.limit ? Math.min((usage.used / usage.limit) * 100, 100) : 0;
+}
+
+function storagePercent(usage: BillingStorageUsage) {
+  return usage.limit_bytes
     ? Math.min((usage.used_bytes / usage.limit_bytes) * 100, 100)
     : 0;
-
-  return (
-    <div className="grid min-h-[82px] grid-cols-[minmax(210px,_0.9fr)_minmax(260px,_1.35fr)_auto] items-center gap-[26px] border-t border-t-[#e5ded3] px-[19px] py-[17px] first:border-t-0 max-[820px]:grid-cols-[minmax(0,_1fr)_auto] max-[820px]:gap-[10px_16px]">
-      <div className="[&_p]:m-0 [&_p]:text-[11px] [&_p]:text-muted [&_strong]:mb-[3px] [&_strong]:block [&_strong]:text-xs [&_strong]:font-[690] [&_strong]:text-[#33343a]">
-        <strong>Storage</strong>
-        <p>{formatBytes(usage.limit_bytes)} included</p>
-      </div>
-      <div className="min-w-0 text-xs text-[#46474d] max-[820px]:col-span-full max-[820px]:row-start-2 [&_code]:block [&_code]:overflow-hidden [&_code]:text-ellipsis [&_code]:whitespace-nowrap [&_code]:rounded-[7px] [&_code]:border [&_code]:border-[#e5ded3] [&_code]:bg-[#f7f3eb] [&_code]:px-2.5 [&_code]:py-2 [&_code]:font-mono [&_code]:text-[10px] [&_code]:text-[#4a4140]">
-        {formatBytes(usage.used_bytes)} used
-        <div
-          aria-hidden="true"
-          className="mt-2 h-1.5 overflow-hidden rounded-[999px] bg-[#efe9df] [&_>_span]:block [&_>_span]:h-full [&_>_span]:rounded-[inherit] [&_>_span]:bg-brand"
-        >
-          <span style={{ width: `${width}%` }} />
-        </div>
-      </div>
-      <div className="[justify-self:end] max-[820px]:col-start-2 max-[820px]:row-start-1">
-        <StatusBadge status={usage.status} />
-      </div>
-    </div>
-  );
 }
 
-function StatusBadge({ status }: { status: BillingUsageStatus }) {
-  if (status === 'ok') return null;
-  const success = status === 'unlimited';
-  return (
-    <span
-      className={` inline-flex w-[fit-content] items-center gap-[5px] [padding:3px_7px] text-[color:#6f2421] [border:1px_solid_#efc2bc] rounded-[999px] bg-[#fff4f1] text-[10px] font-[750] ${success ? '' : ''}`}
-      title={statusLabel(status)}
-    >
-      <span className="h-[5px] w-[5px] rounded-full bg-[currentColor]" />
-      {statusLabel(status)}
-    </span>
-  );
+function StatusTag({
+  hideOk = false,
+  status,
+}: {
+  hideOk?: boolean;
+  status: BillingUsageStatus;
+}) {
+  if (hideOk && status === 'ok') return null;
+
+  const tone: Record<BillingUsageStatus, TagTone> = {
+    unlimited: 'neutral',
+    ok: 'success',
+    warning: 'warning',
+    over_limit: 'danger',
+    blocked: 'danger',
+  };
+
+  return <Tag tone={tone[status]}>{statusLabel(status)}</Tag>;
 }
 
 function overallStatus(billingUsage: BillingUsage): BillingUsageStatus {
@@ -281,11 +275,11 @@ function statusLabel(status: BillingUsageStatus) {
     case 'over_limit':
       return 'Over limit';
     case 'warning':
-      return 'Warning';
+      return 'Near limit';
     case 'unlimited':
       return 'Unlimited';
     default:
-      return '';
+      return 'Within limit';
   }
 }
 

@@ -460,6 +460,7 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
             "spam_assessment" => nil,
             "reviewed_at" => nil,
             "reviewed_by_id" => nil,
+            "read" => false,
             "data" => %{"message" => "Content submission body"},
             "flagged_at" => nil,
             "flagged_type" => nil,
@@ -490,6 +491,143 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
       }
 
       assert response == expected
+    end
+
+    @tag :as_inserted_user
+    test "inbox, review and spam views split this workspace's submissions", %{
+      conn: conn,
+      jwt: jwt,
+      user: user,
+      team: team
+    } do
+      form = FormDelegate.Factory.insert(:form, user: user, team: team)
+      other = FormDelegate.Factory.insert(:form, user: user, team: team)
+      outsider = FormDelegate.Factory.insert(:form, team: FormDelegate.Factory.insert(:team))
+      FormDelegate.Factory.insert(:submission, form: outsider, moderation_status: :review)
+      FormDelegate.Factory.insert(:submission, form: outsider, moderation_status: :spam)
+
+      insert = fn form, attrs ->
+        FormDelegate.Factory.insert(:submission, [form: form] ++ attrs).id
+      end
+
+      held = insert.(form, sender: "Test Sender", moderation_status: :review)
+      pending = insert.(other, moderation_status: :pending)
+      caught = insert.(other, moderation_status: :spam)
+
+      marked =
+        insert.(form,
+          moderation_status: :spam,
+          flagged_at: ~N[2026-01-01 00:00:00],
+          reviewed_at: DateTime.utc_now()
+        )
+
+      legacy_flagged =
+        insert.(form, moderation_status: :unclassified, flagged_at: ~N[2026-01-01 00:00:00])
+
+      accepted = insert.(form, sender: "Test Sender", moderation_status: :accepted)
+      approved = insert.(other, moderation_status: :approved, reviewed_at: DateTime.utc_now())
+      unclassified = insert.(form, moderation_status: :unclassified)
+
+      fetch = fn params ->
+        conn |> authorize(jwt) |> get(Routes.team_submission_path(conn, :index, team.id), params)
+      end
+
+      ids = fn params ->
+        fetch.(params) |> json_response(200) |> submission_ids() |> Enum.sort()
+      end
+
+      assert %{"review" => 2, "spam" => 3} =
+               fetch.(%{"summary" => "counts"}) |> json_response(200)
+
+      assert ids.(%{"view" => "inbox"}) == Enum.sort([accepted, approved, unclassified])
+      assert ids.(%{"view" => "review"}) == Enum.sort([held, pending])
+      assert ids.(%{"view" => "spam"}) == Enum.sort([caught, marked, legacy_flagged])
+      assert length(ids.(%{})) == 8
+
+      pages =
+        for page <- 1..2 do
+          result = fetch.(%{"view" => "review", "page_size" => 1, "page" => page})
+          assert get_resp_header(result, "total") == ["2"]
+          [id] = result |> json_response(200) |> submission_ids()
+          id
+        end
+
+      assert Enum.sort(pages) == Enum.sort([held, pending])
+
+      filter = %{"form" => [form.id], "query" => "Test Sender"}
+      assert ids.(Map.put(filter, "view", "review")) == [held]
+      assert ids.(Map.put(filter, "view", "inbox")) == [accepted]
+    end
+
+    @tag :as_inserted_user
+    test "each member has their own read state", %{conn: conn, jwt: jwt, user: user, team: team} do
+      import Ecto.Query, only: [from: 2]
+      alias FormDelegate.Memberships.Membership
+      alias FormDelegate.Submissions
+
+      form = FormDelegate.Factory.insert(:form, user: user, team: team)
+      other = FormDelegate.Factory.insert(:form, user: user, team: team)
+      outsider = FormDelegate.Factory.insert(:form, team: FormDelegate.Factory.insert(:team))
+      joined = ~U[2026-06-01 00:00:00.000000Z]
+
+      FormDelegate.Repo.update_all(
+        from(m in Membership, where: m.user_id == ^user.id),
+        set: [submissions_read_before: joined]
+      )
+
+      insert = fn form, attrs ->
+        FormDelegate.Factory.insert(
+          :submission,
+          [form: form, moderation_status: :accepted] ++ attrs
+        ).id
+      end
+
+      earlier = insert.(form, inserted_at: ~U[2026-05-01 00:00:00.000000Z])
+      first = insert.(form, inserted_at: ~U[2026-07-01 00:00:00.000000Z])
+      second = insert.(other, inserted_at: ~U[2026-07-02 00:00:00.000000Z])
+      _held = insert.(form, moderation_status: :review)
+      foreign = insert.(outsider, [])
+
+      path = Routes.team_submission_path(conn, :index, team.id)
+      fetch = fn params -> conn |> authorize(jwt) |> get(path, params) |> json_response(200) end
+
+      mark = fn body ->
+        conn
+        |> authorize(jwt)
+        |> put(Routes.team_submission_read_path(conn, :read, team.id), body)
+      end
+
+      read_states = fn ->
+        Map.new(fetch.(%{"view" => "inbox"})["data"], &{&1["id"], &1["read"]})
+      end
+
+      # Submissions from before the member joined start as read.
+      assert read_states.() == %{earlier => true, first => false, second => false}
+
+      assert %{"unread" => 2, "unread_by_form" => by_form} = fetch.(%{"summary" => "counts"})
+      assert by_form == %{form.id => 1, other.id => 1}
+
+      assert %{"marked" => 1} =
+               mark.(%{ids: [first, foreign, "not-a-uuid"], read: true}) |> json_response(200)
+
+      assert read_states.() == %{earlier => true, first => true, second => false}
+      assert %{"unread" => 1} = fetch.(%{"summary" => "counts"})
+
+      show =
+        conn |> authorize(jwt) |> get(Routes.team_submission_path(conn, :show, team.id, first))
+
+      assert json_response(show, 200)["data"]["read"] == true
+
+      assert %{"marked" => 2} = mark.(%{ids: [first, earlier], read: false}) |> json_response(200)
+      assert read_states.() == %{earlier => false, first => false, second => false}
+
+      # A teammate's reading leaves this member's state alone.
+      teammate = FormDelegate.Factory.insert(:user)
+      assert Submissions.mark_read(team, teammate, [first, second, earlier], true) == 3
+      assert read_states.() == %{earlier => false, first => false, second => false}
+
+      assert mark.(%{ids: "all", read: true}) |> json_response(400)
+      assert mark.(%{ids: [first]}) |> json_response(400)
     end
 
     @tag :as_inserted_user
@@ -736,6 +874,7 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
           "spam_assessment" => nil,
           "reviewed_at" => nil,
           "reviewed_by_id" => nil,
+          "read" => false,
           "data" => %{"message" => "Content submission body"},
           "flagged_at" => nil,
           "flagged_type" => nil,
@@ -814,9 +953,34 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
       assert %{
                "data" => %{
                  "flagged_at" => nil,
-                 "flagged_type" => nil
+                 "flagged_type" => nil,
+                 "read" => true
                }
              } = response
+    end
+
+    @tag :as_inserted_user
+    test "approval only reads the submission for the reviewer", %{
+      conn: conn,
+      jwt: jwt,
+      user: user,
+      team: team
+    } do
+      form = FormDelegate.Factory.insert(:form, user: user, team: team)
+      held = FormDelegate.Factory.insert(:submission, form: form, moderation_status: :review)
+      teammate = FormDelegate.Factory.insert(:user)
+      Submissions.mark_read(team, teammate, [held.id], false)
+      Submissions.mark_read(team, user, [held.id], false)
+
+      response =
+        conn
+        |> authorize(jwt)
+        |> put(Routes.team_submission_ham_path(conn, :ham, team.id, held.id))
+        |> json_response(200)
+
+      assert response["data"]["read"]
+      assert Submissions.put_read(held, user).read
+      refute Submissions.put_read(held, teammate).read
     end
   end
 
@@ -947,6 +1111,20 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
     end
   end
 
+  @tag :as_inserted_user
+  test "another team's counts and read state are private", %{conn: conn, jwt: jwt} do
+    team = FormDelegate.Factory.insert(:team)
+    conn = authorize(conn, jwt)
+
+    assert conn
+           |> get(Routes.team_submission_path(conn, :index, team.id), %{summary: "counts"})
+           |> json_response(404)
+
+    assert conn
+           |> put(Routes.team_submission_read_path(conn, :read, team.id), %{ids: [], read: true})
+           |> json_response(404)
+  end
+
   describe "without logged in user" do
     test "requires user authentication on all actions", %{conn: conn} do
       team_id = Ecto.UUID.generate()
@@ -955,6 +1133,8 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
         [
           get(conn, Routes.submission_path(conn, :index)),
           get(conn, Routes.submission_path(conn, :show, "1")),
+          get(conn, Routes.team_submission_path(conn, :index, team_id), %{summary: "counts"}),
+          put(conn, Routes.team_submission_read_path(conn, :read, team_id), %{ids: [], read: true}),
           get(conn, Routes.team_submission_recent_activity_path(conn, :recent_activity, team_id)),
           get(conn, Routes.submission_recent_activity_path(conn, :recent_activity))
         ],

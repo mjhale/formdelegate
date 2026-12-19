@@ -46,7 +46,7 @@ async function InvitationContent({
       {!token ? (
         <>
           <h1 className={authTitleClass}>Team Invitation</h1>
-          <p className="text-center text-[15px] text-fd-slate">
+          <p className="text-center text-base text-fd-slate">
             Invitation link is missing.
           </p>
         </>

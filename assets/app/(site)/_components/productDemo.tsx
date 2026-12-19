@@ -28,10 +28,9 @@ const tabClass =
   'shrink-0 cursor-pointer whitespace-nowrap border-r border-fd-line px-5 py-3.5 text-sm text-fd-slate outline-none max-sm:px-3.5 transition-colors hover:text-fd-navy data-[focus-visible]:ring-2 data-[focus-visible]:ring-inset data-[focus-visible]:ring-brand data-[selected]:bg-white data-[selected]:font-semibold data-[selected]:text-fd-navy data-[selected]:shadow-[inset_0_2px_0_#bf453d]';
 
 const panelClass =
-  'flex min-h-[420px] flex-col overflow-hidden rounded-b-xl border border-fd-line bg-white text-[13px] shadow-[0_40px_80px_-30px_rgba(19,32,58,0.5)] outline-none sm:min-h-[460px] sm:flex-row sm:flex-wrap data-[focus-visible]:ring-2 data-[focus-visible]:ring-brand';
+  'flex min-h-[420px] flex-col overflow-hidden rounded-b-xl border border-fd-line bg-white text-meta shadow-[0_40px_80px_-30px_rgba(19,32,58,0.5)] outline-none sm:min-h-[460px] sm:flex-row sm:flex-wrap data-[focus-visible]:ring-2 data-[focus-visible]:ring-brand';
 
-const label =
-  'text-xs uppercase tracking-[0.08em] text-fd-slate sm:text-[11px]';
+const label = 'text-xs uppercase tracking-[0.08em] text-fd-slate sm:text-xs';
 
 const focusRing =
   'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand';
@@ -44,10 +43,10 @@ const sideItem = `flex w-full cursor-pointer justify-between rounded-md p-2 text
 const backButton = `-ml-2 mb-1 inline-flex min-h-11 cursor-pointer items-center rounded px-2 font-medium text-fd-navy sm:hidden ${focusRing}`;
 
 const goodChip =
-  'rounded bg-[#eef5ee] px-2 py-1 font-geist-mono text-xs text-[#2c6b3d] sm:text-[11px]';
+  'rounded bg-[#eef5ee] px-2 py-1 text-xs text-[#2c6b3d] sm:text-xs';
 
 const mutedChip =
-  'rounded bg-[#eef1f5] px-2 py-1 font-geist-mono text-xs text-fd-slate sm:text-[11px]';
+  'rounded bg-[#eef1f5] px-2 py-1 text-xs text-fd-slate sm:text-xs';
 
 type Enabled = Record<IntegrationId, boolean>;
 
@@ -231,13 +230,13 @@ function InboxPanel({
         {selected ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <strong className="text-[15px] font-semibold">
+              <strong className="text-base font-semibold">
                 {selected.name} · {selected.email}
               </strong>
               <span
                 className={
                   isSpam
-                    ? 'rounded bg-[#fdecea] px-2 py-1 font-geist-mono text-xs text-[#9a3a33] sm:text-[11px]'
+                    ? 'rounded bg-[#fdecea] px-2 py-1 text-xs text-[#9a3a33] sm:text-xs'
                     : goodChip
                 }
               >
@@ -266,7 +265,7 @@ function InboxPanel({
                   </div>
                 ) : null}
                 <p className={`mb-2 mt-5 ${label}`}>Delivery</p>
-                <ul className="flex flex-col gap-2 font-geist-mono text-xs text-[#3b4658]">
+                <ul className="flex flex-col gap-2 font-mono text-xs text-[#3b4658]">
                   {integrations
                     .filter((integration) => integration.forms.includes(view))
                     .map((integration) => (
@@ -326,7 +325,7 @@ function FormsPanel({
             <strong className="block text-sm font-semibold">{form.name}</strong>
             <span className="text-fd-slate">Spam filter on</span>
           </span>
-          <code className="truncate font-geist-mono text-xs text-[#3b4658] max-sm:order-last max-sm:col-span-2">
+          <code className="truncate font-mono text-xs text-[#3b4658] max-sm:order-last max-sm:col-span-2">
             formdelegate.com{form.endpoint}
           </code>
           <span className="text-right">
@@ -365,7 +364,7 @@ function IntegrationsPanel({
               onChange={(value) => onToggle(integration.id, value)}
             />
           </span>
-          <span className="break-words font-geist-mono text-xs text-[#3b4658]">
+          <span className="break-words font-mono text-xs text-[#3b4658]">
             {integration.detail}
           </span>
           <span className="text-fd-slate">{integration.formsLabel}</span>
@@ -417,7 +416,7 @@ function WorkflowsPanel({
         className={`min-w-0 border-r border-[#eef1f5] px-4 pb-6 pt-5 sm:flex-[1_1_320px] sm:px-6 ${resultOpen ? 'max-sm:hidden' : ''}`}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <strong className="text-[15px] font-semibold">{workflow.name}</strong>
+          <strong className="text-base font-semibold">{workflow.name}</strong>
           <span className={enabled ? goodChip : mutedChip}>
             {enabled ? 'on' : 'off'}
           </span>
@@ -434,7 +433,7 @@ function WorkflowsPanel({
               ) : null}
               <span
                 aria-hidden="true"
-                className="relative flex size-6 shrink-0 items-center justify-center rounded-full bg-fd-navy font-geist-mono text-[11px] text-white"
+                className="relative flex size-6 shrink-0 items-center justify-center rounded-full bg-fd-navy text-xs text-white"
               >
                 {index + 1}
               </span>
@@ -494,7 +493,7 @@ function WorkflowsPanel({
             <div className="rounded-[10px] border border-[#f6d6ca] bg-[#fff6f2] px-3.5 py-3">
               <p>
                 Tag{' '}
-                <span className="ml-1 rounded bg-white px-2 py-0.5 font-geist-mono text-[11px] text-brand-deep">
+                <span className="ml-1 rounded bg-white px-2 py-0.5 text-xs text-brand-deep">
                   {sample.tag ?? 'Other'}
                 </span>
               </p>

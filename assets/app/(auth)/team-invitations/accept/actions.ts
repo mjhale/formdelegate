@@ -69,7 +69,7 @@ export async function acceptInvitationAction(
   const { data } = await response.json();
   await refreshProfileTeamState(accessToken, userId, data.team?.id);
 
-  redirect('/dashboard');
+  redirect('/submissions');
 }
 
 async function refreshProfileTeamState(
@@ -98,7 +98,6 @@ async function refreshProfileTeamState(
 
   revalidatePath('/', 'layout');
   revalidatePath('/account/team');
-  revalidatePath('/dashboard');
 }
 
 async function safeJson(response: Response) {

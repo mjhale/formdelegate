@@ -94,17 +94,15 @@ export default function PricingPage() {
                 name, so the three stacked plans are shorter to compare. */}
             <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 lg:block">
               <div>
-                <h2 className="text-lg font-semibold tracking-[-0.01em]">
-                  {plan.name}
-                </h2>
+                <h2 className="text-lg font-semibold">{plan.name}</h2>
                 <p
-                  className={`mt-1 text-[15px] ${plan.featured ? 'text-[#b9c5d8]' : 'text-fd-slate'}`}
+                  className={`mt-1 text-base ${plan.featured ? 'text-[#b9c5d8]' : 'text-fd-slate'}`}
                 >
                   {plan.audience}
                 </p>
               </div>
               <p className="flex items-baseline gap-1.5 lg:mt-7">
-                <span className="text-[40px] font-semibold leading-none tracking-[-0.04em] lg:text-[52px]">
+                <span className="text-4xl font-semibold leading-none lg:text-5xl">
                   {plan.price}
                 </span>
                 {plan.period ? (
@@ -119,7 +117,7 @@ export default function PricingPage() {
               </p>
             </div>
             <ul
-              className={`mt-5 flex flex-1 flex-col gap-3 border-t pt-5 text-[15px] lg:mt-7 lg:pt-6 ${plan.featured ? 'border-white/15' : 'border-fd-line'}`}
+              className={`mt-5 flex flex-1 flex-col gap-3 border-t pt-5 text-base lg:mt-7 lg:pt-6 ${plan.featured ? 'border-white/15' : 'border-fd-line'}`}
             >
               {[
                 ...plan.limits,
@@ -153,7 +151,7 @@ export default function PricingPage() {
 
       <section className="bg-fd-cream">
         <div className="mx-auto max-w-[1200px] px-6 py-20">
-          <h2 className="text-[clamp(28px,3.2vw,40px)] font-medium leading-[1.08] tracking-[-0.03em]">
+          <h2 className="font-display text-display-sm font-medium">
             Included in every plan
           </h2>
           <ul className="mt-10 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
@@ -162,12 +160,8 @@ export default function PricingPage() {
                 key={feature.title}
                 className="border-t-2 border-fd-navy pt-4"
               >
-                <h3 className="text-[17px] font-semibold tracking-[-0.01em]">
-                  {feature.title}
-                </h3>
-                <p className="mt-1.5 text-[15px] leading-[1.5] text-fd-slate">
-                  {feature.body}
-                </p>
+                <h3 className="text-lg font-semibold">{feature.title}</h3>
+                <p className="mt-1.5 text-base text-fd-slate">{feature.body}</p>
               </li>
             ))}
           </ul>
@@ -177,7 +171,7 @@ export default function PricingPage() {
       <section>
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-10 gap-y-6 px-6 py-20">
           <div>
-            <h2 className="text-[clamp(28px,3.2vw,40px)] font-medium leading-[1.08] tracking-[-0.03em]">
+            <h2 className="font-display text-display-sm font-medium">
               Try it on your next form.
             </h2>
             <p className="mt-3 text-lg text-fd-slate">

@@ -199,11 +199,10 @@ async function getBackendValidationErrorState(
   }
 
   const body = await getJsonResponseBody(res);
-  if (res.status === 503 && body?.error?.type !== 'PLAN_GRACE_LIMIT_EXCEEDED') {
-    return null;
-  }
-
-  const messages = getBackendValidationMessages(body);
+  const messages =
+    res.status === 503 && body?.error?.type !== 'PLAN_GRACE_LIMIT_EXCEEDED'
+      ? ['The service is temporarily unavailable. Please try again.']
+      : getBackendValidationMessages(body);
   const errorMessages = messages.length > 0 ? messages : [fallbackMessage];
   const statusUpdate =
     options.integrationId !== undefined

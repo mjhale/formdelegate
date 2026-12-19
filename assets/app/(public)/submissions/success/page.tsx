@@ -17,7 +17,7 @@ export default function SubmissionSuccessPage() {
           className="mx-auto h-12 w-12 text-emerald-700"
         />
         <h1 className="mt-5 text-3xl font-semibold">Submission received</h1>
-        <p className="mt-4 text-sm leading-6 text-slate-600">
+        <p className="mt-4 text-sm leading-relaxed text-slate-600">
           Your form has been submitted successfully. You can close this page or
           return to the website you came from.
         </p>

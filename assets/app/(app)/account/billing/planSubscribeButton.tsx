@@ -34,7 +34,7 @@ export default function PlanSubscribeButton({
 
   if (!plan.stripe_price_id) {
     return plan.id === currentSubscriptionPlanId ? (
-      <ActionButton size="small" disabled type="button">
+      <ActionButton disabled type="button" className="w-full">
         Current plan
       </ActionButton>
     ) : null;
@@ -42,8 +42,7 @@ export default function PlanSubscribeButton({
 
   return (
     <ActionButton
-      size="small"
-      variant={plan.id === currentSubscriptionPlanId ? 'default' : 'primary'}
+      className="w-full"
       disabled={isRedirecting || plan.id === currentSubscriptionPlanId}
       onClick={() => handleSubscribe(user.email, plan.stripe_price_id)}
       type="button"
@@ -52,7 +51,7 @@ export default function PlanSubscribeButton({
         ? 'Redirecting…'
         : plan.id === currentSubscriptionPlanId
           ? 'Current plan'
-          : 'Choose plan'}
+          : `Switch to ${plan.name}`}
     </ActionButton>
   );
 }

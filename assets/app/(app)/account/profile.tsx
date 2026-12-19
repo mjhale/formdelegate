@@ -14,13 +14,10 @@ import { updatePasswordAction, updateUserAction } from './actions';
 
 import AccountNav from '../_components/accountNav';
 import { Button as ActionButton, buttonClasses } from '../_components/button';
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '../_components/card';
+import { Card, CardHeader, CardTitle } from '../_components/card';
 import { Input } from '../_components/input';
+import PageHeader, { Tag } from '../_components/pageHeader';
+import SettingRow from '../_components/settingRow';
 
 const initialUserState = { message: null, errors: {} };
 const initialPasswordState = { message: null, errors: {} };
@@ -37,190 +34,154 @@ export default function AccountProfile({ user }) {
   );
   const [isPending, startTransition] = useTransition();
 
+  const editActions = isEditingProfile ? (
+    <>
+      <ActionButton
+        onClick={() => setIsEditingProfile(false)}
+        type="reset"
+        form="account"
+      >
+        Cancel
+      </ActionButton>
+      <ActionButton
+        aria-disabled={isPending}
+        variant="primary"
+        form="account"
+        type="submit"
+      >
+        Save changes
+      </ActionButton>
+    </>
+  ) : (
+    <ActionButton onClick={() => setIsEditingProfile(true)} type="button">
+      Edit profile
+    </ActionButton>
+  );
+
   return (
     <>
-      <header className="mb-[18px] flex items-start justify-between gap-6 max-lg:flex-col max-lg:items-stretch max-lg:gap-[15px] [&_h1]:mb-[7px] [&_h1]:ml-0 [&_h1]:mr-0 [&_h1]:mt-0 [&_h1]:text-[clamp(27px,_2.3vw,_34px)] [&_h1]:font-bold [&_h1]:leading-[1.15] [&_h1]:tracking-[-0.035em] [&_h1]:text-[#202126]">
-        <div className="min-w-0">
-          <p className="mb-1.5 ml-0 mr-0 mt-0 text-[11px] font-extrabold uppercase tracking-[0.09em] text-[#a33a34]">
-            Personal settings
-          </p>
-          <h1>Account</h1>
-          <p className="m-0 max-w-[660px] text-sm leading-[1.45] text-muted">
-            Manage your profile and sign-in details.
-          </p>
-        </div>
-        <div className="flex flex-[0_0_auto] gap-[9px] max-lg:w-full max-lg:[&>a]:flex-1 max-lg:[&>button]:flex-1">
-          {!isEditingProfile ? (
-            <ActionButton
-              onClick={() => setIsEditingProfile(true)}
-              type="button"
-            >
-              Edit profile
-            </ActionButton>
-          ) : (
-            <>
-              <ActionButton
-                onClick={() => setIsEditingProfile(false)}
-                type="reset"
-                form="account"
-              >
-                Cancel
-              </ActionButton>
-              <ActionButton
-                aria-disabled={isPending}
-                variant={'primary'}
-                form="account"
-                type="submit"
-              >
-                Save changes
-              </ActionButton>
-            </>
-          )}
-        </div>
-      </header>
+      <PageHeader
+        title="Profile"
+        description="Manage your profile and sign-in details."
+      />
 
       <AccountNav />
 
       {userState?.message ? (
         <p
           aria-live="polite"
-          className={`[margin:0_0_14px] py-2.5 px-3 rounded-[8px] text-xs ${
+          className={`mt-5 rounded-[10px] border px-3.5 py-3 text-sm ${
             userState.errors && Object.keys(userState.errors).length > 0
-              ? 'border border-[#efc2bc] bg-brand-soft text-brand-dark'
-              : 'border border-[#c9e5d9] bg-[#eaf7f1] text-[#24725a]'
+              ? 'border-[#f1c4bf] bg-[#fdecea] text-[#8d302b]'
+              : 'border-[#cfe3d2] bg-[#eef5ee] text-[#2c6b3d]'
           }`}
         >
           {userState.message}
         </p>
       ) : null}
 
-      <div className="grid gap-[18px]">
-        <form
-          action={async (formData: FormData) => {
-            startTransition(() => userFormAction(formData));
-          }}
-          id="account"
-        >
-          <input name="id" type="hidden" defaultValue={user.id} />
+      <form
+        action={async (formData: FormData) => {
+          startTransition(() => userFormAction(formData));
+        }}
+        id="account"
+        className="mt-5"
+      >
+        <input name="id" type="hidden" defaultValue={user.id} />
 
-          <Card className="[&+section]:mt-[18px]">
-            <CardHeader>
-              <div>
-                <CardTitle>Profile</CardTitle>
-                <CardDescription>
-                  Basic information associated with your account.
-                </CardDescription>
-              </div>
-            </CardHeader>
-
-            <div className="grid min-h-[82px] grid-cols-[minmax(210px,_0.9fr)_minmax(260px,_1.35fr)_auto] items-center gap-[26px] border-t border-t-[#e5ded3] px-[19px] py-[17px] first:border-t-0 max-[820px]:grid-cols-[minmax(0,_1fr)_auto] max-[820px]:gap-[10px_16px]">
-              <div className="[&_p]:m-0 [&_p]:text-[11px] [&_p]:text-muted [&_strong]:mb-[3px] [&_strong]:block [&_strong]:text-xs [&_strong]:font-[690] [&_strong]:text-[#33343a]">
-                <strong>Name</strong>
-                <p>Shown to other members of your teams.</p>
-              </div>
-              <div className="min-w-0 text-xs text-[#46474d] max-[820px]:col-span-full max-[820px]:row-start-2 [&_code]:block [&_code]:overflow-hidden [&_code]:text-ellipsis [&_code]:whitespace-nowrap [&_code]:rounded-[7px] [&_code]:border [&_code]:border-[#e5ded3] [&_code]:bg-[#f7f3eb] [&_code]:px-2.5 [&_code]:py-2 [&_code]:font-mono [&_code]:text-[10px] [&_code]:text-[#4a4140]">
-                {isEditingProfile ? (
-                  <>
-                    <Input
-                      aria-describedby="name-error"
-
-                      defaultValue={user.name}
-                      id="name"
-                      name="name"
-                      type="text"
-                    />
-                    <FieldErrors
-                      errors={userState?.errors?.name?._errors}
-                      id="name-error"
-                    />
-                  </>
-                ) : (
-                  user.name || 'Not set'
-                )}
-              </div>
-              <div className="[justify-self:end] max-[820px]:col-start-2 max-[820px]:row-start-1">
-                {!isEditingProfile ? (
-                  <ActionButton
-                    size="small"
-                    onClick={() => setIsEditingProfile(true)}
-                    type="button"
-                  >
-                    Edit
-                  </ActionButton>
-                ) : null}
-              </div>
-            </div>
-
-            <div className="grid min-h-[82px] grid-cols-[minmax(210px,_0.9fr)_minmax(260px,_1.35fr)_auto] items-center gap-[26px] border-t border-t-[#e5ded3] px-[19px] py-[17px] first:border-t-0 max-[820px]:grid-cols-[minmax(0,_1fr)_auto] max-[820px]:gap-[10px_16px]">
-              <div className="[&_p]:m-0 [&_p]:text-[11px] [&_p]:text-muted [&_strong]:mb-[3px] [&_strong]:block [&_strong]:text-xs [&_strong]:font-[690] [&_strong]:text-[#33343a]">
-                <strong>Email address</strong>
-                <p>Used for sign-in and account notifications.</p>
-              </div>
-              <div className="min-w-0 text-xs text-[#46474d] max-[820px]:col-span-full max-[820px]:row-start-2 [&_code]:block [&_code]:overflow-hidden [&_code]:text-ellipsis [&_code]:whitespace-nowrap [&_code]:rounded-[7px] [&_code]:border [&_code]:border-[#e5ded3] [&_code]:bg-[#f7f3eb] [&_code]:px-2.5 [&_code]:py-2 [&_code]:font-mono [&_code]:text-[10px] [&_code]:text-[#4a4140]">
-                {isEditingProfile ? (
-                  <>
-                    <Input
-                      aria-describedby="email-error"
-
-                      defaultValue={user.email}
-                      id="email"
-                      name="email"
-                      type="email"
-                    />
-                    <FieldErrors
-                      errors={userState?.errors?.email?._errors}
-                      id="email-error"
-                    />
-                  </>
-                ) : (
-                  user.email
-                )}
-              </div>
-              <div className="[justify-self:end] max-[820px]:col-start-2 max-[820px]:row-start-1">
-                {!isEditingProfile ? (
-                  <ActionButton
-                    size="small"
-                    onClick={() => setIsEditingProfile(true)}
-                    type="button"
-                  >
-                    Change
-                  </ActionButton>
-                ) : null}
-              </div>
-            </div>
-          </Card>
-        </form>
-
-        <Card className="[&+section]:mt-[18px]">
+        <Card>
           <CardHeader>
             <div>
-              <CardTitle>Security</CardTitle>
-              <CardDescription>
-                Review authentication and account access.
-              </CardDescription>
+              <CardTitle>Your details</CardTitle>
             </div>
+            <div className="flex flex-wrap gap-2.5">{editActions}</div>
           </CardHeader>
 
-          <div className="grid min-h-[82px] grid-cols-[minmax(210px,_0.9fr)_minmax(260px,_1.35fr)_auto] items-center gap-[26px] border-t border-t-[#e5ded3] px-[19px] py-[17px] first:border-t-0 max-[820px]:grid-cols-[minmax(0,_1fr)_auto] max-[820px]:gap-[10px_16px]">
-            <div className="[&_p]:m-0 [&_p]:text-[11px] [&_p]:text-muted [&_strong]:mb-[3px] [&_strong]:block [&_strong]:text-xs [&_strong]:font-[690] [&_strong]:text-[#33343a]">
-              <strong>Password</strong>
-              <p>Update the password used to sign in to Form Delegate.</p>
-            </div>
-            <div className="min-w-0 text-xs text-[#46474d] max-[820px]:col-span-full max-[820px]:row-start-2 [&_code]:block [&_code]:overflow-hidden [&_code]:text-ellipsis [&_code]:whitespace-nowrap [&_code]:rounded-[7px] [&_code]:border [&_code]:border-[#e5ded3] [&_code]:bg-[#f7f3eb] [&_code]:px-2.5 [&_code]:py-2 [&_code]:font-mono [&_code]:text-[10px] [&_code]:text-[#4a4140]">
-              ••••••••••••
-            </div>
-            <div className="[justify-self:end] max-[820px]:col-start-2 max-[820px]:row-start-1">
-              <PasswordDialog
-                isPending={isPending}
-                passwordFormAction={passwordFormAction}
-                passwordState={passwordState}
-                startTransition={startTransition}
-                userId={user.id}
-              />
-            </div>
-          </div>
+          <SettingRow
+            label={
+              isEditingProfile ? <label htmlFor="name">Name</label> : 'Name'
+            }
+            hint="Shown to other members of your teams."
+          >
+            {isEditingProfile ? (
+              <div className="w-full max-w-[420px]">
+                <Input
+                  aria-describedby="name-error"
+                  defaultValue={user.name}
+                  id="name"
+                  name="name"
+                  type="text"
+                />
+                <FieldErrors
+                  errors={userState?.errors?.name?._errors}
+                  id="name-error"
+                />
+              </div>
+            ) : (
+              <span className="text-base">{user.name || 'Not set'}</span>
+            )}
+          </SettingRow>
+
+          <SettingRow
+            label={
+              isEditingProfile ? (
+                <label htmlFor="email">Email address</label>
+              ) : (
+                'Email address'
+              )
+            }
+            hint="Used for sign-in and account notifications."
+          >
+            {isEditingProfile ? (
+              <div className="w-full max-w-[420px]">
+                <Input
+                  aria-describedby="email-error"
+                  defaultValue={user.email}
+                  id="email"
+                  name="email"
+                  type="email"
+                />
+                <FieldErrors
+                  errors={userState?.errors?.email?._errors}
+                  id="email-error"
+                />
+              </div>
+            ) : (
+              <>
+                <span className="text-base [overflow-wrap:anywhere]">
+                  {user.email}
+                </span>
+                {user.confirmed_at ? (
+                  <Tag tone="success">Verified</Tag>
+                ) : (
+                  <Tag tone="warning">Not verified</Tag>
+                )}
+              </>
+            )}
+          </SettingRow>
         </Card>
-      </div>
+      </form>
+
+      <Card className="mt-4">
+        <CardHeader>
+          <div>
+            <CardTitle>Security</CardTitle>
+          </div>
+        </CardHeader>
+
+        <SettingRow
+          label="Password"
+          hint="What you use to sign in to Form Delegate."
+        >
+          <PasswordDialog
+            isPending={isPending}
+            passwordFormAction={passwordFormAction}
+            passwordState={passwordState}
+            startTransition={startTransition}
+            userId={user.id}
+          />
+        </SettingRow>
+      </Card>
     </>
   );
 }
@@ -234,10 +195,10 @@ function PasswordDialog({
 }) {
   return (
     <DialogTrigger>
-      <Button className={buttonClasses({ size: 'small' })}>Update</Button>
-      <ModalOverlay className="fixed inset-0 z-[80] grid place-items-center bg-[rgba(40,_24,_19,_0.5)] p-[18px] [backdrop-filter:blur(4px)]">
+      <Button className={buttonClasses()}>Update</Button>
+      <ModalOverlay className="fixed inset-0 z-[80] grid place-items-center bg-fd-navy/50 p-[18px] [backdrop-filter:blur(4px)]">
         <Modal
-          className="max-h-[calc(100vh_-_36px)] w-[min(100%,_520px)] rounded-[14px] border border-[#e5ded3] bg-surface shadow-[0_24px_70px_rgba(54,_33,_22,_0.2)] [overflow:auto]"
+          className="max-h-[calc(100vh_-_36px)] w-[min(100%,_520px)] rounded-[18px] border border-fd-sand bg-white font-sans text-fd-navy shadow-[0_24px_70px_rgba(19,32,58,0.2)] [overflow:auto]"
           isDismissable
         >
           <Dialog className="outline-hidden">
@@ -247,10 +208,10 @@ function PasswordDialog({
                   startTransition(() => passwordFormAction(formData));
                 }}
               >
-                <div className="pb-3 pl-5 pr-5 pt-[18px] [&_h2]:m-0 [&_h2]:text-[17px]">
+                <div className="bg-fd-blush px-5 py-4 [&_h2]:m-0 [&_h2]:text-lg [&_h2]:font-semibold">
                   <Heading slot="title">Change password</Heading>
                 </div>
-                <div className="pb-[18px] pl-5 pr-5 pt-2.5">
+                <div className="px-5 py-[18px]">
                   <input name="id" type="hidden" defaultValue={userId} />
                   <div className="grid gap-3.5">
                     <PasswordField
@@ -276,14 +237,14 @@ function PasswordDialog({
                   </div>
                   {passwordState?.message ? (
                     <p
-                      className="mb-0 ml-0 mr-0 mt-1.5 text-[11px] text-brand-deep"
+                      className={`mt-2 text-sm ${passwordState.ok ? 'text-[#2c6b3d]' : 'text-[#8d302b]'}`}
                       aria-live="polite"
                     >
                       {passwordState.message}
                     </p>
                   ) : null}
                 </div>
-                <footer className="flex justify-end gap-2 border-t border-t-[#e5ded3] bg-[rgba(247,_240,_226,_0.35)] px-5 py-3.5">
+                <footer className="flex flex-wrap justify-end gap-2.5 border-t border-fd-line px-5 py-4">
                   <Button
                     className={buttonClasses({})}
                     onPress={close}
@@ -322,7 +283,7 @@ function PasswordField({
   return (
     <div>
       <label
-        className="mb-1.5 block text-[11px] font-[650] text-[#45464c]"
+        className="mb-1.5 block text-sm font-medium text-fd-navy"
         htmlFor={name}
       >
         {label}
@@ -330,7 +291,6 @@ function PasswordField({
       <Input
         aria-describedby={`${name}-error`}
         autoComplete={autoComplete}
-
         id={name}
         name={name}
         type="password"
@@ -344,11 +304,7 @@ function FieldErrors({ errors, id }: { errors?: string[]; id: string }) {
   if (!errors?.length) return null;
 
   return (
-    <div
-      aria-live="polite"
-      className="mb-0 ml-0 mr-0 mt-1.5 text-[11px] text-brand-deep"
-      id={id}
-    >
+    <div aria-live="polite" className="mt-1.5 text-sm text-[#b3261e]" id={id}>
       {errors.map((error) => (
         <p key={error}>{error}</p>
       ))}

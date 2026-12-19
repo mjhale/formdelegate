@@ -1,29 +1,56 @@
-import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { palette } from '../../(site)/_components/tiles';
+
+// The shape in the blush band at the top of each help card.
+const bands = {
+  documentation: (
+    <>
+      <rect width="64" height="64" fill={palette.navy} />
+      <path d="M0 0H64A64 64 0 0 1 0 64Z" fill={palette.flame} />
+    </>
+  ),
+  github: (
+    <>
+      <rect width="64" height="64" fill={palette.peach} />
+      <path d="M64 64H0A64 64 0 0 1 64 0Z" fill={palette.navy} />
+    </>
+  ),
+  privacy: (
+    <>
+      <rect width="128" height="64" fill={palette.flame} />
+      <path d="M0 64A64 64 0 0 1 128 64Z" fill={palette.cream} />
+    </>
+  ),
+};
+
 export default function SupportOption({
+  band,
   children,
   description,
-  icon: Icon,
   title,
 }: {
+  band: keyof typeof bands;
   children: ReactNode;
   description: string;
-  icon: LucideIcon;
   title: string;
 }) {
   return (
-    <article className="min-w-0 rounded-[10px] border border-[#e3ddd2] bg-surface p-[17px]">
-      <span className="mb-3.5 grid size-[34px] place-items-center rounded-[9px] border border-[#f0d8d4] bg-brand-soft text-brand-deep">
-        <Icon aria-hidden="true" className="size-[17px]" />
-      </span>
-      <h3 className="mb-[5px] text-[13px] font-[650] text-[#303137]">
-        {title}
-      </h3>
-      <p className="mb-[13px] min-h-[34px] text-[11px] leading-[1.55] text-muted max-[520px]:min-h-0">
-        {description}
-      </p>
-      {children}
+    <article className="flex min-w-0 flex-[1_1_260px] flex-col overflow-hidden rounded-[18px] border border-fd-sand bg-white">
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 320 64"
+        preserveAspectRatio="xMinYMid slice"
+        className="block h-16 w-full"
+      >
+        <rect width="320" height="64" fill="#fbeee3" />
+        {bands[band]}
+      </svg>
+      <div className="flex flex-1 flex-col px-5 pb-[18px] pt-4">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        <p className="mb-3 mt-1 text-fd-slate">{description}</p>
+        <div className="mt-auto">{children}</div>
+      </div>
     </article>
   );
 }

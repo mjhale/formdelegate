@@ -46,6 +46,7 @@ function renderInbox(submissions: Submission[], repliesEnabled?: boolean) {
   return renderToStaticMarkup(
     createElement(InboxReader, {
       allSelected: false,
+      selecting: true,
       repliesEnabled,
       onSelection: () => {},
       selected: new Set<string>(),
@@ -68,6 +69,96 @@ describe('real submissions inbox', () => {
     assert.ok(!markup.includes('draft a reply'));
     assert.ok(!markup.includes('Drafts stay here'));
     assert.ok(!markup.includes('Email sending not connected'));
+  });
+
+  it('keeps the original fields in a disclosure and hides bulk controls at rest', () => {
+    const markup = renderToStaticMarkup(
+      createElement(InboxReader, {
+        submissions: [
+          {
+            ...submission,
+            data: {
+              name: 'A real sender',
+              phone: '555-0199',
+              message: submission.body,
+            },
+          },
+        ],
+        onSelection: () => {},
+        selected: new Set<string>(),
+        allSelected: false,
+        toggleAll: () => {},
+      })
+    );
+    assert.ok(!markup.includes('Select submission from'));
+    assert.ok(markup.includes('Select submissions'));
+    const article = markup.split('<article')[1];
+    const [visible, details] = article.split('<details');
+    assert.match(visible, /555-0199/);
+    assert.equal(visible.match(/A real submission message/g)?.length, 1);
+    assert.match(details, /All submitted fields/);
+    assert.match(details, /A real submission message/);
+  });
+
+  it('marks unread rows only where read state is tracked', () => {
+    const rows = [
+      { ...submission, id: 'open', read: false },
+      { ...submission, id: 'new', sender: 'New sender', read: false },
+      { ...submission, id: 'old', sender: 'Old sender', read: true },
+    ];
+    const render = (onRead?: () => Promise<void>) =>
+      renderToStaticMarkup(
+        createElement(InboxReader, {
+          submissions: rows,
+          onRead,
+          onSelection: () => {},
+          selected: new Set<string>(),
+          allSelected: false,
+          toggleAll: () => {},
+        })
+      );
+    const tracked = render(async () => {});
+    // Before hydration the viewport is unknown. Preserve both mobile dots.
+    assert.equal(tracked.match(/>Unread</g)?.length, 2);
+    assert.match(tracked, /Unread<\/span><\/span><span[^>]*>New sender/);
+    assert.ok(tracked.includes('Mark unread'));
+    const untracked = render();
+    assert.ok(!untracked.includes('>Unread<'));
+    assert.ok(!untracked.includes('Mark unread'));
+  });
+
+  it('offers only the bulk actions that fit the view', () => {
+    const action = async () => {};
+    const render = (view: 'inbox' | 'review' | 'spam') =>
+      renderToStaticMarkup(
+        createElement(InboxReader, {
+          submissions: [{ ...submission, read: false }],
+          view,
+          selecting: true,
+          selected: new Set([submission.id]),
+          onApprove: action,
+          onSpam: action,
+          onRead: view === 'inbox' ? action : undefined,
+          onSelection: () => {},
+          allSelected: true,
+          toggleAll: () => {},
+        })
+      );
+    const bar = (markup: string) =>
+      [...markup.split('<form')[0].matchAll(/<button[^>]*>([^<]+)</g)].map(
+        (match) => match[1]
+      );
+    assert.deepEqual(bar(render('inbox')), [
+      'Mark read',
+      'Mark as spam',
+      'Done',
+    ]);
+    assert.deepEqual(bar(render('review')), [
+      'Approve',
+      'Mark as spam',
+      'Done',
+    ]);
+    assert.deepEqual(bar(render('spam')), ['Not spam', 'Done']);
   });
 
   it('links each attachment from a multi-file field', () => {
@@ -98,14 +189,15 @@ describe('real submissions inbox', () => {
     assert.ok(markup.includes('draft a reply'));
     assert.ok(markup.includes('Drafts stay here'));
     assert.ok(markup.includes('Email sending not connected'));
-    assert.match(markup, /<button[^>]*type="submit"[^>]*disabled=""/);
+    assert.ok(!markup.includes('Send reply'));
   });
 
-  it('expands submission details and attachments by default', () => {
+  it('shows fields and attachments without expanding anything', () => {
     const markup = renderInbox([submission]);
-    assert.match(markup, /<details[^>]*open=""/);
-    assert.ok(markup.includes('Submission details &amp; attachments'));
+    assert.ok(markup.includes('sender@example.com'));
     assert.ok(markup.includes('request.pdf'));
+    assert.match(markup, /<summary[^>]*>Sender details and spam check/);
+    assert.doesNotMatch(markup, /<details[^>]*open=""/);
   });
 
   it('hides the reply composer when explicitly disabled', () => {

@@ -1,3 +1,4 @@
+// Settings pages use a narrower column than the work pages.
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <div className="mx-auto w-full max-w-[1080px]">{children}</div>;
 }

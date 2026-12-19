@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const protectedRoutes = [
   '/account',
-  '/dashboard',
   '/forms',
   '/submissions',
   '/support',
@@ -21,22 +20,22 @@ export function proxy(req: NextRequest) {
   const accessToken = req.cookies.get('access_token')?.value;
   const userId = req.cookies.get('user_id')?.value;
 
+  const destination = path + req.nextUrl.search;
   if (isProtectedRoute && (!accessToken || !userId)) {
-    const redirectParams = new URLSearchParams([['destination', path]]);
+    const redirectParams = new URLSearchParams({ destination });
     const loginUrl = new URL(`/login?${redirectParams}`, req.nextUrl);
     return NextResponse.redirect(loginUrl);
   }
 
-  if (
-    isPublicRoute &&
-    accessToken &&
-    userId &&
-    !req.nextUrl.pathname.startsWith('/dashboard')
-  ) {
-    return NextResponse.redirect(new URL('/dashboard', req.nextUrl));
+  if (isPublicRoute && accessToken && userId) {
+    return NextResponse.redirect(new URL('/submissions', req.nextUrl));
   }
 
-  return NextResponse.next();
+  // Overwrite any client-provided value. Server components and actions need
+  // the original address when the API rejects an otherwise present token.
+  const headers = new Headers(req.headers);
+  headers.set('x-fd-destination', destination);
+  return NextResponse.next({ request: { headers } });
 }
 
 // Routes Middleware should not run on

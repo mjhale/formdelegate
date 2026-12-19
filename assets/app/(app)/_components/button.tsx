@@ -8,19 +8,21 @@ type ButtonAppearance = {
   variant?: 'default' | 'primary' | 'danger';
 };
 
+// Pills in the marketing site's system: white with a grey border by default,
+// navy for the main action, dark red text for destructive ones.
 const variants = {
   default:
-    'border-line-strong bg-surface text-[#3d3e45] shadow-button hover:border-[#c8bdae] hover:bg-white hover:shadow-button-hover',
+    'border-[#d5dbe3] bg-white text-fd-navy hover:border-fd-slate aria-disabled:hover:border-[#d5dbe3] disabled:hover:border-[#d5dbe3]',
   primary:
-    'border-brand-deep bg-brand text-white shadow-button-primary hover:border-brand-dark hover:bg-brand-deep',
+    'border-fd-navy bg-fd-navy text-white hover:bg-fd-night aria-disabled:hover:bg-fd-navy disabled:hover:bg-fd-navy',
   danger:
-    'border-[#ecc4be] bg-brand-soft text-brand-deep hover:border-[#c8bdae] hover:bg-white hover:shadow-button-hover',
+    'border-[#f1c4bf] bg-white text-[#8d302b] hover:border-[#8d302b] aria-disabled:hover:border-[#f1c4bf] disabled:hover:border-[#f1c4bf]',
 };
 
 const sizes = {
-  default: 'min-h-10 px-[13px] py-2 text-[13px]',
-  small: 'min-h-[34px] px-2.5 py-[7px] text-xs',
-  icon: 'min-h-[34px] w-[34px] p-0 text-xs',
+  default: 'min-h-11 px-[18px] text-sm',
+  small: 'min-h-9 px-3.5 text-meta',
+  icon: 'size-11 p-0 text-sm',
 };
 
 export function buttonClasses({
@@ -29,7 +31,7 @@ export function buttonClasses({
   variant = 'default',
 }: ButtonAppearance & { className?: string } = {}) {
   return clsx(
-    'inline-flex items-center justify-center gap-2 rounded-lg border font-[650] leading-none no-underline transition duration-150 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-[0.48] disabled:shadow-none aria-disabled:cursor-not-allowed aria-disabled:opacity-[0.48] aria-disabled:shadow-none [&>svg]:size-4',
+    'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border font-medium leading-none no-underline transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:cursor-not-allowed aria-disabled:opacity-45 [&>svg]:size-4 [&>svg]:shrink-0',
     variants[variant],
     sizes[size],
     className

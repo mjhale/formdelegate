@@ -13,13 +13,13 @@ export default function IndexPage() {
         <HeroArt />
         <div className="relative mx-auto max-w-[1200px] px-6 pb-24 pt-10 sm:pt-[88px]">
           <div className="max-w-[640px] xl:max-w-[min(660px,50%)]">
-            <h1 className="text-[clamp(44px,5.8vw,84px)] font-semibold leading-[0.96] tracking-[-0.045em]">
+            <h1 className="font-display text-display-lg font-semibold">
               <span className="block whitespace-nowrap">HTML forms,</span>
               <span className="block whitespace-nowrap text-brand">
                 no backend.
               </span>
             </h1>
-            <p className="mt-7 max-w-[460px] text-xl leading-[1.45] text-fd-slate">
+            <p className="mt-7 max-w-[460px] text-xl text-fd-slate">
               Point your form at one URL. We handle storage, spam and delivery
               to your tools.
             </p>
@@ -45,7 +45,7 @@ export default function IndexPage() {
       <section className="relative overflow-hidden bg-fd-cream px-6 pt-28">
         <StemsArt />
         <div className="relative mx-auto max-w-[1200px]">
-          <h2 className="mb-12 text-[clamp(30px,3.6vw,44px)] font-medium leading-[1.08] tracking-[-0.03em]">
+          <h2 className="mb-12 font-display text-display-sm font-medium">
             One endpoint, every destination.
           </h2>
           <ProductDemo />

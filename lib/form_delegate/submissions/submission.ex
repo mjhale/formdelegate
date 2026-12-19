@@ -29,6 +29,9 @@ defmodule FormDelegate.Submissions.Submission do
     field :sender_referrer, :string
     field :sender_user_agent, :string
 
+    # Whether the member who asked has read it. Nil when nobody asked.
+    field :read, :boolean, virtual: true
+
     field :fields, {:map, :string}
     has_many :attachments, Attachment
 

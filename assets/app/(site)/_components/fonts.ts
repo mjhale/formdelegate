@@ -1,14 +1,20 @@
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Inter, JetBrains_Mono } from 'next/font/google';
 
-const geist = Geist({
+// The text face for the site and the app. Weight axis only, which keeps the
+// file small; tabular figures come from the `tabular-nums` utility.
+const sans = Inter({
   subsets: ['latin'],
-  variable: '--font-geist',
+  variable: '--font-sans',
 });
 
-const geistMono = Geist_Mono({
+// Code, endpoints, IDs and field keys only. Not preloaded, because nothing
+// above the fold depends on it.
+const mono = JetBrains_Mono({
   subsets: ['latin'],
-  variable: '--font-geist-mono',
+  weight: ['400', '500'],
+  variable: '--font-mono',
+  preload: false,
 });
 
-// Class names that make `font-geist` and `font-geist-mono` available.
-export const fontVariables = `${geist.variable} ${geistMono.variable}`;
+// Class names that make `font-sans` and `font-mono` available.
+export const fontVariables = `${sans.variable} ${mono.variable}`;

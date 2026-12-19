@@ -30,7 +30,7 @@ const attr = 'text-[#9fb0c8]';
 function CodeCard() {
   return (
     <figure className="m-0 flex min-w-0 flex-col overflow-hidden rounded-2xl bg-fd-navy shadow-[0_30px_60px_-20px_rgba(19,32,58,0.5)]">
-      <figcaption className="flex items-center gap-2 border-b border-white/10 px-[18px] py-3.5 font-geist-mono text-xs text-[#9fb0c8]">
+      <figcaption className="flex items-center gap-2 border-b border-white/10 px-[18px] py-3.5 font-mono text-xs text-[#9fb0c8]">
         <span
           aria-hidden="true"
           className="size-2.5 rounded-full bg-[#34445f]"
@@ -45,7 +45,7 @@ function CodeCard() {
         />
         <span className="ml-2">contact.html</span>
       </figcaption>
-      <pre className="m-0 flex-1 whitespace-pre-wrap break-words px-4 pb-[26px] pt-[22px] font-geist-mono text-[12.5px] leading-[1.75] text-[#d7e0ee] sm:px-[22px] sm:text-sm">
+      <pre className="m-0 flex-1 whitespace-pre-wrap break-words px-4 pb-[26px] pt-[22px] font-mono text-meta leading-relaxed text-[#d7e0ee] sm:px-[22px] sm:text-sm">
         <span className={tag}>{'<form'}</span>{' '}
         <span className="rounded bg-fd-coral/15 box-decoration-clone px-1 py-0.5 text-[#ffd9c6]">
           action=
@@ -115,13 +115,11 @@ function SubmissionCard() {
           </span>
           New submission
         </span>
-        <span className="text-[13px] text-fd-slate">just now</span>
+        <span className="text-meta text-fd-slate">just now</span>
       </div>
       <div className="flex-1 px-[22px] pb-[22px] pt-[18px]">
-        <p className="text-[15px] leading-normal">
-          “Could we set up a call next week?”
-        </p>
-        <p className="mt-1 text-[13px] text-fd-slate">ada@example.com</p>
+        <p className="text-base">“Could we set up a call next week?”</p>
+        <p className="mt-1 text-meta text-fd-slate">ada@example.com</p>
         <ul className="mt-5 flex flex-col gap-2">
           {destinations.map((destination) => (
             <li

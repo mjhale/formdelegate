@@ -10,8 +10,9 @@ import { serverApiHost } from 'utils/serverApiHost';
 
 import { FormEditorSkeleton } from '../../../_components/skeletons';
 import DeleteFormSection from '../../deleteFormSection';
-import EditorHeader from '../../editorHeader';
+import FormOverview from './formOverview';
 import Form from '../../form';
+import { getFormNames } from '../../../submissions/mailbox';
 
 export default function EditFormPage({
   params,
@@ -19,18 +20,15 @@ export default function EditFormPage({
   params: Promise<{ formId: string }>;
 }) {
   return (
-    <>
-      <EditorHeader editing />
-      <Suspense fallback={<FormEditorSkeleton />}>
-        <EditForm params={params} />
-      </Suspense>
-    </>
+    <Suspense fallback={<FormEditorSkeleton existing />}>
+      <EditForm params={params} />
+    </Suspense>
   );
 }
 
 async function EditForm({ params }: { params: Promise<{ formId: string }> }) {
   const { formId } = await params;
-  const form = await fetchForm(formId);
+  const [form, forms] = await Promise.all([fetchForm(formId), getFormNames()]);
 
   return (
     <>
@@ -38,10 +36,12 @@ async function EditForm({ params }: { params: Promise<{ formId: string }> }) {
       <Form
         key={JSON.stringify(form)}
         form={form}
+        forms={forms}
+        overview={<FormOverview form={form} />}
+        after={<DeleteFormSection formId={form.id} formName={form.name} />}
         saveFormAction={updateForm}
         reverifyEmailIntegrationAction={reverifyEmailIntegration}
       />
-      <DeleteFormSection formId={form.id} formName={form.name} />
     </>
   );
 }

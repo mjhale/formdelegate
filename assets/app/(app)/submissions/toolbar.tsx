@@ -1,166 +1,164 @@
 'use client';
 
 import type { FormFilterMetadata } from './formFilterSummary';
-
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Search, X } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 import { useDebouncedCallback } from 'use-debounce';
 
-import { markSelectedAsHam, markSelectedAsSpam } from './actions';
 import {
-  clearSubmissionFormFilters,
-  paginateSubmissionParams,
   searchSubmissionParams,
   setSubmissionFormFilters,
+  setSubmissionView,
+  submissionsHref,
+  type SubmissionView,
 } from './filterParams';
-
-import { Button as ActionButton } from '../_components/button';
-import { Card } from '../_components/card';
-import { Input } from '../_components/input';
 import FormFilterPicker from './formFilterPicker';
 
-export default function Toolbar({
-  selectedSubmissionList,
-  setSelectedSubmissionList,
-  paginationMetadata,
-  formFilterSummary,
-  forms,
-}) {
-  const searchParams = useSearchParams();
-  const pathname = usePathname();
-  const { replace } = useRouter();
-  const { total, limit } = paginationMetadata;
-  const currentPage = Number(searchParams.get('page')) || 1;
-  const itemIndexFloor = total === 0 ? 0 : (currentPage - 1) * limit + 1;
-  const itemIndexCeiling =
-    total === 0 ? 0 : Math.min(itemIndexFloor + limit - 1, total);
-  const selectedFormIds = searchParams.getAll('form[]');
+const iconClass =
+  'grid size-10 shrink-0 place-items-center rounded-full text-fd-slate hover:bg-fd-cream hover:text-fd-navy max-md:size-11';
 
-  const replaceWithParams = (params: URLSearchParams) => {
-    const paramsString = params.toString();
-    replace(paramsString ? `${pathname}?${paramsString}` : pathname);
-  };
-  const resetSelection = () => setSelectedSubmissionList(new Set<string>());
-  const handleMarkSelectedAsSpam = async (formData: FormData) => {
-    await markSelectedAsSpam(formData);
-    resetSelection();
-  };
-  const handleMarkSelectedAsHam = async (formData: FormData) => {
-    await markSelectedAsHam(formData);
-    resetSelection();
-  };
-  const handleSearch = (term?: string) => {
-    replaceWithParams(
-      searchSubmissionParams(new URLSearchParams(searchParams), term)
-    );
-    resetSelection();
-  };
-  const handleClearFormFilters = () => {
-    replaceWithParams(
-      clearSubmissionFormFilters(new URLSearchParams(searchParams))
-    );
-    resetSelection();
-  };
-  const handleApplyFormFilters = (formIds: string[]) => {
-    replaceWithParams(
-      setSubmissionFormFilters(new URLSearchParams(searchParams), formIds)
-    );
-    resetSelection();
-  };
-  const handlePageChange = (requestedPage: number) => {
-    replaceWithParams(
-      paginateSubmissionParams(new URLSearchParams(searchParams), requestedPage)
-    );
-    resetSelection();
-  };
-
+function TabCount({ count }: { count?: number }) {
+  if (!count) return null;
   return (
-    <Card className="mb-3.5">
-      <div className="grid grid-cols-[minmax(250px,_1fr)_auto_auto] items-center gap-3 p-3.5 max-lg:grid-cols-[1fr_auto] max-[520px]:grid-cols-1">
-        <form
-          className="relative"
-          id="submissions_search"
-          action={(formData) =>
-            handleSearch(formData.get('search')?.toString())
-          }
-        >
-          <label className="sr-only" htmlFor="submissions-search-input">
-            Search submissions
-          </label>
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 z-[1] size-[17px] -translate-y-1/2 text-[#8a8b91]"
+    <span className="ml-1 rounded bg-[#eef1f5] px-1.5 py-0.5 tabular-nums text-fd-navy max-[360px]:hidden">
+      {count}
+    </span>
+  );
+}
+
+const tabClass =
+  'border-b-2 border-transparent text-fd-slate aria-pressed:border-fd-flame aria-pressed:text-fd-navy';
+
+export default function Toolbar({
+  forms,
+  summary,
+  view,
+  reviewCount,
+  unreadCount,
+  onSelection,
+}: {
+  forms?: FormFilterMetadata[];
+  summary?: string;
+  view: SubmissionView;
+  reviewCount?: number;
+  unreadCount?: number;
+  onSelection: (value: Set<string> | null) => void;
+}) {
+  const params = useSearchParams();
+  const router = useRouter();
+  const formIds = params.getAll('form[]');
+  const query = params.get('query') ?? '';
+  const [searching, setSearching] = useState(false);
+  const showSearch = searching || !!query;
+  function navigate(next: URLSearchParams) {
+    onSelection(null);
+    router.replace(submissionsHref(next), { scroll: false });
+  }
+  const search = useDebouncedCallback((term: string) => {
+    navigate(searchSubmissionParams(new URLSearchParams(params), term));
+  }, 350);
+  function chooseForms(ids: string[]) {
+    search.cancel();
+    navigate(setSubmissionFormFilters(new URLSearchParams(params), ids));
+  }
+  function show(next: SubmissionView) {
+    search.cancel();
+    navigate(setSubmissionView(new URLSearchParams(params), next));
+  }
+  const title =
+    view === 'review'
+      ? 'Needs review'
+      : view === 'spam'
+        ? 'Spam'
+        : formIds.length === 1
+          ? forms?.find((f) => f.id === formIds[0])?.name
+          : 'Inbox';
+  return (
+    <header className="shrink-0 app-bar:md:mb-4 min-[56rem]:mb-6 app-bar:border-b app-bar:border-fd-line app-bar:bg-white">
+      <div className="flex min-h-11 items-center gap-1 app-bar:min-h-12 app-bar:pl-3 app-bar:pr-1">
+        <h1 className="mr-auto truncate font-display text-4xl font-medium tracking-tight app-bar:sr-only">
+          {title || 'Inbox'}
+        </h1>
+        <div className="mr-auto hidden items-stretch gap-3 self-stretch text-xs font-medium app-bar:flex max-[370px]:gap-1.5">
+          <button
+            type="button"
+            aria-pressed={view === 'inbox'}
+            className={tabClass}
+            onClick={() => show('inbox')}
+          >
+            Inbox <TabCount count={unreadCount} />
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === 'review'}
+            className={tabClass}
+            onClick={() => show('review')}
+          >
+            Needs review <TabCount count={reviewCount} />
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === 'spam'}
+            className={tabClass}
+            onClick={() => show('spam')}
+          >
+            Spam
+          </button>
+        </div>
+        {/* The sidebar's form list is the filter where the sidebar shows. */}
+        <div className="hidden min-w-0 max-w-[28%] app-bar:block">
+          <FormFilterPicker
+            key={formIds.join(':')}
+            forms={forms}
+            summary={summary}
+            selectedFormIds={formIds}
+            onApply={chooseForms}
+            onClear={() => chooseForms([])}
           />
-          <Input
-            onChange={useDebouncedCallback(
-              (evt) => handleSearch(evt.target.value),
-              400
-            )}
-            defaultValue={searchParams?.get('query')?.toString()}
-            id="submissions-search-input"
-            name="search"
+        </div>
+        <button
+          type="button"
+          aria-label={showSearch ? 'Close search' : 'Search inbox'}
+          aria-expanded={showSearch}
+          onClick={() => {
+            search.cancel();
+            setSearching(!showSearch);
+            if (query)
+              navigate(searchSubmissionParams(new URLSearchParams(params)));
+          }}
+          className={iconClass}
+        >
+          {showSearch ? <X size={17} /> : <Search size={17} />}
+        </button>
+      </div>
+      {showSearch && (
+        <form
+          role="search"
+          className="flex items-center gap-1 px-3 pb-3 min-[56rem]:px-0 min-[56rem]:pb-0 min-[56rem]:pt-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            search.cancel();
+            navigate(
+              searchSubmissionParams(
+                new URLSearchParams(params),
+                new FormData(event.currentTarget).get('query')?.toString()
+              )
+            );
+          }}
+        >
+          <input
+            autoFocus={searching}
+            aria-label="Search submissions"
             type="search"
-            placeholder="Search sender, message, or field value…"
-            search
+            name="query"
+            placeholder="Search inbox"
+            defaultValue={query}
+            className="h-11 min-w-0 flex-1 rounded-lg border border-fd-line px-3 text-base md:text-sm"
+            onChange={(event) => search(event.currentTarget.value)}
           />
         </form>
-
-        <div
-          className="flex items-center gap-2 max-lg:col-span-full max-lg:row-start-2 max-[520px]:col-start-1 max-[520px]:row-start-3 max-[520px]:overflow-x-auto max-[520px]:[&>button]:min-w-max"
-          role="group"
-          aria-label="Bulk submission actions"
-        >
-          <ActionButton
-            size="small"
-            formAction={handleMarkSelectedAsSpam}
-            form="submissions_management"
-            disabled={selectedSubmissionList.size === 0}
-          >
-            Mark as junk
-          </ActionButton>
-          <ActionButton
-            size="small"
-            formAction={handleMarkSelectedAsHam}
-            form="submissions_management"
-            disabled={selectedSubmissionList.size === 0}
-          >
-            Approve
-          </ActionButton>
-        </div>
-
-        <div className="flex items-center gap-2 max-lg:col-start-2 max-lg:row-start-1 max-[520px]:col-start-1 max-[520px]:row-start-2 max-[520px]:justify-between">
-          <span className="mr-[3px] whitespace-nowrap text-[11px] font-[650] text-muted">
-            {itemIndexFloor}–{itemIndexCeiling} of {total}
-          </span>
-          <ActionButton
-            aria-label="Previous page"
-            size="icon"
-            disabled={itemIndexFloor <= 1}
-            onClick={() => handlePageChange(currentPage - 1)}
-            type="button"
-          >
-            <ChevronLeft aria-hidden="true" />
-          </ActionButton>
-          <ActionButton
-            aria-label="Next page"
-            size="icon"
-            disabled={itemIndexCeiling >= total}
-            onClick={() => handlePageChange(currentPage + 1)}
-            type="button"
-          >
-            <ChevronRight aria-hidden="true" />
-          </ActionButton>
-        </div>
-      </div>
-
-      <FormFilterPicker
-        forms={forms as FormFilterMetadata[] | undefined}
-        key={selectedFormIds.join(':')}
-        onApply={handleApplyFormFilters}
-        onClear={handleClearFormFilters}
-        selectedFormIds={selectedFormIds}
-        summary={formFilterSummary}
-      />
-    </Card>
+      )}
+    </header>
   );
 }

@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @config '../tailwind.config.js';
 
+/* Keep the workspace switcher available on tablets via the top bar menu. */
+@custom-variant app-bar (@media (width < 56rem));
+
 /* Preserve the existing form and focus appearance across the v4 preflight change. */
 @theme {
   --default-ring-color: #3b82f6;

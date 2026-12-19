@@ -1,9 +1,5 @@
-import { FormsSkeleton, PageHeaderSkeleton } from '../_components/skeletons';
+import { FormsSkeleton } from '../_components/skeletons';
+
 export default function Loading() {
-  return (
-    <>
-      <PageHeaderSkeleton />
-      <FormsSkeleton />
-    </>
-  );
+  return <FormsSkeleton />;
 }

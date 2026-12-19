@@ -1,6 +1,5 @@
 import Link from 'next/link';
 
-import { fontVariables } from '../(site)/_components/fonts';
 import { LogoMark } from '../(site)/_components/logo';
 import { Stripes } from '../(site)/_components/midCentury';
 
@@ -16,13 +15,11 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div
-      className={`${fontVariables} flex min-h-screen flex-col bg-fd-cream font-geist text-fd-navy`}
-    >
+    <div className="flex min-h-screen flex-col bg-fd-cream font-sans text-fd-navy">
       <header className="flex justify-center px-6 pb-9 pt-12">
         <Link
           href="/"
-          className="flex min-h-11 items-center gap-2.5 text-xl font-semibold tracking-[-0.03em] text-fd-navy"
+          className="flex min-h-11 items-center gap-2.5 text-xl font-semibold text-fd-navy"
         >
           <LogoMark size={30} />
           Form Delegate
@@ -34,7 +31,7 @@ export default function AuthLayout({
       <footer>
         <nav
           aria-label="Footer"
-          className="flex flex-wrap justify-center gap-x-6 gap-y-2 px-6 pb-8 text-[13px] text-fd-slate max-lg:gap-x-2 max-lg:gap-y-0 max-lg:pb-5"
+          className="flex flex-wrap justify-center gap-x-6 gap-y-2 px-6 pb-8 text-meta text-fd-slate max-lg:gap-x-2 max-lg:gap-y-0 max-lg:pb-5"
         >
           <a
             href="https://github.com/mjhale/formdelegate"

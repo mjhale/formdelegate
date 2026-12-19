@@ -98,7 +98,7 @@ async function ConfirmationContent({
 
   if (!token) {
     return (
-      <AuthCard className="text-center text-[15px] leading-[1.5]">
+      <AuthCard className="text-center text-base">
         Please check your email for a verification request.
       </AuthCard>
     );
@@ -107,7 +107,7 @@ async function ConfirmationContent({
   const confirmation = await verifyConfirmationToken(token);
 
   return (
-    <AuthCard className="text-center text-[15px] leading-[1.5]">
+    <AuthCard className="text-center text-base">
       {!!confirmation?.message && confirmation.message}
     </AuthCard>
   );

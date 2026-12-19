@@ -222,7 +222,7 @@ describe('outbound webhook editor', () => {
         saveFormAction: async () => ({ errors: {}, message: null }),
       })
     );
-    assert.match(markup, /Outbound webhooks/);
+    assert.match(markup, /<h2[^>]*>Webhooks<\/h2>/);
     assert.match(
       markup,
       /value="https:\/\/hooks.acme.com\/receive\?source=form"/
@@ -254,6 +254,9 @@ describe('outbound webhook editor', () => {
         saveFormAction: async () => ({ errors: {}, message: null }),
       })
     );
-    assert.match(markup, /<button[^>]*disabled=""[^>]*>Add webhook<\/button>/);
+    assert.match(
+      markup,
+      /<button[^>]*disabled=""[^>]*>(?:<svg.*?<\/svg>)?Add webhook<\/button>/
+    );
   });
 });

@@ -112,6 +112,7 @@ defmodule FormDelegateWeb.Router do
       get "/recent_activity", SubmissionController, :recent_activity,
         as: :team_submission_recent_activity
 
+      put "/read", SubmissionController, :read, as: :team_submission_read
       patch "/:id/ham", SubmissionController, :ham, as: :team_submission_ham
       put "/:id/ham", SubmissionController, :ham, as: :team_submission_ham
       patch "/:id/spam", SubmissionController, :spam, as: :team_submission_spam

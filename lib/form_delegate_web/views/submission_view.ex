@@ -45,6 +45,7 @@ defmodule FormDelegateWeb.SubmissionView do
       spam_assessment: submission.spam_assessment,
       reviewed_at: submission.reviewed_at,
       reviewed_by_id: submission.reviewed_by_id,
+      read: submission.read,
       data: Map.merge(attachment_field_map, text_field_map),
       flagged_at: submission.flagged_at,
       flagged_type:

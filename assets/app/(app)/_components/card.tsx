@@ -2,6 +2,9 @@ import type { ComponentPropsWithoutRef } from 'react';
 
 import clsx from 'clsx';
 
+// A white panel with a sand border and 18px corners, as on the marketing
+// site. The header is plain, with a hairline under it: blush is kept for
+// things that need attention.
 export function Card({
   className,
   ...props
@@ -9,7 +12,7 @@ export function Card({
   return (
     <section
       className={clsx(
-        'overflow-hidden rounded-lg border border-line bg-white',
+        'min-w-0 overflow-hidden rounded-[18px] border border-fd-sand bg-white',
         className
       )}
       {...props}
@@ -24,7 +27,7 @@ export function CardHeader({
   return (
     <div
       className={clsx(
-        'flex min-h-16 items-center justify-between gap-5 border-b border-line-subtle bg-white/[0.52] px-[18px] py-[15px] max-[520px]:flex-col max-[520px]:items-start',
+        'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-fd-line px-5 py-3.5',
         className
       )}
       {...props}
@@ -38,7 +41,7 @@ export function CardTitle({
 }: ComponentPropsWithoutRef<'h2'>) {
   return (
     <h2
-      className={clsx('m-0 text-sm font-bold tracking-[-0.01em]', className)}
+      className={clsx('m-0 text-base font-semibold text-fd-navy', className)}
       {...props}
     />
   );
@@ -50,7 +53,7 @@ export function CardDescription({
 }: ComponentPropsWithoutRef<'p'>) {
   return (
     <p
-      className={clsx('m-0 mt-[3px] text-xs text-muted', className)}
+      className={clsx('m-0 mt-0.5 text-meta text-[#3b4658]', className)}
       {...props}
     />
   );
@@ -61,4 +64,21 @@ export function CardBody({
   ...props
 }: ComponentPropsWithoutRef<'div'>) {
   return <div className={clsx('p-5', className)} {...props} />;
+}
+
+// A labelled row inside a card: the label and hint on the left, the value or
+// action on the right. Rows after the first get a hairline above.
+export function CardRow({
+  className,
+  ...props
+}: ComponentPropsWithoutRef<'div'>) {
+  return (
+    <div
+      className={clsx(
+        'flex flex-wrap items-center gap-x-6 gap-y-2.5 px-5 py-4 [&+&]:border-t [&+&]:border-fd-line',
+        className
+      )}
+      {...props}
+    />
+  );
 }

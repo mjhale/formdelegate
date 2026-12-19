@@ -36,6 +36,10 @@ defmodule FormDelegate.Submissions.Moderation do
     Repo.transaction(fn ->
       current = locked_submission(submission.id)
 
+      if verdict == :approved do
+        Submissions.mark_reviewed_read(current, reviewer_id)
+      end
+
       current
       |> persist(verdict, %{reviewed_at: DateTime.utc_now(), reviewed_by_id: reviewer_id})
       |> enqueue_if_allowed()

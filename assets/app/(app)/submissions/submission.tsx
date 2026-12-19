@@ -1,227 +1,263 @@
 'use client';
 
-import type SubmissionType from 'types/submission';
-
-import clsx from 'clsx';
-import { ChevronDown } from 'lucide-react';
-import { useState } from 'react';
-
-import formatRelativeTime from 'utils/formatRelativeTime';
-import { useInterval } from 'utils/useInterval';
-
+import type Submission from 'types/submission';
+import type { FileUploadField } from 'types/submission';
+import { Check, ChevronDown, Copy, Paperclip, Reply } from 'lucide-react';
+import { useOptimistic, useState } from 'react';
+import Link from 'next/link';
+import FormMark from '../_components/formMark';
+import { Button, ButtonAnchor } from '../_components/button';
+import LocalTime from './localTime';
+import { messageParts } from './messageParts';
 import ModerationDetails, {
   isHeld,
-  moderationLabel,
+  isSpam,
+  statusLine,
 } from './moderationDetails';
 
-export default function Submission({
-  submission,
-  selectedSubmissionList,
-  setSelectedSubmissionList,
+export { messageParts };
+export type ReviewAction = (data: FormData) => Promise<void>;
+
+export function useModeration() {
+  // Form actions run in a transition. Disable all verdicts immediately,
+  // including buttons in the other form, until revalidation completes.
+  const [moderating, setModerating] = useOptimistic(false);
+  function moderate(action: ReviewAction, data: FormData) {
+    setModerating(true);
+    return action(data);
+  }
+  return { moderating, moderate };
+}
+
+export function SubmissionDetailsView({
+  submission: s,
+  formIndex,
+  onApprove,
+  onSpam,
+  onMarkUnread,
+  moderating = false,
+  currentUserId,
+  children,
+}: {
+  submission: Submission;
+  formIndex?: number;
+  onApprove?: ReviewAction;
+  onSpam?: ReviewAction;
+  moderating?: boolean;
+  onMarkUnread?: () => void;
+  currentUserId?: number;
+  children?: React.ReactNode;
 }) {
-  const [showExpandedView, setShowExpandedView] = useState<boolean>(false);
-  const [dateInsertedFromNow, setDateInsertedFromNow] = useState<string>(
-    formatRelativeTime(new Date(submission.inserted_at))
-  );
-  const selected = selectedSubmissionList.has(submission.id);
-  const detailsId = `submission-${submission.id}-details`;
-
-  useInterval(
-    () =>
-      setDateInsertedFromNow(
-        formatRelativeTime(new Date(submission.inserted_at))
-      ),
-    60_000
-  );
-
+  const { sender, email, body, extra, fields, files } = messageParts(s);
+  const held = isHeld(s);
+  const status = statusLine(s, currentUserId);
+  const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle');
   return (
-    <article
-      className={clsx(
-        'border-b border-line-subtle last:border-b-0',
-        selected ? 'bg-[#fff7f5]' : 'bg-white/[0.65]'
-      )}
-    >
-      <div
-        className={clsx(
-          'duration-fast grid grid-cols-[44px_minmax(0,_1fr)] items-stretch px-[13px] py-0 transition-colors hover:bg-[rgba(247,_240,_226,_0.45)] max-lg:grid-cols-[40px_minmax(0,_1fr)] max-[820px]:grid-cols-[34px_minmax(0,_1fr)] max-[820px]:px-[13px] max-[820px]:py-0',
-          showExpandedView && 'bg-[#f7f0e2]/[0.45]'
-        )}
-      >
-        <span className="grid place-items-center [&_input]:h-4 [&_input]:w-4 [&_input]:cursor-pointer [&_input]:accent-[#bf453d]">
-          <input
-            aria-label={`Select submission from ${submission.sender}`}
-            checked={selected}
-            name="submissionSelect"
-            onChange={() =>
-              setSelectedSubmissionList((prevSelectedSubmissionList) => {
-                const nextSelectedSubmissionList = new Set(
-                  prevSelectedSubmissionList
-                );
-                if (prevSelectedSubmissionList.has(submission.id))
-                  nextSelectedSubmissionList.delete(submission.id);
-                else nextSelectedSubmissionList.add(submission.id);
-                return nextSelectedSubmissionList;
-              })
-            }
-            type="checkbox"
-            value={submission.id}
+    <article className="max-w-[740px] pb-10 pt-7 [overflow-wrap:anywhere] max-md:pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fd-slate">
+        <p>
+          <LocalTime
+            dateTime={s.inserted_at}
+            options={{
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+              hour: 'numeric',
+              minute: '2-digit',
+            }}
           />
-        </span>
-
-        <button
-          aria-controls={detailsId}
-          aria-expanded={showExpandedView}
-          aria-label={`${showExpandedView ? 'Collapse' : 'Expand'} submission from ${submission.sender || 'Unknown sender'}`}
-          className="group/trigger grid min-h-[60px] min-w-0 cursor-pointer grid-cols-[minmax(155px,_0.9fr)_minmax(260px,_2.15fr)_100px_28px] items-center gap-x-2.5 border-0 bg-transparent p-0 text-left text-inherit outline-hidden focus-visible:shadow-[inset_0_0_0_2px_rgba(191,_69,_61,_0.45)] max-lg:grid-cols-[minmax(135px,_0.8fr)_minmax(220px,_1.8fr)_85px_26px] max-lg:gap-x-[7px] max-[820px]:min-h-[78px] max-[820px]:grid-cols-[minmax(0,_1fr)_28px] max-[820px]:grid-rows-[auto_auto] max-[820px]:gap-[5px_9px] max-[820px]:px-0 max-[820px]:py-3"
-          onClick={() => setShowExpandedView((previous) => !previous)}
-          type="button"
-        >
-          <span className="min-w-0 max-[820px]:col-start-1 max-[820px]:row-start-1 [&_small]:mt-0.5 [&_small]:block [&_small]:overflow-hidden [&_small]:text-ellipsis [&_small]:whitespace-nowrap [&_small]:text-[10px] [&_small]:text-[#888990] [&_strong]:block [&_strong]:overflow-hidden [&_strong]:text-ellipsis [&_strong]:whitespace-nowrap [&_strong]:text-xs [&_strong]:font-[680] [&_strong]:text-[#2f3035]">
-            <strong title={submission.sender}>
-              {submission.sender || 'Unknown sender'}
-            </strong>
-            <small>{submission.form?.name || 'Unknown form'}</small>
-          </span>
-          <span
-            className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-xs text-[#4c4d53] max-[820px]:col-[1_/_3] max-[820px]:row-start-2 [&_>_span:last-child]:overflow-hidden [&_>_span:last-child]:text-ellipsis"
-            title={messagePreview(submission)}
+          {status && <> · {status}</>}
+        </p>
+        {formIndex != null && (
+          <Link
+            className="inline-flex min-h-11 max-w-full items-center gap-1.5 font-medium text-fd-navy md:hidden"
+            href={`/forms/${s.form.id}/edit`}
           >
-            {isHeld(submission) && (
-              <span className="inline-flex min-h-[22px] flex-[0_0_auto] items-center rounded-[4px_7px_7px_4px] border border-l-[3px] border-[#efc2bc] border-l-[#bf453d] bg-[#fff1ef] px-2 py-[3px] text-[9px] font-extrabold uppercase leading-none tracking-[0.045em] text-brand-deep">
-                {moderationLabel(submission)}
-              </span>
-            )}
-            <span>{messagePreview(submission)}</span>
-          </span>
-          <time
-            className="whitespace-nowrap text-right text-[11px] text-muted max-[820px]:hidden"
-            dateTime={submission.inserted_at}
-            suppressHydrationWarning={true}
-          >
-            {dateInsertedFromNow}
-          </time>
-          <span
-            className="grid h-7 w-7 place-items-center rounded-md text-[#888990] group-hover/trigger:bg-brand-soft group-hover/trigger:text-brand-deep max-[820px]:col-start-2 max-[820px]:row-start-1"
-            aria-hidden="true"
-          >
-            <ChevronDown
-              className={clsx(
-                'size-3.5 transition-transform duration-150',
-                showExpandedView && 'rotate-180'
-              )}
-            />
-          </span>
-        </button>
+            <FormMark small index={formIndex} />
+            <span className="truncate">{s.form.name}</span>
+          </Link>
+        )}
       </div>
-      {showExpandedView && (
-        <ExpandedSubmissionView id={detailsId} submission={submission} />
+      <h2 className="mt-3 text-2xl font-semibold">{sender}</h2>
+      {email && email !== sender && (
+        <p className="mt-1 text-fd-slate">{email}</p>
       )}
+      {body && (
+        <p className="mt-7 max-w-[62ch] whitespace-pre-wrap text-lg">{body}</p>
+      )}
+      {files.length > 0 && (
+        <div className="mt-5 flex flex-wrap gap-2.5">
+          {files.map((file, i) => (
+            <Attachment key={i} file={file} />
+          ))}
+        </div>
+      )}
+      {extra.length > 0 && (
+        <dl className="mt-5 grid gap-3">
+          {extra.map(([key, value]) => (
+            <Field key={key} label={key} value={value} />
+          ))}
+        </dl>
+      )}
+      <details className="group mt-6 border-t border-fd-line">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-[13px] font-medium text-fd-slate hover:text-fd-navy [&::-webkit-details-marker]:hidden">
+          All submitted fields
+          <ChevronDown size={16} className="group-open:rotate-180" />
+        </summary>
+        <dl className="mb-4 grid gap-3">
+          {fields.map(([key, value]) => (
+            <Field key={key} label={key} value={value} />
+          ))}
+          {files.map((file, i) => (
+            <Field key={i} label={file.field_name} value={file.file_name} />
+          ))}
+        </dl>
+        <details className="mb-5">
+          <summary className="min-h-11 cursor-pointer text-sm text-fd-slate">
+            Sender details and spam check
+          </summary>
+          <dl className="mb-3 grid gap-2 font-mono text-xs">
+            <Field label="IP address" value={s.sender_ip || 'Not recorded'} />
+            <Field
+              label="Referrer"
+              value={s.sender_referrer || 'Not recorded'}
+            />
+            <Field
+              label="User agent"
+              value={s.sender_user_agent || 'Not recorded'}
+            />
+          </dl>
+          {!held && <ModerationDetails submission={s} />}
+        </details>
+      </details>
+      <div className="mt-3">
+        {held ? (
+          <ModerationDetails submission={s}>
+            <div className="flex flex-wrap gap-2">
+              {onApprove && (
+                <form action={onApprove}>
+                  <input type="hidden" name="submissionSelect" value={s.id} />
+                  <Button variant="primary" type="submit" disabled={moderating}>
+                    {isSpam(s) ? 'Not spam' : 'Approve'}
+                  </Button>
+                </form>
+              )}
+              {onSpam && !isSpam(s) && (
+                <form action={onSpam}>
+                  <input type="hidden" name="submissionSelect" value={s.id} />
+                  <Button type="submit" disabled={moderating}>
+                    Mark as spam
+                  </Button>
+                </form>
+              )}
+            </div>
+          </ModerationDetails>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              {email && (
+                <>
+                  <ButtonAnchor
+                    variant="primary"
+                    href={`mailto:${encodeURIComponent(email).replace(/%40/g, '@')}`}
+                    aria-label="Reply in your mail app"
+                  >
+                    <Reply aria-hidden="true" />
+                    Reply
+                  </ButtonAnchor>
+                  <button
+                    type="button"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-3 text-xs font-medium hover:bg-fd-cream"
+                    aria-label="Copy sender email"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(email);
+                        setCopy('copied');
+                      } catch {
+                        setCopy('failed');
+                      }
+                    }}
+                  >
+                    {copy === 'copied' ? (
+                      <Check size={16} />
+                    ) : (
+                      <Copy size={16} />
+                    )}
+                    <span role="status">
+                      {copy === 'copied'
+                        ? 'Copied'
+                        : copy === 'failed'
+                          ? 'Copy failed'
+                          : 'Copy email'}
+                    </span>
+                  </button>
+                </>
+              )}
+              {onMarkUnread && (
+                <button
+                  type="button"
+                  className="ml-auto min-h-11 px-2 text-xs text-fd-slate hover:text-fd-navy"
+                  onClick={onMarkUnread}
+                >
+                  Mark unread
+                </button>
+              )}
+              {onSpam && (
+                <form action={onSpam} className={onMarkUnread ? '' : 'ml-auto'}>
+                  <input type="hidden" name="submissionSelect" value={s.id} />
+                  <button
+                    type="submit"
+                    disabled={moderating}
+                    className="min-h-11 text-xs text-fd-slate hover:text-brand disabled:opacity-45"
+                  >
+                    Mark as spam
+                  </button>
+                </form>
+              )}
+            </div>
+            {children}
+          </>
+        )}
+      </div>
     </article>
   );
 }
 
-export function ExpandedSubmissionView({
-  id,
-  submission,
-}: {
-  id: string;
-  submission: SubmissionType;
-}) {
-  const stringFields = Object.entries(submission.data || {}).filter(
-    ([, value]) => typeof value === 'string'
-  ) as Array<[string, string]>;
-  const fileFields = Object.entries(submission.data || {}).filter(
-    ([, value]) => typeof value !== 'string'
-  );
-
+function Attachment({ file }: { file: FileUploadField }) {
   return (
-    <dl
-      className="grid grid-cols-3 gap-3.5 border-t border-t-[#e5ded3] bg-[rgba(247,_240,_226,_0.5)] pb-[18px] pl-[70px] pr-[19px] pt-4 max-[820px]:grid-cols-1 max-[820px]:pb-4 max-[820px]:pl-[60px] max-[820px]:pr-4 max-[820px]:pt-3.5"
-      id={id}
-    >
-      <div className="col-span-full">
-        <ModerationDetails submission={submission} />
-      </div>
-      <Detail label="Form" value={submission.form.name} />
-      <Detail
-        label="Submission date"
-        value={new Date(submission.inserted_at).toLocaleString()}
-      />
-      <Detail
-        label="Sender IP"
-        value={submission.sender_ip || 'Not recorded'}
-      />
-      <Detail
-        label="Referrer"
-        value={submission.sender_referrer || 'Not recorded'}
-      />
-      <Detail
-        label="User agent"
-        value={submission.sender_user_agent || 'Not recorded'}
-      />
-      {stringFields.map(([key, value]) => (
-        <Detail key={key} label={key} value={value} />
-      ))}
-      {fileFields.map(([key, value]) => {
-        if (value && typeof value === 'object') {
-          return (
-            <div
-              className="min-w-0 [&_dd]:m-0 [&_dd]:text-[11px] [&_dd]:text-[#424349] [&_dd]:[overflow-wrap:anywhere] [&_dt]:mb-1 [&_dt]:text-[9px] [&_dt]:font-[760] [&_dt]:uppercase [&_dt]:tracking-[0.06em] [&_dt]:text-[#888990]"
-              key={key}
-            >
-              <dt>{key}</dt>
-              <dd>
-                <AttachmentLinks files={value} />
-              </dd>
-            </div>
-          );
-        }
-
-        return (
-          <Detail key={key} label={key} value="Unable to load this field." />
-        );
-      })}
-    </dl>
-  );
-}
-
-export function AttachmentLinks({
-  files,
-}: {
-  files: Exclude<SubmissionType['data'][string], string>;
-}) {
-  const attachments = Array.isArray(files) ? files : [files];
-
-  return attachments.map((file, index) => (
     <a
-      className="block underline"
+      className="flex min-h-[52px] max-w-full items-center gap-2.5 rounded-[10px] border border-fd-line px-3.5 py-2 text-fd-navy no-underline hover:border-fd-slate"
       href={file.url}
-      key={index}
-      target="_blank"
       rel="noreferrer"
+      target="_blank"
     >
-      {file.file_name}
+      <Paperclip aria-hidden="true" className="size-3.5 shrink-0" />
+      <span className="min-w-0">
+        <span className="block font-medium [overflow-wrap:anywhere]">
+          {file.file_name}
+        </span>
+        <span className="block tabular-nums text-xs text-fd-slate">
+          {[file.field_name, formatBytes(file.file_size)]
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
+      </span>
     </a>
-  ));
+  );
 }
 
-function Detail({ label, value }: { label: string; value: string }) {
+function Field({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 [&_dd]:m-0 [&_dd]:text-[11px] [&_dd]:text-[#424349] [&_dd]:[overflow-wrap:anywhere] [&_dt]:mb-1 [&_dt]:text-[9px] [&_dt]:font-[760] [&_dt]:uppercase [&_dt]:tracking-[0.06em] [&_dt]:text-[#888990]">
-      <dt>{label}</dt>
-      <dd>{value}</dd>
+    <div className="grid grid-cols-[minmax(70px,24%)_1fr] gap-x-4 [overflow-wrap:anywhere]">
+      <dt className="text-fd-slate first-letter:uppercase">{label}</dt>
+      <dd className="min-w-0 whitespace-pre-wrap">{value}</dd>
     </div>
   );
 }
 
-function messagePreview(submission: SubmissionType) {
-  if (submission.body?.trim()) return submission.body;
-
-  const firstStringValue = Object.values(submission.data || {}).find(
-    (value) => typeof value === 'string' && value.trim().length > 0
-  );
-
-  return typeof firstStringValue === 'string'
-    ? firstStringValue
-    : 'No message preview available.';
+function formatBytes(size?: number) {
+  if (typeof size !== 'number' || !Number.isFinite(size)) return '';
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${Math.round(size / 1024)} KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }

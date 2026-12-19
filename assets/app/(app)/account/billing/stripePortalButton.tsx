@@ -1,5 +1,6 @@
 'use client';
 
+import { ArrowUpRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
@@ -19,12 +20,12 @@ export default function StripePortalButton() {
 
   return (
     <ActionButton
-      size="small"
       disabled={isRedirecting}
       onClick={handleManageBilling}
       type="button"
     >
-      {isRedirecting ? 'Opening…' : 'Manage billing'}
+      {isRedirecting ? 'Opening…' : 'Open billing portal'}
+      <ArrowUpRight aria-hidden="true" />
     </ActionButton>
   );
 }

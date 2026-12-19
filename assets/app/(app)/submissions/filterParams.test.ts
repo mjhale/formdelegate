@@ -6,8 +6,11 @@ import {
   clearSubmissionFormFilters,
   paginateSubmissionParams,
   parseSubmissionFormIds,
+  parseSubmissionView,
   searchSubmissionParams,
   setSubmissionFormFilters,
+  setSubmissionView,
+  submissionsHref,
 } from './filterParams';
 
 describe('submission filter parameters', () => {
@@ -36,8 +39,37 @@ describe('submission filter parameters', () => {
 
     assert.equal(
       params.toString(),
-      'page=3&query=sender%40example.com&form%5B%5D=second&form%5B%5D=first'
+      'view=inbox&page=3&query=sender%40example.com&form%5B%5D=second&form%5B%5D=first'
     );
+  });
+
+  it('reads the view from the address, including the old review address', () => {
+    assert.equal(parseSubmissionView(), 'inbox');
+    assert.equal(parseSubmissionView({ view: 'spam' }), 'spam');
+    assert.equal(parseSubmissionView({ view: 'review' }), 'review');
+    assert.equal(parseSubmissionView({ review: 'true' }), 'review');
+    assert.equal(parseSubmissionView({ view: 'everything' }), 'inbox');
+  });
+
+  it('keeps the view through filters, search and pagination', () => {
+    const params = setSubmissionView(new URLSearchParams('page=3'), 'spam');
+    const search = searchSubmissionParams(
+      setSubmissionFormFilters(params, ['one']),
+      'test'
+    );
+    assert.equal(
+      paginateSubmissionParams(search, 2).toString(),
+      'view=spam&form%5B%5D=one&query=test&page=2'
+    );
+  });
+
+  it('gives Inbox the address without a view', () => {
+    const params = setSubmissionView(
+      new URLSearchParams('review=true&view=spam&query=test&page=2'),
+      'inbox'
+    );
+    assert.equal(submissionsHref(params), '/submissions?query=test');
+    assert.equal(submissionsHref(new URLSearchParams()), '/submissions');
   });
 
   it('preserves filters when searching and resets pagination', () => {

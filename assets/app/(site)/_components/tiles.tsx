@@ -93,3 +93,22 @@ export function Tile({
     </g>
   );
 }
+
+// The repeating band of tiles along the footer and the app sidebar.
+export const bandTiles: Omit<TileSpec, 'row'>[] = [
+  { col: 0, bg: palette.navy, shape: 'tl', fill: palette.flame },
+  { col: 1, bg: palette.peach, shape: 'br', fill: palette.brick },
+  { col: 2, bg: palette.brick, shape: 'dot', fill: palette.peach },
+  { col: 3, bg: palette.cream, shape: 'tr', fill: palette.navy },
+  { col: 4, bg: palette.navy, shape: 'bl', fill: palette.coral },
+  { col: 5, bg: palette.coral, shape: 'tl', fill: palette.navy },
+  { col: 6, bg: palette.brick, shape: 'hT', fill: palette.peach },
+  { col: 7, bg: palette.peach, shape: 'br', fill: palette.flame },
+  { col: 8, bg: palette.navy, shape: 'dot', fill: palette.coral },
+  { col: 9, bg: palette.flame, shape: 'tr', fill: palette.cream },
+  { col: 10, bg: palette.cream, shape: 'bl', fill: palette.brick },
+  { col: 11, bg: palette.brick, shape: 'tl', fill: palette.peach },
+  { col: 12, bg: palette.navy, shape: 'br', fill: palette.coral },
+  { col: 13, bg: palette.coral, shape: 'dot', fill: palette.navy },
+  { col: 14, bg: palette.flame, shape: 'tr', fill: palette.navy },
+];

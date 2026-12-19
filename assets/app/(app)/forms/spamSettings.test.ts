@@ -29,6 +29,28 @@ describe('spam settings', () => {
       undefined
     );
   });
+  it('shows every section of a saved form open on the page', () => {
+    const markup = renderToStaticMarkup(
+      createElement(Form, {
+        form: {
+          ...base,
+          id: 'form-id',
+          submission_source_policy: 'restricted',
+          hosts: ['studio.example.org'],
+        },
+        saveFormAction: async () => ({ errors: {}, message: null }),
+      })
+    );
+    assert.match(markup, /\/f\/form-id/);
+    assert.equal(markup.match(/<section[^>]* aria-labelledby=/g)?.length, 5);
+    assert.match(markup, /href="#outbound-webhooks-heading"/);
+    assert.match(
+      markup,
+      /<section[^>]*id="outbound-webhooks-heading"[^>]*scroll-mt-20/
+    );
+    assert.match(markup, /default thank-you page/);
+    assert.match(markup, /Balanced/);
+  });
   it('renders persisted moderation choices and recovery guidance', () => {
     const markup = renderToStaticMarkup(
       createElement(Form, {
@@ -39,6 +61,6 @@ describe('spam settings', () => {
     assert.match(markup, /Moderation mode/);
     assert.match(markup, /value="review_all" selected=""/);
     assert.match(markup, /Changing this setting affects new submissions only/);
-    assert.match(markup, /until you approve them/);
+    assert.match(markup, /until you approve it/);
   });
 });

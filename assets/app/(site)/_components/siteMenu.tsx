@@ -7,9 +7,9 @@ import NavLink from './navLink';
 import { isExternal, siteNav } from './siteNav';
 
 const itemClass =
-  'flex min-h-11 items-center text-[17px] font-medium text-fd-navy transition-colors hover:text-brand';
+  'flex min-h-11 items-center text-lg font-medium text-fd-navy transition-colors hover:text-brand';
 const signInClass =
-  'flex min-h-11 flex-1 items-center justify-center rounded-full border border-fd-line px-4 text-[15px] font-medium text-fd-navy transition-colors hover:text-brand';
+  'flex min-h-11 flex-1 items-center justify-center rounded-full border border-fd-line px-4 text-base font-medium text-fd-navy transition-colors hover:text-brand';
 
 // The phone menu: a button in the header that opens a list of every page in
 // siteNav. It is hidden from the `sm` breakpoint, where the header shows its
@@ -145,7 +145,7 @@ export default function SiteMenu() {
               href="/signup"
               onClick={close}
               // The header already shows this button from 375px.
-              className="flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-full bg-fd-navy px-4 text-[15px] font-medium text-white transition-colors hover:bg-fd-night min-[375px]:hidden"
+              className="flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-full bg-fd-navy px-4 text-base font-medium text-white transition-colors hover:bg-fd-night min-[375px]:hidden"
             >
               Start for free
             </Link>

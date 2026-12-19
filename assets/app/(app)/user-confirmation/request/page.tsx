@@ -82,7 +82,7 @@ export default function UserConfirmationRequestPage() {
       <h1 className="text-2xl font-semibold text-slate-900">
         Request a new confirmation link
       </h1>
-      <p className="mt-3 text-sm leading-6 text-slate-600">
+      <p className="mt-3 text-sm leading-relaxed text-slate-600">
         We can send another account confirmation link to the email address on
         your profile.
       </p>

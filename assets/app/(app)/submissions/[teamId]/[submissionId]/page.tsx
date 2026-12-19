@@ -7,16 +7,21 @@ import { z } from 'zod';
 import { getProfileContext } from 'utils/profile';
 import { serverApiHost } from 'utils/serverApiHost';
 
-import Link from 'next/link';
-
-import { SubmissionsSkeleton } from '../../../_components/skeletons';
-import { ExpandedSubmissionView } from '../../submission';
+import { isHeld, isSpam } from '../../moderationDetails';
+import {
+  viewLabels,
+  setSubmissionView,
+  submissionsHref,
+} from '../../filterParams';
+import PageHeader from '../../../_components/pageHeader';
+import { SubmissionSkeleton } from '../../../_components/skeletons';
+import SubmissionPermalink from '../../submissionPermalink';
 
 type Params = Promise<{ teamId: string; submissionId: string }>;
 
 export default function SubmissionPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<SubmissionsSkeleton />}>
+    <Suspense fallback={<SubmissionSkeleton />}>
       <SubmissionDetails params={params} />
     </Suspense>
   );
@@ -52,15 +57,27 @@ async function SubmissionDetails({ params }: { params: Params }) {
   if (!response.ok) throw new Error('Unable to load submission.');
   const { data: submission }: { data: Submission } = await response.json();
 
+  const view = isSpam(submission)
+    ? 'spam'
+    : isHeld(submission)
+      ? 'review'
+      : 'inbox';
   return (
-    <section>
-      <Link className="text-sm text-brand-deep underline" href="/submissions">
-        Back to submissions
-      </Link>
-
-      <h1 className="my-4 text-2xl font-semibold">{submission.form.name}</h1>
-
-      <ExpandedSubmissionView id="submission-details" submission={submission} />
+    <section className="mx-auto max-w-3xl">
+      <PageHeader
+        back={{
+          href: submissionsHref(setSubmissionView(new URLSearchParams(), view)),
+          label: viewLabels[view],
+        }}
+        title={submission.form.name}
+      />
+      <SubmissionPermalink
+        key={`${submission.id}-${view}`}
+        teamId={teamId}
+        submission={submission}
+        view={view}
+        currentUserId={profile.user.id}
+      />
     </section>
   );
 }

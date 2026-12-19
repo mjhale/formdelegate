@@ -1,71 +1,64 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-
-import { getProfileContext } from 'utils/profile';
+import { assertTeamMembership, getProfileContext } from 'utils/profile';
 import { serverApiHost } from 'utils/serverApiHost';
 
-export async function markSelectedAsSpam(formData: FormData) {
-  const selectedSubmissionIds = formData.getAll('submissionSelect');
-  const { accessToken, selectedTeam } = await getProfileContext();
-
-  for (const submissionId of selectedSubmissionIds) {
-    try {
-      const res = await fetch(
-        `${serverApiHost}/v1/teams/${selectedTeam.id}/submissions/${submissionId}/spam`,
-        {
-          method: 'PUT',
-          headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${accessToken}`,
-          },
-        }
-      );
-
-      if (!res.ok) {
-        throw new Error(
-          `Network response failure while marking submission as spam for ${submissionId}`
-        );
+async function moderate(
+  verdict: 'spam' | 'ham',
+  teamId: string,
+  formData: FormData
+) {
+  const { accessToken, profile } = await getProfileContext();
+  // A notification can belong to a different workspace than the current one.
+  assertTeamMembership(profile, teamId);
+  const ids = [...new Set(formData.getAll('submissionSelect').map(String))];
+  // Limit concurrent requests even if a caller submits more than one page.
+  const review = async (value: string) => {
+    const response = await fetch(
+      `${serverApiHost}/v1/teams/${teamId}/submissions/${encodeURIComponent(value)}/${verdict}`,
+      {
+        method: 'PUT',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
       }
-    } catch (error) {
-      throw new Error(
-        `Fetch Error: Failed to mark submission as spam for ${submissionId}`
-      );
-    }
+    );
+    if (!response.ok)
+      throw new Error(`Unable to review submission (HTTP ${response.status}).`);
+  };
+  for (let i = 0; i < ids.length; i += 5) {
+    await Promise.all(ids.slice(i, i + 5).map(review));
   }
-
-  revalidatePath('/submissions');
+  revalidatePath('/submissions', 'layout');
 }
 
-export async function markSelectedAsHam(formData: FormData) {
-  const selectedSubmissionIds = formData.getAll('submissionSelect');
-  const { accessToken, selectedTeam } = await getProfileContext();
+export async function markSelectedAsSpam(teamId: string, formData: FormData) {
+  await moderate('spam', teamId, formData);
+}
+export async function markSelectedAsHam(teamId: string, formData: FormData) {
+  await moderate('ham', teamId, formData);
+}
 
-  for (const submissionId of selectedSubmissionIds) {
-    try {
-      const res = await fetch(
-        `${serverApiHost}/v1/teams/${selectedTeam.id}/submissions/${submissionId}/ham`,
-        {
-          method: 'PUT',
-          headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${accessToken}`,
-          },
-        }
-      );
-      if (!res.ok) {
-        throw new Error(
-          `Network response failure while marking submission as ham for ${submissionId}`
-        );
-      }
-    } catch (error) {
-      throw new Error(
-        `Fetch Error: Failed to mark submission as ham for ${submissionId}`
-      );
+// Read state belongs to the signed-in member, not the workspace.
+export async function markRead(teamId: string, ids: string[], read: boolean) {
+  const { accessToken, profile } = await getProfileContext();
+  assertTeamMembership(profile, teamId);
+  const response = await fetch(
+    `${serverApiHost}/v1/teams/${teamId}/submissions/read`,
+    {
+      method: 'PUT',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ ids, read }),
     }
-  }
-
-  revalidatePath('/submissions');
+  );
+  if (!response.ok)
+    throw new Error(`Unable to update read state (HTTP ${response.status}).`);
+  revalidatePath('/submissions', 'layout');
 }
