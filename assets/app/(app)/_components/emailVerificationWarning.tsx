@@ -1,3 +1,6 @@
+'use client';
+
+import useRefreshOnReturn from './useRefreshOnReturn';
 import { MailWarning } from 'lucide-react';
 import Link from 'next/link';
 
@@ -10,6 +13,8 @@ export default function EmailVerificationWarning({
 }: {
   className?: string;
 }) {
+  useRefreshOnReturn();
+
   return (
     <section
       className={`flex items-start gap-3 rounded-[14px] border border-[#f3c9b4] bg-[#fff6f2] px-4 py-3 text-fd-navy ${className}`}

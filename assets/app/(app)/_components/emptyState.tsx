@@ -3,11 +3,13 @@ import { Inbox } from 'lucide-react';
 import { ButtonLink } from './button';
 
 export default function EmptyState({
+  children,
   title,
   description,
   href,
   action,
 }: {
+  children?: React.ReactNode;
   title: string;
   description: string;
   href?: string;
@@ -19,9 +21,10 @@ export default function EmptyState({
         <Inbox size={22} aria-hidden="true" />
       </span>
       <h3 className="text-base font-semibold text-fd-navy">{title}</h3>
-      <p className="mt-2 max-w-sm text-sm leading-relaxed text-fd-slate">
+      <p className="mt-2 max-w-sm [overflow-wrap:anywhere] text-sm leading-relaxed text-fd-slate">
         {description}
       </p>
+      {children}
       {href && action && (
         <ButtonLink href={href} className="mt-5">
           {action}

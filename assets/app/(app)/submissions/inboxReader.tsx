@@ -54,6 +54,9 @@ export default function InboxReader({
   pagination,
   view = 'inbox',
   filtered,
+  firstForm,
+  unverified = false,
+  checkSubmissions,
   query,
   currentUserId,
   selecting = false,
@@ -77,6 +80,9 @@ export default function InboxReader({
   pagination?: React.ReactNode;
   view?: SubmissionView;
   filtered?: boolean;
+  firstForm?: FormFilterMetadata;
+  unverified?: boolean;
+  checkSubmissions?: React.ReactNode;
   // The search the list answers, to show where it matched.
   query?: string;
   currentUserId?: number;
@@ -158,7 +164,20 @@ export default function InboxReader({
       activeRow.current?.focus({ preventScroll: true })
     );
   }
-  const empty = filtered ? (
+  const empty = firstForm ? (
+    <EmptyState
+      title="Waiting for your first submission"
+      description={
+        unverified
+          ? 'Verify your email before sending a test from your website.'
+          : `Submit a test through ${firstForm.name} on your website, then check here. If it’s missing, look in Needs review or Spam.`
+      }
+      href="/submissions"
+      action="Clear form filter"
+    >
+      {!unverified && checkSubmissions}
+    </EmptyState>
+  ) : filtered ? (
     <EmptyState
       title="No matching submissions"
       description="Try another search or form."
@@ -189,10 +208,16 @@ export default function InboxReader({
   ) : (
     <EmptyState
       title="No submissions to show"
-      description="Send a test from your website to see it here."
+      description={
+        unverified
+          ? 'Verify your email before sending a test from your website.'
+          : 'Send a test from your website to see it here.'
+      }
       href="/forms"
       action="View forms"
-    />
+    >
+      {!unverified && checkSubmissions}
+    </EmptyState>
   );
 
   // Only what makes sense for the view: spam can't be approved into spam,

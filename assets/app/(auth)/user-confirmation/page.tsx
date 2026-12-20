@@ -5,7 +5,10 @@ import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { Suspense } from 'react';
 
-import { textLinkClass } from '../../(site)/_components/formStyles';
+import {
+  primaryButtonClass,
+  textLinkClass,
+} from '../../(site)/_components/formStyles';
 import AuthCard from '../_components/authCard';
 
 async function verifyConfirmationToken(token: string) {
@@ -53,7 +56,20 @@ async function verifyConfirmationToken(token: string) {
       }
     }
 
-    return { message: <p>You've confirmed your account!</p> };
+    return {
+      message: (
+        <>
+          <p>You've confirmed your account!</p>
+          <Link
+            className={primaryButtonClass + ' mt-5'}
+            href="/submissions"
+            prefetch={false}
+          >
+            Continue to inbox
+          </Link>
+        </>
+      ),
+    };
   } catch (e) {
     return {
       message: (

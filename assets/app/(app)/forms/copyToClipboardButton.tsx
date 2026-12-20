@@ -18,14 +18,21 @@ const appearances = {
 export default function CopyToClipboardButton({
   appearance = 'plain',
   form,
+  html,
 }: {
+  html?: string;
   appearance?: keyof typeof appearances;
   form: { id: string; name: string };
 }) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const label = html
+    ? 'Copy HTML'
+    : appearance === 'cream'
+      ? 'Copy URL'
+      : 'Copy';
   return (
     <button
-      aria-label={`Copy endpoint for ${form.name}`}
+      aria-label={`Copy ${html ? 'HTML' : 'endpoint'} for ${form.name}`}
       className={clsx(
         'inline-flex shrink-0 cursor-pointer items-center justify-center whitespace-nowrap text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 [&>svg]:size-4',
         appearance === 'cream'
@@ -35,7 +42,9 @@ export default function CopyToClipboardButton({
       )}
       onClick={async () => {
         try {
-          await navigator.clipboard.writeText(publicFormEndpoint(form.id));
+          await navigator.clipboard.writeText(
+            html ?? publicFormEndpoint(form.id)
+          );
           setStatus('copied');
         } catch {
           setStatus('failed');
@@ -49,9 +58,7 @@ export default function CopyToClipboardButton({
           ? 'Copied'
           : status === 'failed'
             ? 'Try copy again'
-            : appearance === 'cream'
-              ? 'Copy URL'
-              : 'Copy'}
+            : label}
       </span>
     </button>
   );

@@ -13,6 +13,7 @@ import {
   paginateSubmissionParams,
   type SubmissionView,
 } from './filterParams';
+import CheckSubmissions from './checkSubmissions';
 import InboxReader from './inboxReader';
 import EmailVerificationWarning from '../_components/emailVerificationWarning';
 import Toolbar from './toolbar';
@@ -71,6 +72,13 @@ export default function Submissions({
     );
   };
   const paging = limit > 0 && total > limit;
+  const formIds = params.getAll('form[]');
+  const firstForm =
+    view === 'inbox' && !params.get('query') && formIds.length === 1
+      ? forms?.find(
+          (form) => form.id === formIds[0] && form.submission_count === 0
+        )
+      : undefined;
   const filtered = Boolean(params.get('query') || formFilterSummary);
   return (
     <InboxReader
@@ -126,6 +134,9 @@ export default function Submissions({
       }
       forms={forms}
       filtered={filtered}
+      firstForm={firstForm}
+      unverified={unverified}
+      checkSubmissions={<CheckSubmissions />}
       query={params.get('query') ?? undefined}
       currentUserId={currentUserId}
       view={view}

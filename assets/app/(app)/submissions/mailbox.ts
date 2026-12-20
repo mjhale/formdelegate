@@ -25,7 +25,11 @@ async function fetchFormNames(): Promise<FormFilterMetadata[]> {
   if (!response.ok)
     throw new Error(`Unable to load form names (HTTP ${response.status}).`);
   const { data } = await response.json();
-  return data.map(({ id, name }: FormFilterMetadata) => ({ id, name }));
+  return data.map(({ id, name, submission_count }: FormFilterMetadata) => ({
+    id,
+    name,
+    submission_count,
+  }));
 }
 
 // An unavailable filter or badge should never block the app shell.

@@ -45,6 +45,44 @@ async function fetchForms(): Promise<Form[]> {
   return data;
 }
 
+function FirstSubmission({
+  form,
+  verified,
+}: {
+  form: Form;
+  verified: boolean;
+}) {
+  const html = `<form action="${publicFormEndpoint(form.id)}" method="POST">`;
+  return (
+    <details className="mt-3">
+      <summary className="cursor-pointer py-3 font-medium text-brand">
+        Connect your website
+      </summary>
+      <p className="leading-relaxed text-fd-slate">
+        Add the action and method below to your opening form tag. Keep your
+        existing fields and give each a name.
+      </p>
+      <div className="mt-3 rounded-xl bg-fd-navy p-4 text-fd-cream">
+        <code className="block select-all break-all font-mono text-xs">
+          {html}
+        </code>
+        <div className="mt-3">
+          <CopyToClipboardButton
+            form={{ id: form.id, name: form.name }}
+            html={html}
+            appearance="cream"
+          />
+        </div>
+      </div>
+      <p className="mt-3 leading-relaxed text-fd-slate">
+        {verified
+          ? 'Submit a test on your website, then open this form’s inbox.'
+          : 'Verify your email before sending a test from your website.'}
+      </p>
+    </details>
+  );
+}
+
 export default function FormsPage() {
   return (
     <Suspense fallback={<FormsSkeleton />}>
@@ -114,6 +152,12 @@ async function FormsList() {
                   form={{ id: form.id, name: form.name }}
                 />
               </div>
+              {form.submission_count === 0 && (
+                <FirstSubmission
+                  form={form}
+                  verified={!!profile.user.confirmed_at}
+                />
+              )}
               <p className="mt-4 flex flex-wrap gap-2">
                 {protectionNotes(form).map(({ label, warning }) => (
                   <Tag key={label} tone={warning ? 'warning' : 'neutral'}>
