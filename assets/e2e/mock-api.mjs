@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 
 const host = '127.0.0.1';
@@ -343,6 +344,64 @@ const server = createServer(async (request, response) => {
 
   const token = request.headers.authorization;
   const member = /^Bearer e2e-token-member(?:-[a-z0-9-]+)?$/.test(token);
+  if (request.method === 'POST' && url.pathname === '/v1/users') {
+    const { user, captcha } = await readJson(request);
+    if (captcha !== 'test-challenge') {
+      return sendJson(response, 400, {
+        error: { code: 400, type: 'INVALID_OR_EXPIRED_CAPTCHA' },
+      });
+    }
+    if (user.email === 'existing@example.test') {
+      return sendJson(response, 422, {
+        error: {
+          code: 422,
+          errors: { user: { email: ['has already been taken'] } },
+        },
+      });
+    }
+    const id = user.email === 'interrupted@example.test' ? 503 : 202;
+    const account = `e2e-token-member-${randomUUID()}`;
+    mailboxes.set(`Bearer ${account}/team-e2e`, {
+      name: 'Birchfield Studio',
+      forms: [],
+      submissions: [],
+    });
+    return sendJson(response, 201, { data: { id, token: account } });
+  }
+  if (request.url === '/v1/users/503') {
+    return sendJson(response, 503, {});
+  }
+  if (url.pathname === '/v1/users/confirm' && request.method === 'GET') {
+    if (url.searchParams.get('token') !== 'welcome')
+      return sendJson(response, 400, {
+        error: { type: 'INVALID_OR_EXPIRED_TOKEN' },
+      });
+    if (member) mailbox(token, 'team-e2e').verified = true;
+    return sendJson(response, 200, { data: {} });
+  }
+
+  // Simulate an external delivery while the test's inbox is already open.
+  if (
+    member &&
+    request.method === 'POST' &&
+    url.pathname === '/deliver-contact'
+  ) {
+    const box = mailbox(token, 'team-e2e');
+    const form = box.forms.find((entry) => entry.name === 'Contact');
+    if (!form || !box.verified) return sendJson(response, 400, {});
+    form.submission_count++;
+    box.submissions.unshift({
+      inserted_at: new Date().toISOString(),
+      moderation_status: 'accepted',
+      read: false,
+      id: randomUUID(),
+      form,
+      sender: 'Nora Ellis',
+      body: 'Could we fit a patio?',
+      data: { name: 'Nora Ellis', message: 'Could we fit a patio?' },
+    });
+    return sendJson(response, 201, {});
+  }
   if (request.method === 'GET' && request.url === '/v1/users/202') {
     if (!member) {
       sendJson(response, 401, { error: { code: 401, type: 'UNAUTHORIZED' } });
@@ -378,7 +437,9 @@ const server = createServer(async (request, response) => {
           },
         ],
         user: {
-          confirmed_at: null,
+          confirmed_at: mailbox(token, 'team-e2e').verified
+            ? '2026-12-01T00:00:00Z'
+            : null,
           email: 'member@example.test',
           form_count: 0,
           id: 202,
@@ -475,6 +536,21 @@ const server = createServer(async (request, response) => {
         return sendJson(response, 200, {
           data: id ? forms.find((form) => form.id === id) : forms,
         });
+      }
+      if (request.method === 'POST' && !forms.length) {
+        const { form } = await readJson(request);
+        const now = new Date().toISOString();
+        forms.push({
+          ...form,
+          id: randomUUID(),
+          team_id: teamId,
+          submission_count: 0,
+          inserted_at: now,
+          updated_at: now,
+          email_integrations: [],
+          webhook_integrations: [],
+        });
+        return sendJson(response, 201, { data: forms[0] });
       }
       if (['POST', 'PUT'].includes(request.method)) {
         return sendJson(response, 422, {
