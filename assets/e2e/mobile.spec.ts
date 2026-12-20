@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { mockChallenge } from './challenge';
 import { siteNav } from '../app/(site)/_components/siteNav';
 
 // Phone checks for the marketing, sign-up and sign-in pages. They fail when
@@ -250,6 +251,7 @@ for (const width of widths) {
     test('a visitor can reach and complete the sign-up form', async ({
       page,
     }) => {
+      await page.route('https://js.hcaptcha.com/**', mockChallenge);
       await page.goto('/');
       await settle(page);
 
@@ -291,14 +293,13 @@ for (const width of widths) {
         await field.fill(value);
       }
 
-      // The captcha cannot be solved in a test, so the form is expected to
-      // come back asking for it, with what was typed still in place.
+      // Leave the challenge unanswered. Show how to finish without losing input.
       const submit = page.getByRole('button', { name: 'Create account' });
       await submit.scrollIntoViewIfNeeded();
       await submit.tap();
 
       await expect(page.locator('[id="captcha.error"]')).toContainText(
-        'Invalid Captcha response'
+        'Complete the verification challenge.'
       );
       await expect(email).toHaveValue('ada@example.test');
       await expect(page.getByLabel('Full name')).toHaveValue('Ada Lovelace');

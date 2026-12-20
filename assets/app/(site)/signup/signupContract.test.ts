@@ -49,7 +49,7 @@ test('maps client validation issues to flat field errors', () => {
     assert.deepEqual(fieldErrorState(result.error), {
       status: 'field_error',
       fieldErrors: {
-        captcha: ['Invalid Captcha response'],
+        captcha: ['Complete the verification challenge.'],
         name: ['Full name is required'],
         password_confirmation: ["Passwords don't match"],
       },

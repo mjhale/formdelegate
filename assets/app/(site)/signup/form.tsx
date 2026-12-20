@@ -1,10 +1,14 @@
 'use client';
 
-import type { SignupField, SignupState } from './signupContract';
+import type {
+  SignupField,
+  SignupFieldErrors,
+  SignupState,
+} from './signupContract';
 
 import HCaptcha from '@hcaptcha/react-hcaptcha';
 import Link from 'next/link';
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 
 import {
   alertClass,
@@ -13,6 +17,7 @@ import {
   inputClass,
   labelClass,
   primaryButtonClass,
+  textLinkClass,
 } from '../_components/formStyles';
 import { createUserAction } from './actions';
 
@@ -30,9 +35,11 @@ function spentCaptcha(state: SignupState) {
 }
 
 export default function SignupForm({
+  children,
   destination = '',
   submitLabel = 'Create account',
 }: {
+  children: React.ReactNode;
   destination?: string;
   submitLabel?: string;
 }) {
@@ -48,11 +55,16 @@ export default function SignupForm({
   });
   const [captchaKey, setCaptchaKey] = useState('');
   const [captchaResets, setCaptchaResets] = useState(0);
+  const [captchaFailed, setCaptchaFailed] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<SignupFieldErrors>({});
+  const formRef = useRef<HTMLFormElement>(null);
+  const signInRef = useRef<HTMLAnchorElement>(null);
   const [handledState, setHandledState] = useState(state);
 
   // Adjust state while rendering when a new action result arrives.
   if (state !== handledState) {
     setHandledState(state);
+    setFieldErrors(state.status === 'field_error' ? state.fieldErrors : {});
 
     if (spentCaptcha(state)) {
       setCaptchaKey('');
@@ -63,19 +75,55 @@ export default function SignupForm({
   const CAPTCHA_SITE_KEY: string = process.env
     .NEXT_PUBLIC_CAPTCHA_SITE_KEY as string;
 
-  const fieldErrors = state.status === 'field_error' ? state.fieldErrors : {};
+  useEffect(() => {
+    if (state.status === 'sign_in_error') signInRef.current?.focus();
+    if (state.status !== 'field_error') return;
+    const first = formRef.current?.querySelector<HTMLElement>(
+      '[aria-invalid="true"], [data-invalid="true"]'
+    );
+    first?.focus({ preventScroll: true });
+    first?.scrollIntoView({ block: 'center' });
+  }, [state]);
+
+  const duplicateEmail = fieldErrors.email?.includes('has already been taken');
   const formMessage =
     !pending &&
-    (state.status === 'captcha_error' ||
-      state.status === 'service_error' ||
-      state.status === 'sign_in_error')
+    (state.status === 'captcha_error' || state.status === 'service_error')
       ? state.message
       : null;
   const loginHref = destination
     ? `/login?${new URLSearchParams({ destination }).toString()}`
     : '/login';
 
+  if (state.status === 'sign_in_error') {
+    return (
+      <div role="alert" className="space-y-5">
+        <p id="signup-recovery">{state.message}</p>
+        <Link
+          ref={signInRef}
+          aria-describedby="signup-recovery"
+          href={loginHref}
+          className={primaryButtonClass}
+        >
+          Sign in to continue
+        </Link>
+      </div>
+    );
+  }
+
+  function clearError(field: SignupField) {
+    if (fieldErrors[field])
+      setFieldErrors((errors) => ({ ...errors, [field]: undefined }));
+  }
+
   function updateValue(field: UserField, value: string) {
+    clearError(field);
+    if (
+      field === 'password' &&
+      fieldErrors.password_confirmation?.includes("Passwords don't match")
+    ) {
+      clearError('password_confirmation');
+    }
     setValues((current) => ({ ...current, [field]: value }));
   }
 
@@ -91,6 +139,7 @@ export default function SignupForm({
     <>
       <form
         className="flex flex-col gap-y-3"
+        ref={formRef}
         action={formAction}
         noValidate
         aria-busy={pending}
@@ -119,11 +168,24 @@ export default function SignupForm({
             autoCorrect="off"
             spellCheck={false}
             className={inputClass}
+            aria-invalid={!!fieldErrors.email}
             aria-describedby="user.email.error"
           />
         </div>
         <div id={`user.email.error`} aria-live="polite" aria-atomic="true">
-          {errorsFor('email')}
+          {duplicateEmail ? (
+            <p className={errorClass}>
+              This email is already registered.{' '}
+              <Link
+                className={`${textLinkClass} whitespace-nowrap`}
+                href={loginHref}
+              >
+                Sign in instead
+              </Link>
+            </p>
+          ) : (
+            errorsFor('email')
+          )}
         </div>
 
         <div className={fieldClass}>
@@ -139,6 +201,7 @@ export default function SignupForm({
             onChange={(event) => updateValue('name', event.target.value)}
             type="text"
             className={inputClass}
+            aria-invalid={!!fieldErrors.name}
             aria-describedby="user.name.error"
           />
         </div>
@@ -147,10 +210,12 @@ export default function SignupForm({
         </div>
 
         <div className={fieldClass}>
-          {/* Password */}
           <label className={labelClass} htmlFor="user.password">
             Password
           </label>
+          <p id="password-hint" className="text-sm text-fd-slate">
+            Use at least 8 characters.
+          </p>
           <input
             name="user.password"
             id="user.password"
@@ -159,7 +224,8 @@ export default function SignupForm({
             onChange={(event) => updateValue('password', event.target.value)}
             type="password"
             className={inputClass}
-            aria-describedby="user.password.error"
+            aria-invalid={!!fieldErrors.password}
+            aria-describedby="password-hint user.password.error"
           />
         </div>
         <div id={`user.password.error`} aria-live="polite" aria-atomic="true">
@@ -181,6 +247,7 @@ export default function SignupForm({
             }
             type="password"
             className={inputClass}
+            aria-invalid={!!fieldErrors.password_confirmation}
             aria-describedby="user.password_confirmation.error"
           />
         </div>
@@ -195,14 +262,44 @@ export default function SignupForm({
         {/* Captcha. The widget is 303px wide and 78px tall: the height is
             reserved so it does not push the button down as it loads, and it
             is scaled to fit screens narrower than its width. */}
-        <div className="mt-1 flex min-h-[78px] max-[350px]:origin-left max-[350px]:scale-[0.89]">
-          <HCaptcha
-            key={captchaResets}
-            reCaptchaCompat={false}
-            sitekey={CAPTCHA_SITE_KEY}
-            onVerify={(token) => setCaptchaKey(token)}
-            onExpire={() => setCaptchaKey('')}
-          />
+        <div
+          role="group"
+          aria-label="Human verification"
+          tabIndex={-1}
+          data-invalid={!!fieldErrors.captcha && !captchaFailed}
+          aria-describedby="captcha.error"
+          className="mt-1 flex min-h-[78px] max-[350px]:origin-left max-[350px]:scale-[0.89]"
+        >
+          {captchaFailed ? (
+            <div className={alertClass} role="alert">
+              <p>
+                We couldn’t load the verification challenge. Check your
+                connection or allow hCaptcha in your browser.
+              </p>
+              <button
+                type="button"
+                className="min-h-11 font-medium underline"
+                onClick={() => setCaptchaFailed(false)}
+              >
+                Retry verification
+              </button>
+            </div>
+          ) : (
+            <HCaptcha
+              key={captchaResets}
+              reCaptchaCompat={false}
+              sitekey={CAPTCHA_SITE_KEY}
+              onError={() => {
+                setCaptchaKey('');
+                setCaptchaFailed(true);
+              }}
+              onVerify={(token) => {
+                setCaptchaKey(token);
+                clearError('captcha');
+              }}
+              onExpire={() => setCaptchaKey('')}
+            />
+          )}
           <input
             name="captcha"
             id="captcha"
@@ -212,31 +309,27 @@ export default function SignupForm({
           />
         </div>
         <div id={`captcha.error`} aria-live="polite" aria-atomic="true">
-          {errorsFor('captcha')}
+          {!captchaFailed && errorsFor('captcha')}
         </div>
 
-        {formMessage && (
+        {formMessage && !captchaFailed && !captchaKey && (
           <div aria-atomic="true" className={alertClass} role="alert">
             <p>{formMessage}</p>
-            {state.status === 'sign_in_error' && (
-              <Link className="mt-2 inline-block underline" href={loginHref}>
-                Go to login
-              </Link>
-            )}
           </div>
         )}
 
         <div>
           <button
             type="submit"
-            disabled={pending}
-            aria-disabled={pending}
+            disabled={pending || captchaFailed}
+            aria-disabled={pending || captchaFailed}
             className={primaryButtonClass}
           >
             {pending ? 'Creating account…' : submitLabel}
           </button>
         </div>
       </form>
+      {!duplicateEmail && children}
     </>
   );
 }

@@ -25,10 +25,12 @@ export const SERVICE_ERROR_MESSAGE =
   'We couldn’t create your account right now. Please try again in a moment.';
 
 export const SIGN_IN_ERROR_MESSAGE =
-  'Your account was created, but we couldn’t sign you in. Log in to continue.';
+  'Your account was created, but we couldn’t sign you in automatically.';
 
 export const signupInputSchema = z.object({
-  captcha: z.string().min(1, { message: 'Invalid Captcha response' }),
+  captcha: z
+    .string()
+    .min(1, { message: 'Complete the verification challenge.' }),
   destination: z.string(),
   user: z
     .object({

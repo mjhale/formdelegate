@@ -76,14 +76,15 @@ async function SignupPageContent({
           <SignupForm
             destination={safeDestination}
             submitLabel="Create account to accept"
-          />
-        </div>
-        <div className="mt-6">
-          <InvitationAccountSwitchLink
-            href={loginHref}
-            label="Already have the invited email on an account?"
-            linkText="Sign in instead"
-          />
+          >
+            <div className="mt-6">
+              <InvitationAccountSwitchLink
+                href={loginHref}
+                label="Already have the invited email on an account?"
+                linkText="Sign in instead"
+              />
+            </div>
+          </SignupForm>
         </div>
       </div>
     );
@@ -110,13 +111,14 @@ async function SignupPageContent({
       </section>
 
       <section aria-label="Sign-up form" className="lg:py-6">
-        <SignupForm destination={safeDestination} />
-        <p className="mt-6 text-center text-base text-fd-slate">
-          Already have an account?{' '}
-          <Link href={loginHref} className={tapLinkClass}>
-            Sign in
-          </Link>
-        </p>
+        <SignupForm destination={safeDestination}>
+          <p className="mt-6 text-center text-base text-fd-slate">
+            Already have an account?{' '}
+            <Link href={loginHref} className={tapLinkClass}>
+              Sign in
+            </Link>
+          </p>
+        </SignupForm>
         {/* The cream panel's second half on narrow screens: the benefits
             over the same wave art the wide layout uses. */}
         <div className="relative mt-8 overflow-hidden rounded-[24px] bg-fd-cream lg:hidden">
