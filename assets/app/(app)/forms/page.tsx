@@ -19,6 +19,7 @@ import EmptyState from '../_components/emptyState';
 import { Tag } from '../_components/pageHeader';
 import { FormsSkeleton } from '../_components/skeletons';
 import CopyToClipboardButton from './copyToClipboardButton';
+import { formOpeningTag } from './connectionInstructions';
 import { protectionNotes } from './protection';
 
 async function fetchForms(): Promise<Form[]> {
@@ -52,7 +53,7 @@ function FirstSubmission({
   form: Form;
   verified: boolean;
 }) {
-  const html = `<form action="${publicFormEndpoint(form.id)}" method="POST">`;
+  const html = formOpeningTag(form.id);
   return (
     <details className="mt-3">
       <summary className="cursor-pointer py-3 font-medium text-brand">
@@ -69,7 +70,7 @@ function FirstSubmission({
         <div className="mt-3">
           <CopyToClipboardButton
             form={{ id: form.id, name: form.name }}
-            html={html}
+            kind="html"
             appearance="cream"
           />
         </div>
@@ -151,6 +152,19 @@ async function FormsList() {
                 <CopyToClipboardButton
                   form={{ id: form.id, name: form.name }}
                 />
+              </div>
+              <div className="mt-3">
+                <CopyToClipboardButton
+                  form={{ id: form.id, name: form.name }}
+                  kind="ai"
+                  appearance="outline"
+                />
+                {form.submission_count === 0 && (
+                  <p className="mt-2 text-sm text-fd-slate">
+                    Paste into Codex or another coding assistant to connect your
+                    form.
+                  </p>
+                )}
               </div>
               {form.submission_count === 0 && (
                 <FirstSubmission

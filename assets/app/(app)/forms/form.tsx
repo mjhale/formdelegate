@@ -401,10 +401,17 @@ export default function Form({
                     {publicFormEndpoint(form.id)}
                   </code>
                 </div>
-                <CopyToClipboardButton
-                  appearance="cream"
-                  form={{ id: form.id, name: form.name }}
-                />
+                <div className="flex min-w-0 flex-wrap gap-3">
+                  <CopyToClipboardButton
+                    appearance="cream"
+                    form={{ id: form.id, name: form.name }}
+                  />
+                  <CopyToClipboardButton
+                    appearance="cream"
+                    form={{ id: form.id, name: form.name }}
+                    kind="ai"
+                  />
+                </div>
               </div>
             )}
             {overview}
