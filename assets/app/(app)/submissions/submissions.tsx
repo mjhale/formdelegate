@@ -19,6 +19,7 @@ import EmailVerificationWarning from '../_components/emailVerificationWarning';
 import Toolbar from './toolbar';
 
 export default function Submissions({
+  notice,
   unverified,
   teamId,
   positionOffset,
@@ -33,6 +34,7 @@ export default function Submissions({
   currentPage,
   currentUserId,
 }: {
+  notice?: React.ReactNode;
   unverified: boolean;
   teamId: string;
   positionOffset: number;
@@ -101,6 +103,7 @@ export default function Submissions({
             summary={formFilterSummary}
             onSelection={setSelection}
           />
+          {notice}
           {unverified && (
             <EmailVerificationWarning className="mb-4 max-md:mx-3 max-md:mt-3" />
           )}

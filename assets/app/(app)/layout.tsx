@@ -10,6 +10,7 @@ import { initials } from './_components/appStyles';
 import MobileMenu from './_components/mobileMenu';
 import NavBar, { sidebarClass } from './_components/navbar';
 import { PageHeaderSkeleton } from './_components/skeletons';
+import UsageBanner from './_components/usageBanner';
 import WorkspaceContent from './_components/workspaceContent';
 import { DetailViewProvider } from './submissions/detailView';
 import { getFormNames, getViewCounts } from './submissions/mailbox';
@@ -40,6 +41,11 @@ export default function DashboardLayout({
             }
           >
             <WorkspaceContent
+              notice={
+                <Suspense fallback={null}>
+                  <UsageBanner className="mx-auto mb-6 max-w-[1080px]" />
+                </Suspense>
+              }
               footer={
                 <footer className="mx-auto w-full max-w-[1360px] px-[clamp(16px,3vw,40px)] pb-4 text-xs text-fd-slate">
                   {/* In the same 1080px column as every page above it. */}

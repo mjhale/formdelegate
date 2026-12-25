@@ -28,6 +28,7 @@ import { serverApiHost } from 'utils/serverApiHost';
 
 import { textLinkClass } from '../../(site)/_components/formStyles';
 import { SubmissionsSkeleton } from '../_components/skeletons';
+import UsageBanner from '../_components/usageBanner';
 
 import Submissions from './submissions';
 
@@ -138,6 +139,11 @@ async function SubmissionsContent({
         view,
         selectedForms,
       ])}
+      notice={
+        <Suspense fallback={null}>
+          <UsageBanner className="mb-4 max-md:mx-3 max-md:mt-3" />
+        </Suspense>
+      }
       unverified={!profileContext.profile.user.confirmed_at}
       teamId={profileContext.selectedTeam.id}
       reviewCount={counts?.review}
