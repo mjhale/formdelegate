@@ -1,6 +1,7 @@
 defmodule FormDelegateWeb.StripeHandler do
   @behaviour Stripe.WebhookHandler
 
+  alias FormDelegate.Jobs.PaymentFailedEmail
   alias FormDelegate.{Plans, Plans.Plan}
   alias FormDelegate.{Subscriptions, Subscriptions.Subscription}
 
@@ -65,8 +66,8 @@ defmodule FormDelegateWeb.StripeHandler do
   end
 
   @impl true
-  def handle_event(%Stripe.Event{data: _data, type: "invoice.payment_failed"} = _event) do
-    # @TODO: Notify user of failed payment and direct to Stripe portal url
+  def handle_event(%Stripe.Event{data: data, type: "invoice.payment_failed"} = _event) do
+    notify_payment_failed(data)
 
     :ok
   end
@@ -78,6 +79,27 @@ defmodule FormDelegateWeb.StripeHandler do
 
     :ok
   end
+
+  # Notification is best effort: a missing subscription or a queueing error must
+  # not fail the webhook, or Stripe would retry an event that cannot succeed.
+  defp notify_payment_failed(%{object: %Stripe.Invoice{id: invoice_id} = stripe_invoice}) do
+    with subscription_id when is_binary(subscription_id) <-
+           invoice_subscription_id(stripe_invoice),
+         %Subscription{team_id: team_id} when not is_nil(team_id) <-
+           Subscriptions.get_subscription(subscription_id) do
+      %{team_id: team_id, invoice_id: invoice_id}
+      |> PaymentFailedEmail.new()
+      |> Oban.insert()
+    else
+      _missing ->
+        Logger.warning("FD: No team found for failed invoice payment invoice_id=#{invoice_id}")
+    end
+  rescue
+    error ->
+      Logger.error("FD: Unable to queue payment failure notice: #{Exception.message(error)}")
+  end
+
+  defp notify_payment_failed(_data), do: :ok
 
   defp stripe_api do
     Application.get_env(:form_delegate, :stripe_api)

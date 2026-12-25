@@ -1,8 +1,11 @@
 defmodule FormDelegate.BillingCountsTest do
   use FormDelegate.DataCase
 
+  import Ecto.Query
+
   alias FormDelegate.BillingCounts
-  alias FormDelegate.BillingCounts.BillingCount
+  alias FormDelegate.BillingCounts.{BillingCount, UsageNotice}
+  alias FormDelegate.Memberships.Membership
   alias FormDelegate.Factory
   alias FormDelegate.Plans.Plan
   alias FormDelegate.Repo
@@ -184,6 +187,118 @@ defmodule FormDelegate.BillingCountsTest do
       assert reconciled_period.form_count == 0
       assert reconciled_period.storage_count == 0
       assert reconciled_period.id == period.id
+    end
+  end
+
+  describe "usage notices" do
+    use Bamboo.Test
+
+    defp submit(team, plan) do
+      BillingCounts.create_submission_with_usage(team.id, plan, [], fn -> {:ok, :created} end)
+    end
+
+    defp set_submissions(team, count) do
+      period = BillingCounts.current_period_for_team!(team.id)
+      {:ok, _period} = BillingCounts.update_billing_count(period, %{submission_count: count})
+    end
+
+    defp notices(team) do
+      period = BillingCounts.current_period_for_team!(team.id)
+
+      Repo.all(
+        from n in UsageNotice,
+          where: n.billing_count_id == ^period.id,
+          order_by: n.id,
+          select: {n.resource, n.threshold}
+      )
+    end
+
+    test "sends one warning to billing admins when usage reaches 80%" do
+      {user, team, _membership} = Factory.insert_user_with_membership()
+      member = Factory.insert(:user)
+      Repo.insert!(%Membership{user_id: member.id, team_id: team.id, is_billing_account: false})
+      plan = plan(limit_submissions: 10)
+      set_submissions(team, 7)
+
+      assert {:ok, :created} = submit(team, plan)
+
+      assert [{:submissions, :warning}] = notices(team)
+      assert_receive {:delivered_email, email}
+      assert email.subject == "Your Form Delegate team is close to its submission limit"
+      assert Enum.map(email.to, &elem(&1, 1)) == [user.email]
+      assert email.text_body =~ "8 submissions of the 10 submissions"
+      assert email.text_body =~ "up to 23 submissions"
+
+      assert {:ok, :created} = submit(team, plan)
+      assert [{:submissions, :warning}] = notices(team)
+      refute_receive {:delivered_email, _email}
+    end
+
+    test "sends an over-limit notice at 100% and a blocked notice at the grace limit" do
+      {_user, team, _membership} = Factory.insert_user_with_membership()
+      plan = plan(limit_submissions: 10)
+      set_submissions(team, 9)
+
+      assert {:ok, :created} = submit(team, plan)
+      assert_receive {:delivered_email, over_limit}
+      assert over_limit.subject == "Your Form Delegate team is over its submission limit"
+
+      set_submissions(team, 22)
+      assert {:ok, :created} = submit(team, plan)
+      assert_receive {:delivered_email, blocked}
+      assert blocked.subject == "Form Delegate is rejecting new submissions for your team"
+
+      assert [{:submissions, :over_limit}, {:submissions, :blocked}] = notices(team)
+    end
+
+    test "a rejected submission records the blocked notice once" do
+      {_user, team, _membership} = Factory.insert_user_with_membership()
+      plan = plan(limit_submissions: 10)
+      set_submissions(team, 23)
+
+      assert {:error, :plan_grace_limit_exceeded} = submit(team, plan)
+      assert {:error, :plan_grace_limit_exceeded} = submit(team, plan)
+
+      assert [{:submissions, :blocked}] = notices(team)
+      assert_receive {:delivered_email, email}
+      assert email.text_body =~ "New submissions are being rejected and are not stored."
+      refute_receive {:delivered_email, _email}
+    end
+
+    test "sends nothing when the wrapped operation fails" do
+      {_user, team, _membership} = Factory.insert_user_with_membership()
+      plan = plan(limit_submissions: 10)
+      set_submissions(team, 7)
+
+      assert {:error, :failed} =
+               BillingCounts.create_submission_with_usage(team.id, plan, [], fn ->
+                 {:error, :failed}
+               end)
+
+      assert [] = notices(team)
+      refute_receive {:delivered_email, _email}
+    end
+
+    test "a new billing period sends its own notice" do
+      {_user, team, _membership} = Factory.insert_user_with_membership()
+      plan = plan(limit_submissions: 10)
+      set_submissions(team, 7)
+      assert {:ok, :created} = submit(team, plan)
+      assert_receive {:delivered_email, _first}
+
+      old = BillingCounts.current_period_for_team!(team.id)
+      past = DateTime.add(DateTime.utc_now(), -60, :second)
+
+      {:ok, _} =
+        BillingCounts.update_billing_count(old, %{
+          started_at: DateTime.add(past, -30, :day),
+          ended_at: past
+        })
+
+      set_submissions(team, 7)
+      assert {:ok, :created} = submit(team, plan)
+      assert [{:submissions, :warning}] = notices(team)
+      assert_receive {:delivered_email, _second}
     end
   end
 

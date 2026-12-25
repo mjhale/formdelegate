@@ -1,7 +1,9 @@
 defmodule FormDelegate.BillingCounts do
   import Ecto.Query, warn: false
 
-  alias FormDelegate.BillingCounts.BillingCount
+  require Logger
+
+  alias FormDelegate.BillingCounts.{BillingCount, UsageNotices}
   alias FormDelegate.Forms.Form
   alias FormDelegate.Plans.Plan
   alias FormDelegate.Repo
@@ -160,9 +162,13 @@ defmodule FormDelegate.BillingCounts do
 
       with :ok <- maybe_check_limits(period, plan, delta, check_limits?),
            {:ok, value} <- run_usage_operation(fun) do
-        update_period_counts!(period, delta)
+        updated_period = update_period_counts!(period, delta)
+        record_crossed_thresholds(period, updated_period, plan)
         value
       else
+        {:error, {:plan_grace_limit_exceeded, resource}} ->
+          Repo.rollback({:plan_grace_limit_exceeded, resource, period})
+
         {:error, {:status_error, status, metadata}} ->
           Repo.rollback({:status_error, status, metadata})
 
@@ -170,8 +176,55 @@ defmodule FormDelegate.BillingCounts do
           Repo.rollback(reason)
       end
     end)
+    |> record_blocked_notice(plan)
     |> normalize_usage_transaction_result()
   end
+
+  # The rejected write rolled its transaction back, so the notice is recorded
+  # afterwards. Form limits are reported to the signed-in user directly.
+  defp record_blocked_notice({:error, {:plan_grace_limit_exceeded, resource, period}}, plan) do
+    if resource in [:submissions, :storage] do
+      try do
+        UsageNotices.record(period, resource, :blocked, usage_snapshot(period, resource, plan))
+      rescue
+        error ->
+          Logger.error("FD: Unable to record blocked usage notice: #{Exception.message(error)}")
+      end
+    end
+
+    {:error, :plan_grace_limit_exceeded}
+  end
+
+  defp record_blocked_notice(result, _plan), do: result
+
+  defp record_crossed_thresholds(%BillingCount{} = before, %BillingCount{} = updated, plan) do
+    for resource <- [:submissions, :storage] do
+      limit = resource_limit(resource, plan)
+
+      threshold =
+        UsageNotices.crossed_threshold(
+          usage_status(resource_used(before, resource), limit),
+          usage_status(resource_used(updated, resource), limit)
+        )
+
+      if threshold do
+        UsageNotices.record(updated, resource, threshold, usage_snapshot(updated, resource, plan))
+      end
+    end
+
+    :ok
+  end
+
+  defp usage_snapshot(%BillingCount{} = period, resource, plan) do
+    limit = resource_limit(resource, plan)
+    %{used: resource_used(period, resource), limit: limit, grace_limit: grace_limit(limit)}
+  end
+
+  defp resource_used(%BillingCount{submission_count: used}, :submissions), do: used
+  defp resource_used(%BillingCount{storage_count: used}, :storage), do: used
+
+  defp resource_limit(:submissions, %Plan{limit_submissions: limit}), do: limit
+  defp resource_limit(:storage, %Plan{limit_storage: limit}), do: limit
 
   defp resolve_delta(delta) when is_function(delta, 0), do: delta.()
   defp resolve_delta(delta), do: delta
@@ -196,21 +249,21 @@ defmodule FormDelegate.BillingCounts do
         Map.get(delta, :form_count, 0),
         unlimited?: plan.limit_forms == 0
       ) ->
-        {:error, :plan_grace_limit_exceeded}
+        {:error, {:plan_grace_limit_exceeded, :forms}}
 
       exceeds_grace?(
         period.submission_count,
         plan.limit_submissions,
         Map.get(delta, :submission_count, 0)
       ) ->
-        {:error, :plan_grace_limit_exceeded}
+        {:error, {:plan_grace_limit_exceeded, :submissions}}
 
       exceeds_grace?(
         period.storage_count,
         plan.limit_storage,
         Map.get(delta, :storage_count, 0)
       ) ->
-        {:error, :plan_grace_limit_exceeded}
+        {:error, {:plan_grace_limit_exceeded, :storage}}
 
       true ->
         :ok

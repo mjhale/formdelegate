@@ -1,0 +1,26 @@
+<tr>
+  <td align="center" valign="top">
+    <table border="0" cellpadding="10" cellspacing="0" width="100%" id="emailBody">
+      <tr>
+        <td align="left" valign="top">
+          Hello,
+        </td>
+      </tr>
+      <tr>
+        <td align="left" valign="top">
+          The latest payment for your Form Delegate subscription did not go through. Your payment provider may retry it automatically.
+        </td>
+      </tr>
+      <tr>
+        <td align="left" valign="top">
+          To keep your plan, check or update your payment method from the billing page:
+        </td>
+      </tr>
+      <tr>
+        <td align="left" valign="top">
+          <a href="<%= @billing_url %>" target="_blank" rel="noopener"><%= @billing_url %></a>
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>
