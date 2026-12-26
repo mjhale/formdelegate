@@ -93,6 +93,16 @@ function mailbox(token, teamId) {
             read: false,
           },
         ];
+    if (!notification && token.startsWith('Bearer e2e-token-member-paged-')) {
+      for (let i = 1; i <= 15; i++) {
+        submissions.push({
+          ...submissions[0],
+          id: `90909090-9090-4090-8090-${String(i).padStart(12, '0')}`,
+          sender: `Guest ${i}`,
+        });
+      }
+      form.submission_count = submissions.length;
+    }
     const forms = [form];
     if (!notification) {
       forms.push({
@@ -102,7 +112,12 @@ function mailbox(token, teamId) {
         submission_count: 0,
       });
     }
-    mailboxes.set(key, { forms, submissions, name: 'E2E Team' });
+    mailboxes.set(key, {
+      forms,
+      submissions,
+      consumed: submissions.length,
+      name: 'E2E Team',
+    });
   }
   return mailboxes.get(key);
 }
@@ -115,7 +130,7 @@ function viewOf(submission) {
     : 'inbox';
 }
 
-function listSubmissions(response, params, submissions) {
+function listSubmissions(response, params, submissions, exporting = false) {
   if (params.get('summary') === 'counts') {
     const counts = { review: 0, spam: 0, unread: 0, unread_by_form: {} };
     for (const submission of submissions) {
@@ -148,6 +163,17 @@ function listSubmissions(response, params, submissions) {
         value?.toLowerCase().includes(query)
       )
   );
+  if (exporting) {
+    if (params.get('format') !== 'csv' || params.has('page'))
+      return sendJson(response, 400, { error: { type: 'INVALID_EXPORT' } });
+    response.writeHead(200, {
+      'Content-Type': 'text/csv',
+      'Content-Disposition': 'attachment; filename="submissions.csv"',
+    });
+    response.write('Submission ID,Sender\r\n');
+    for (const s of matches) response.write(`${s.id},${s.sender ?? ''}\r\n`);
+    return response.end();
+  }
   const limit = Math.max(1, Number(params.get('page_size')) || 15);
   const start = (Math.max(1, Number(params.get('page')) || 1) - 1) * limit;
   response.setHeader('per-page', String(limit));
@@ -483,7 +509,7 @@ const server = createServer(async (request, response) => {
               status: 'ok',
             },
             submissions: {
-              used: submissions.length,
+              used: box.consumed,
               limit: plan.limit_submissions,
               status: 'ok',
             },
@@ -562,8 +588,28 @@ const server = createServer(async (request, response) => {
       }
     }
     if (resource === 'submissions') {
-      if (request.method === 'GET' && !id)
-        return listSubmissions(response, url.searchParams, submissions);
+      if (request.method === 'GET' && (!id || id === 'export'))
+        return listSubmissions(
+          response,
+          url.searchParams,
+          submissions,
+          id === 'export'
+        );
+      if (request.method === 'POST' && id === 'bulk-delete') {
+        const { ids } = await readJson(request);
+        if (!Array.isArray(ids) || ids.length > 100)
+          return sendJson(response, 400, {
+            error: { type: 'INVALID_BULK_DELETE' },
+          });
+        box.submissions = submissions.filter((s) => {
+          if (!ids.includes(s.id)) return true;
+          s.form.submission_count--;
+          return false;
+        });
+        return sendJson(response, 200, {
+          deleted: submissions.length - box.submissions.length,
+        });
+      }
       if (request.method === 'PUT' && id === 'read') {
         const { ids, read } = await readJson(request);
         if (!Array.isArray(ids) || typeof read !== 'boolean')

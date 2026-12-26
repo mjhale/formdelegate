@@ -2,7 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type Submission from 'types/submission';
-import { markRead, markSelectedAsHam, markSelectedAsSpam } from './actions';
+import {
+  deleteSelected,
+  markRead,
+  markSelectedAsHam,
+  markSelectedAsSpam,
+} from './actions';
 import { useSetDetailView } from './detailView';
 import type { SubmissionView } from './filterParams';
 import { SubmissionDetailsView, useModeration } from './submission';
@@ -51,6 +56,10 @@ export default function SubmissionPermalink({
       moderating={moderating}
       onApprove={(data) => moderate(markSelectedAsHam.bind(null, teamId), data)}
       onSpam={(data) => moderate(markSelectedAsSpam.bind(null, teamId), data)}
+      // Its own page no longer exists afterwards, so the action leaves it.
+      onDelete={(data) =>
+        moderate(deleteSelected.bind(null, teamId, '/submissions'), data)
+      }
       onMarkUnread={view === 'inbox' && !keptUnread ? markUnread : undefined}
     />
   );

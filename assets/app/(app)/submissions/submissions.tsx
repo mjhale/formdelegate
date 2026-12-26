@@ -7,7 +7,12 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-import { markRead, markSelectedAsHam, markSelectedAsSpam } from './actions';
+import {
+  deleteSelected,
+  markRead,
+  markSelectedAsHam,
+  markSelectedAsSpam,
+} from './actions';
 import {
   submissionsHref,
   paginateSubmissionParams,
@@ -96,6 +101,7 @@ export default function Submissions({
       toolbar={
         <>
           <Toolbar
+            teamId={teamId}
             view={view}
             reviewCount={reviewCount}
             unreadCount={unreadCount}
@@ -111,10 +117,10 @@ export default function Submissions({
       }
       pagination={
         paging && (
-          <div className="flex shrink-0 items-center justify-between text-xs tabular-nums text-fd-slate">
+          <div className="ml-auto flex items-center justify-between text-xs tabular-nums text-fd-slate">
             <button
               type="button"
-              className="grid size-11 place-items-center disabled:opacity-30"
+              className="grid size-11 shrink-0 place-items-center disabled:opacity-30"
               aria-label="Previous page"
               disabled={currentPage === 1}
               onClick={() => pageChange(-1)}
@@ -125,7 +131,7 @@ export default function Submissions({
             {total}
             <button
               type="button"
-              className="grid size-11 place-items-center disabled:opacity-30"
+              className="grid size-11 shrink-0 place-items-center disabled:opacity-30"
               aria-label="Next page"
               disabled={positionOffset + submissions.length >= total}
               onClick={() => pageChange(1)}
@@ -147,6 +153,7 @@ export default function Submissions({
       positionOffset={positionOffset}
       onApprove={markSelectedAsHam.bind(null, teamId)}
       onSpam={markSelectedAsSpam.bind(null, teamId)}
+      onDelete={deleteSelected.bind(null, teamId, null)}
       onRead={view === 'inbox' ? markRead.bind(null, teamId) : undefined}
       total={total}
       submissions={submissions}

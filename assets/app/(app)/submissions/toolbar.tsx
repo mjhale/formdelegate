@@ -1,7 +1,7 @@
 'use client';
 
 import type { FormFilterMetadata } from './formFilterSummary';
-import { Search, X } from 'lucide-react';
+import { Download, Search, X } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useDebouncedCallback } from 'use-debounce';
@@ -31,6 +31,7 @@ const tabClass =
   'border-b-2 border-transparent text-fd-slate aria-pressed:border-fd-flame aria-pressed:text-fd-navy';
 
 export default function Toolbar({
+  teamId,
   forms,
   summary,
   view,
@@ -38,6 +39,7 @@ export default function Toolbar({
   unreadCount,
   onSelection,
 }: {
+  teamId: string;
   forms?: FormFilterMetadata[];
   summary?: string;
   view: SubmissionView;
@@ -51,6 +53,10 @@ export default function Toolbar({
   const query = params.get('query') ?? '';
   const [searching, setSearching] = useState(false);
   const showSearch = searching || !!query;
+  // Another tab can change the workspace cookie while this inbox is open.
+  const exportParams = new URLSearchParams({ teamId, view });
+  if (query) exportParams.set('query', query);
+  for (const id of formIds) exportParams.append('form[]', id);
   function navigate(next: URLSearchParams) {
     onSelection(null);
     router.replace(submissionsHref(next), { scroll: false });
@@ -117,6 +123,17 @@ export default function Toolbar({
             onClear={() => chooseForms([])}
           />
         </div>
+        {/* Only successful responses have an attachment header. Let the
+            browser display the error message if the export is too large. */}
+        <a
+          href={`/submissions/export?${exportParams}`}
+          aria-label="Export these submissions as CSV"
+          title="Export as CSV"
+          // The phone bar has no room beside the view tabs and form filter.
+          className={`${iconClass} max-md:hidden`}
+        >
+          <Download size={17} />
+        </a>
         <button
           type="button"
           aria-label={showSearch ? 'Close search' : 'Search inbox'}

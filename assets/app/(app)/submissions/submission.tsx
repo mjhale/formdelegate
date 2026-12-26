@@ -2,7 +2,14 @@
 
 import type Submission from 'types/submission';
 import type { FileUploadField } from 'types/submission';
-import { Check, ChevronDown, Copy, Paperclip, Reply } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  Copy,
+  Paperclip,
+  Reply,
+  Trash2,
+} from 'lucide-react';
 import { useOptimistic, useState } from 'react';
 import Link from 'next/link';
 import FormMark from '../_components/formMark';
@@ -17,6 +24,50 @@ import ModerationDetails, {
 
 export { messageParts };
 export type ReviewAction = (data: FormData) => Promise<void>;
+
+export function confirmDelete(selectedCount?: number) {
+  // The checked row and the open submission can be different.
+  const target =
+    selectedCount === undefined
+      ? 'this submission and its files'
+      : selectedCount === 1
+        ? '1 selected submission and its files'
+        : `${selectedCount} submissions and their files`;
+  return window.confirm(`Permanently delete ${target}? This cannot be undone.`);
+}
+
+export function DeleteForm({
+  id,
+  action,
+  disabled,
+  className = '',
+}: {
+  id: string;
+  action: ReviewAction;
+  disabled: boolean;
+  className?: string;
+}) {
+  return (
+    <form
+      action={action}
+      className={className}
+      onSubmit={(event) => {
+        if (!confirmDelete()) event.preventDefault();
+      }}
+    >
+      <input type="hidden" name="submissionSelect" value={id} />
+      <button
+        type="submit"
+        disabled={disabled}
+        aria-label="Delete submission"
+        title="Delete"
+        className="grid size-11 place-items-center rounded-full text-fd-slate hover:bg-fd-cream hover:text-brand disabled:opacity-45"
+      >
+        <Trash2 size={16} />
+      </button>
+    </form>
+  );
+}
 
 export function useModeration() {
   // Form actions run in a transition. Disable all verdicts immediately,
@@ -34,6 +85,7 @@ export function SubmissionDetailsView({
   formIndex,
   onApprove,
   onSpam,
+  onDelete,
   onMarkUnread,
   moderating = false,
   currentUserId,
@@ -43,6 +95,7 @@ export function SubmissionDetailsView({
   formIndex?: number;
   onApprove?: ReviewAction;
   onSpam?: ReviewAction;
+  onDelete?: ReviewAction;
   moderating?: boolean;
   onMarkUnread?: () => void;
   currentUserId?: number;
@@ -150,6 +203,14 @@ export function SubmissionDetailsView({
                   </Button>
                 </form>
               )}
+              {onDelete && (
+                <DeleteForm
+                  id={s.id}
+                  action={onDelete}
+                  disabled={moderating}
+                  className="ml-auto"
+                />
+              )}
             </div>
           </ModerationDetails>
         ) : (
@@ -213,6 +274,14 @@ export function SubmissionDetailsView({
                     Mark as spam
                   </button>
                 </form>
+              )}
+              {onDelete && (
+                <DeleteForm
+                  id={s.id}
+                  action={onDelete}
+                  disabled={moderating}
+                  className={onMarkUnread || onSpam ? '' : 'ml-auto'}
+                />
               )}
             </div>
             {children}

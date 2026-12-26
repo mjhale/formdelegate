@@ -138,6 +138,7 @@ describe('real submissions inbox', () => {
           selected: new Set([submission.id]),
           onApprove: action,
           onSpam: action,
+          onDelete: action,
           onRead: view === 'inbox' ? action : undefined,
           onSelection: () => {},
           allSelected: true,
@@ -148,17 +149,56 @@ describe('real submissions inbox', () => {
       [...markup.split('<form')[0].matchAll(/<button[^>]*>([^<]+)</g)].map(
         (match) => match[1]
       );
-    assert.deepEqual(bar(render('inbox')), [
-      'Mark read',
-      'Mark as spam',
-      'Done',
-    ]);
-    assert.deepEqual(bar(render('review')), [
-      'Approve',
-      'Mark as spam',
-      'Done',
-    ]);
-    assert.deepEqual(bar(render('spam')), ['Not spam', 'Done']);
+    const actions = {
+      inbox: ['Mark read', 'Mark as spam'],
+      review: ['Approve', 'Mark as spam'],
+      spam: ['Not spam'],
+    };
+    for (const view of ['inbox', 'review', 'spam'] as const) {
+      const markup = render(view);
+      assert.deepEqual(bar(markup), actions[view]);
+      assert.match(
+        markup,
+        /aria-label="Select submissions" aria-pressed="true"/
+      );
+      assert.match(markup, /aria-label="Delete submission"/);
+      const bulkDelete = markup
+        .match(/<button\b[^>]*>[\s\S]*?<\/button>/g)
+        ?.find((button) => button.includes('Delete 1'));
+      assert.ok(bulkDelete);
+      assert.match(bulkDelete, /form="submissions_management"/);
+      assert.match(bulkDelete, /selected submission/);
+    }
+  });
+
+  it('keeps the reader delete separate from empty or partial selections', () => {
+    const rows = [
+      submission,
+      { ...submission, id: 'second' },
+      { ...submission, id: 'third' },
+    ];
+    const render = (ids: string[]) =>
+      renderToStaticMarkup(
+        createElement(InboxReader, {
+          submissions: rows,
+          onDelete: async () => {},
+          onSelection: () => {},
+          selected: new Set(ids),
+          selecting: true,
+          allSelected: false,
+          toggleAll: () => {},
+        })
+      );
+    const empty = render([]);
+    assert.match(empty, /aria-label="Delete submission"/);
+    assert.doesNotMatch(empty, /Delete \d/);
+    const partial = render(['second', 'third']);
+    assert.match(partial, /Delete 2/);
+    assert.match(partial, /selected submissions/);
+    assert.match(
+      partial,
+      /type="hidden" name="submissionSelect" value="submission-1"/
+    );
   });
 
   it('links each attachment from a multi-file field', () => {
@@ -209,6 +249,7 @@ describe('real submissions inbox', () => {
   it('shows the empty state rather than fictional messages', () => {
     const markup = renderInbox([]);
     assert.ok(markup.includes('No submissions to show'));
+    assert.ok(!markup.includes('Select all submissions on this page'));
     assert.ok(!markup.includes('name="submissionSelect"'));
     assert.ok(!/sample inbox|preview reply|sample-elena/i.test(markup));
   });

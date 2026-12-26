@@ -10,6 +10,7 @@ import {
   ChevronRight,
   ListChecks,
   Paperclip,
+  Trash2,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -20,6 +21,8 @@ import Highlight, { searchPreview } from './highlight';
 import { viewLabels } from './filterParams';
 import { useHydrated } from './localTime';
 import {
+  confirmDelete,
+  DeleteForm,
   messageParts,
   SubmissionDetailsView,
   type ReviewAction,
@@ -33,8 +36,10 @@ function subscribeToWidth(change: () => void) {
   return () => media.removeEventListener('change', change);
 }
 
+// Full touch height on phones; shorter beside a pointer, so the pills sit
+// inside the bar with room around them.
 const bulkButton =
-  'min-h-11 disabled:opacity-45 rounded-full border border-[#d5dbe3] bg-white px-3 font-medium hover:border-fd-slate';
+  'min-h-11 md:min-h-8 disabled:opacity-45 rounded-full border border-[#d5dbe3] bg-white px-3 md:px-2.5 font-medium hover:border-fd-slate';
 const iconButton =
   'grid size-11 shrink-0 place-items-center rounded-full hover:bg-fd-cream disabled:opacity-35';
 export default function InboxReader({
@@ -48,6 +53,7 @@ export default function InboxReader({
   total = submissions.length,
   onApprove,
   onSpam,
+  onDelete,
   onRead,
   forms,
   toolbar,
@@ -73,6 +79,7 @@ export default function InboxReader({
   total?: number;
   onApprove?: ReviewAction;
   onSpam?: ReviewAction;
+  onDelete?: ReviewAction;
   // Given in views that track what the member has read.
   onRead?: (ids: string[], read: boolean) => Promise<void>;
   forms?: FormFilterMetadata[];
@@ -238,7 +245,7 @@ export default function InboxReader({
   return (
     <section
       aria-label="Submission inbox"
-      className="mx-auto h-dvh w-full min-w-0 max-w-[1360px] overflow-hidden app-bar:h-[calc(100dvh-3.5rem)] md:h-[calc(100dvh-3.75rem)] md:px-[clamp(16px,3vw,40px)] md:pb-2 min-[56rem]:pt-7 app-bar:md:h-[calc(100dvh-7.25rem)]"
+      className="mx-auto h-dvh w-full min-w-0 max-w-[1360px] overflow-x-hidden overflow-y-auto app-bar:h-[calc(100dvh-3.5rem)] md:h-[calc(100dvh-3.75rem)] md:px-[clamp(16px,3vw,40px)] md:pb-2 min-[56rem]:pt-7 app-bar:md:h-[calc(100dvh-7.25rem)]"
     >
       {/* The same 1080px column as Forms and the account pages: the page
           heading, then the list and the open submission in one panel. */}
@@ -248,7 +255,9 @@ export default function InboxReader({
         </div>
         <div
           className={clsx(
-            'grid min-h-0 flex-1 overflow-hidden md:rounded-[18px] md:border md:border-fd-sand md:bg-white',
+            'grid flex-1 overflow-hidden md:rounded-[18px] md:border md:border-fd-sand md:bg-white',
+            // Leave room for a row even if both bars wrap on a short screen.
+            active && selecting ? 'min-h-72' : 'min-h-0',
             active && 'md:grid-cols-[minmax(280px,36%)_minmax(0,1fr)]'
           )}
         >
@@ -258,9 +267,9 @@ export default function InboxReader({
               active && mobileReader ? 'hidden md:flex' : 'flex'
             )}
           >
-            {selecting && (
-              <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-2 border-b border-fd-line bg-fd-cream px-3 text-xs">
-                <label className="flex min-h-11 cursor-pointer items-center gap-2">
+            {active && selecting && (
+              <div className="flex min-h-11 shrink-0 items-start gap-2 border-b border-fd-line bg-fd-cream px-3 py-1.5 text-xs">
+                <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 md:min-h-8">
                   <input
                     type="checkbox"
                     aria-label="Select all submissions on this page"
@@ -270,47 +279,43 @@ export default function InboxReader({
                   />
                   {selected.size ? `${selected.size} selected` : 'Select all'}
                 </label>
-                {selected.size > 0 && (
-                  <>
-                    {onRead && (
-                      <button
-                        type="button"
-                        className={bulkButton}
-                        onClick={() => {
-                          changeReadState([...selected], selectedUnread);
-                          onSelection(null);
-                        }}
-                      >
-                        {selectedUnread ? 'Mark read' : 'Mark unread'}
-                      </button>
-                    )}
-                    {bulkActions.map(
-                      ([label, action]) =>
-                        action && (
-                          <button
-                            key={label}
-                            type="submit"
-                            form="submissions_management"
-                            disabled={moderating}
-                            className={bulkButton}
-                            formAction={async (data) => {
-                              await moderate(action, data);
-                              onSelection(null);
-                            }}
-                          >
-                            {label}
-                          </button>
-                        )
-                    )}
-                  </>
-                )}
-                <button
-                  type="button"
-                  className="ml-auto min-h-11 font-medium"
-                  onClick={() => onSelection(null)}
-                >
-                  Done
-                </button>
+                {/* The footer's Select button leaves this mode. */}
+                <div className="flex min-w-0 flex-1 flex-wrap gap-x-2 gap-y-1.5">
+                  {selected.size > 0 && (
+                    <>
+                      {onRead && (
+                        <button
+                          type="button"
+                          className={bulkButton}
+                          onClick={() => {
+                            changeReadState([...selected], selectedUnread);
+                            onSelection(null);
+                          }}
+                        >
+                          {selectedUnread ? 'Mark read' : 'Mark unread'}
+                        </button>
+                      )}
+                      {bulkActions.map(
+                        ([label, action]) =>
+                          action && (
+                            <button
+                              key={label}
+                              type="submit"
+                              form="submissions_management"
+                              disabled={moderating}
+                              className={bulkButton}
+                              formAction={async (data) => {
+                                await moderate(action, data);
+                                onSelection(null);
+                              }}
+                            >
+                              {label}
+                            </button>
+                          )
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
             )}
             <form
@@ -427,9 +432,12 @@ export default function InboxReader({
               {!active && empty}
             </form>
             {active && (
-              <div className="flex shrink-0 items-center justify-between border-t border-fd-line bg-white px-4 text-xs text-fd-slate">
+              <div className="flex shrink-0 flex-wrap items-center justify-between border-t border-fd-line bg-white px-4 text-xs text-fd-slate">
                 <button
-                  className="flex min-h-11 items-center gap-1.5"
+                  className={clsx(
+                    'flex min-h-11 items-center gap-1.5',
+                    selecting && 'font-medium text-fd-navy'
+                  )}
                   type="button"
                   aria-label="Select submissions"
                   aria-pressed={selecting}
@@ -438,12 +446,38 @@ export default function InboxReader({
                   <ListChecks size={15} />
                   Select
                 </button>
-                {pagination || (
-                  <span>
-                    End of{' '}
-                    {filtered ? 'results' : viewLabels[view].toLowerCase()}
-                  </span>
+                {/* Deleting sits apart from the routine actions in the bar
+                    above, which has no room for a fourth. */}
+                {onDelete && selected.size > 0 && (
+                  <button
+                    type="submit"
+                    form="submissions_management"
+                    disabled={moderating}
+                    className="mr-auto flex min-h-11 items-center gap-1.5 whitespace-nowrap pl-4 hover:text-brand disabled:opacity-45"
+                    onClick={(event) => {
+                      if (!confirmDelete(selected.size)) event.preventDefault();
+                    }}
+                    formAction={async (data) => {
+                      await moderate(onDelete, data);
+                      onSelection(null);
+                    }}
+                  >
+                    <Trash2 size={15} />
+                    Delete {selected.size}
+                    <span className="sr-only">
+                      {selected.size === 1
+                        ? ' selected submission'
+                        : ' selected submissions'}
+                    </span>
+                  </button>
                 )}
+                {pagination ||
+                  (!selecting && (
+                    <span className="whitespace-nowrap">
+                      End of{' '}
+                      {filtered ? 'results' : viewLabels[view].toLowerCase()}
+                    </span>
+                  ))}
               </div>
             )}
           </div>
@@ -463,7 +497,7 @@ export default function InboxReader({
                   aria-label={`Back to ${viewLabels[view].toLowerCase()}`}
                   className="flex min-h-11 items-center gap-1.5 font-medium md:hidden"
                 >
-                  <ArrowLeft size={16} />
+                  <ArrowLeft size={16} className="shrink-0" />
                   {viewLabels[view]}
                 </button>
                 <Link
@@ -473,7 +507,17 @@ export default function InboxReader({
                   <FormMark index={formIndex(active.form.id)} />
                   <span className="truncate">{active.form.name}</span>
                 </Link>
-                <div className="flex shrink-0 items-center gap-0.5 text-xs tabular-nums text-fd-slate">
+                <div className="flex items-center gap-0.5 text-xs tabular-nums text-fd-slate md:shrink-0">
+                  {/* Here, not among the reply actions, which have no room
+                      for it beside a narrow list. */}
+                  {onDelete && (
+                    <DeleteForm
+                      key={active.id}
+                      id={active.id}
+                      action={(data) => moderate(onDelete, data)}
+                      disabled={moderating}
+                    />
+                  )}
                   <button
                     type="button"
                     className={iconButton}
