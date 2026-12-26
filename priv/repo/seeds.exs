@@ -60,20 +60,15 @@ Repo.insert!(%Membership{
   is_billing_account: true
 })
 
-# Create billing count tracker for teams
-Repo.insert!(%BillingCount{
-  team: admin_team,
-  # pre-set the counter based on seed data
-  submission_count: 3,
-  form_count: 2
-})
-
-Repo.insert!(%BillingCount{
-  team: user_team,
-  # pre-set the counter based on seed data
-  submission_count: 1,
-  form_count: 1
-})
+# Start a billing period for each team with its seeded usage.
+for attrs <- [
+      %{team_id: admin_team.id, submission_count: 3, form_count: 2},
+      %{team_id: user_team.id, submission_count: 1, form_count: 1}
+    ] do
+  %BillingCount{}
+  |> BillingCount.create_changeset(attrs)
+  |> Repo.insert!()
+end
 
 # Plans
 Repo.insert!(%Plan{

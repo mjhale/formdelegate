@@ -378,7 +378,7 @@ defmodule FormDelegate.BillingCounts do
   end
 
   defp roll_period_forward!(team_id, %BillingCount{} = period, now) do
-    started_at = period.ended_at || now
+    started_at = if complete_period?(period), do: period.ended_at, else: now
     ended_at = DateTime.add(started_at, @period_days, :day)
 
     next_period =
@@ -397,8 +397,12 @@ defmodule FormDelegate.BillingCounts do
     end
   end
 
-  defp period_current?(%BillingCount{ended_at: ended_at}, now) do
-    DateTime.compare(now, ended_at) == :lt
+  defp period_current?(%BillingCount{} = period, now) do
+    complete_period?(period) and DateTime.compare(now, period.ended_at) == :lt
+  end
+
+  defp complete_period?(period) do
+    not is_nil(period.started_at) and not is_nil(period.ended_at)
   end
 
   defp create_period!(team_id, attrs) do
@@ -419,7 +423,8 @@ defmodule FormDelegate.BillingCounts do
     query =
       from bc in BillingCount,
         where: bc.team_id == ^team_id,
-        order_by: [desc: bc.ended_at],
+        # An incomplete period must never sort ahead of its replacement.
+        order_by: [asc: is_nil(bc.started_at), desc_nulls_last: bc.ended_at],
         limit: 1
 
     if Keyword.get(opts, :lock?, false) do

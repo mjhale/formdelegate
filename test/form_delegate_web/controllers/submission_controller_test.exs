@@ -146,6 +146,25 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
       assert Repo.reload!(form).submission_count == 1
     end
 
+    test "accepts and counts a submission when the only billing period is undated", %{
+      conn: conn,
+      form: form
+    } do
+      old = Repo.insert!(%FormDelegate.BillingCounts.BillingCount{team_id: form.team_id})
+
+      assert %{"submission" => "Accepted"} =
+               conn
+               |> post(Routes.submission_path(conn, :create, form.id), @valid_attrs)
+               |> json_response(202)
+
+      period = BillingCounts.get_latest_billing_count_of_team(form.team_id)
+      refute period.id == old.id
+      assert period.ended_at == DateTime.add(period.started_at, 30, :day)
+      assert period.form_count == 1
+      assert period.submission_count == 1
+      assert Repo.get_by(Submission, form_id: form.id)
+    end
+
     test "rejects unconfirmed owners before persistence, quota, storage, jobs or broadcasts", %{
       conn: conn
     } do

@@ -27,6 +27,27 @@ defmodule FormDelegate.BillingCountsTest do
       assert period.storage_count == 0
     end
 
+    test "starts a single period from now when either date is missing" do
+      now = ~U[2026-01-01 00:00:00.000000Z]
+
+      for {start, finish} <- [
+            {nil, nil},
+            {DateTime.add(now, -7, :day), nil},
+            {nil, DateTime.add(now, -1, :day)},
+            {nil, DateTime.add(now, 60, :day)}
+          ] do
+        {_user, team, _membership} = Factory.insert_user_with_membership()
+
+        old = Repo.insert!(%BillingCount{team_id: team.id, started_at: start, ended_at: finish})
+        period = BillingCounts.current_period_for_team!(team.id, now)
+
+        refute period.id == old.id
+        assert period.started_at == now
+        assert period.ended_at == DateTime.add(now, 30, :day)
+        assert BillingCounts.current_period_for_team!(team.id, now).id == period.id
+      end
+    end
+
     test "rolls expired periods forward and resets period submissions" do
       {user, team, _membership} = Factory.insert_user_with_membership()
       Factory.insert(:form, user: user, team: team)
@@ -98,6 +119,19 @@ defmodule FormDelegate.BillingCountsTest do
   end
 
   describe "usage tracking" do
+    test "usage summary rolls forward an undated period" do
+      {_user, team, _membership} = Factory.insert_user_with_membership()
+      old = Repo.insert!(%BillingCount{team_id: team.id, submission_count: 9})
+
+      summary = BillingCounts.usage_summary(team, plan([]))
+      period = BillingCounts.get_latest_billing_count_of_team(team.id)
+
+      refute period.id == old.id
+      assert summary.period == %{started_at: period.started_at, ended_at: period.ended_at}
+      assert period.ended_at == DateTime.add(period.started_at, 30, :day)
+      assert summary.usage.submissions.used == 0
+    end
+
     test "does not increment usage when the wrapped operation fails" do
       {_user, team, _membership} = Factory.insert_user_with_membership()
       plan = plan(limit_forms: 5)

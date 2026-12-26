@@ -63,6 +63,31 @@ defmodule FormDelegateWeb.BillingControllerTest do
 
   describe "GET /v1/teams/:team_id/billing/usage" do
     @tag :as_inserted_user
+    test "returns a dated period when the team's only period has no dates", %{
+      conn: conn,
+      jwt: jwt,
+      team: team
+    } do
+      old = BillingCounts.get_latest_billing_count_of_team(team.id)
+      old |> Ecto.Changeset.change(started_at: nil, ended_at: nil) |> FormDelegate.Repo.update!()
+
+      response =
+        conn
+        |> put_req_header("authorization", "Bearer " <> jwt)
+        |> get(Routes.team_billing_usage_path(conn, :usage, team.id))
+        |> json_response(200)
+
+      period = BillingCounts.get_latest_billing_count_of_team(team.id)
+      refute period.id == old.id
+      assert period.ended_at == DateTime.add(period.started_at, 30, :day)
+
+      assert response["data"]["period"] == %{
+               "started_at" => DateTime.to_iso8601(period.started_at),
+               "ended_at" => DateTime.to_iso8601(period.ended_at)
+             }
+    end
+
+    @tag :as_inserted_user
     test "returns current plan, period, and usage counters", %{
       conn: conn,
       jwt: jwt,
