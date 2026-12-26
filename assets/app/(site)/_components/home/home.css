@@ -78,3 +78,167 @@ body:has(.fd-home dialog:modal) {
     width: round(up, 100%, 9px);
   }
 }
+
+/* A single stroke under each envelope. The runner spans the available
+   gap, so the same motion works between columns and between phone rows. */
+.fd-home .rail {
+  --travel-x: 100%;
+  --travel-y: 0px;
+  position: absolute;
+  width: 40%;
+  height: 1.5px;
+  left: 80%;
+  top: calc(50% - 0.75px);
+}
+@media (max-width: 719px) {
+  .fd-home .rail {
+    --travel-x: 0px;
+    --travel-y: 100%;
+    --reach: min(10.4vw, 56px);
+    width: 1.5px;
+    top: calc(50% + var(--reach) + 5px);
+    left: calc(50% - 0.75px);
+    height: calc(100% - 2 * var(--reach) + 10px);
+  }
+}
+
+/* Common clock, 25 fps. Frames 7–10 seat the key. The sheet settles on
+   frame 33, is under pressure on 34–38 and advances only after frame 42. */
+@keyframes press-key {
+  33.333%,
+  58.333% {
+    transform: translateY(11px);
+  }
+  88% {
+    transform: translateY(-1px);
+  }
+}
+@keyframes transfer {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--travel-x), var(--travel-y));
+    opacity: 0;
+  }
+}
+@keyframes revolve {
+  from {
+    transform: rotate(0);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes feed {
+  0% {
+    transform: translateX(0);
+  }
+  27.2727%,
+  68.1818% {
+    transform: translateX(16px);
+  }
+  100% {
+    transform: translateX(144px);
+  }
+}
+@keyframes impress {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  33.333%,
+  66.667% {
+    transform: translateY(12px);
+  }
+}
+@keyframes imprinted {
+  0%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes plunger {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  33.333% {
+    transform: translateY(9px);
+  }
+}
+@keyframes ring {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  11% {
+    transform: rotate(2deg);
+  }
+  30% {
+    transform: rotate(-1.6deg);
+  }
+  48% {
+    transform: rotate(1.1deg);
+  }
+  67% {
+    transform: rotate(-0.7deg);
+  }
+  85% {
+    transform: rotate(0.3deg);
+  }
+}
+@keyframes sound-wave {
+  from {
+    transform: scale(0.94);
+  }
+  20%,
+  42% {
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.2);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fd-home .in-motion .keycap {
+    animation: press-key 0.48s 0.12s cubic-bezier(0.4, 0, 0.26, 1);
+  }
+  .fd-home .in-motion .post {
+    animation: transfer 0.76s 0.4s cubic-bezier(0.32, 0, 0.68, 1);
+  }
+  .fd-home .in-motion .line-2 .post {
+    animation-delay: 1.92s;
+  }
+  .fd-home .in-motion .flywheel {
+    animation: revolve 0.8s 1.04s cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  .fd-home .in-motion .print-paper {
+    animation: feed 0.88s 1.08s cubic-bezier(0.38, 0, 0.4, 1);
+  }
+  .fd-home .in-motion .head {
+    animation: impress 0.48s 1.2s cubic-bezier(0.46, 0, 0.54, 1);
+  }
+  .fd-home .in-motion .ink {
+    animation: imprinted 0.56s 1.4s linear;
+  }
+  .fd-home .in-motion .plunger {
+    animation: plunger 0.24s 2.68s ease-in-out;
+  }
+  .fd-home .in-motion .chime {
+    animation: ring 0.76s 2.76s ease-in-out;
+  }
+  .fd-home .in-motion .ring-lines {
+    animation: sound-wave 0.52s 2.76s ease-out;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .fd-home .send-key:hover .keycap {
+    transform: translateY(2px);
+  }
+}

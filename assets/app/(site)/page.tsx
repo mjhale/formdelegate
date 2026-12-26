@@ -9,7 +9,7 @@ import { ArrowRight, Play } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { workshop } from './_components/home/films';
+import { setupStart, workshop } from './_components/home/films';
 import {
   actionSizeClass,
   darkPillClass,
@@ -22,9 +22,8 @@ import {
   wrapClass,
 } from './_components/home/styles';
 
-import FeatureCards from './_components/featureCards';
 import HeroArt from './_components/heroArt';
-import Pipeline from './_components/pipeline';
+import { Mechanism } from './_components/home/mechanism';
 import FilmPlayer from './_components/home/filmPlayer';
 import InboxArt from './_components/home/inboxArt';
 import SampleInbox from './_components/home/sampleInbox';
@@ -169,9 +168,7 @@ export default function IndexPage() {
           </div>
         </div>
       </section>
-      <div className={wrapClass}>
-        <Pipeline />
-      </div>
+      <Mechanism watchSetup={(opener) => watch(workshop, opener, setupStart)} />
       <section
         id="inbox"
         tabIndex={-1}
@@ -197,7 +194,6 @@ export default function IndexPage() {
           <SampleInbox key={request.count} initial={request.id} />
         </div>
       </section>
-      <FeatureCards />
       <section
         className={clsx(
           wrapClass,

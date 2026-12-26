@@ -90,7 +90,7 @@ test.describe('inbox rotation', () => {
   });
 });
 
-for (const action of ['Preview reply', 'Watch demo']) {
+for (const action of ['Preview reply', 'Watch demo', 'See the HTML']) {
   test(
     'Back and Forward dismiss ' + action + ' without locking either page',
     async ({ page }) => {
@@ -332,4 +332,111 @@ test('portrait phones get the square demo and a direct link to Lena', async ({
   );
   await page.getByRole('button', { name: 'Back to inbox' }).click();
   await expect(page.getByRole('searchbox')).toHaveValue('');
+});
+
+test('the header and footer omit the How it works link', async ({ page }) => {
+  await page.goto('/');
+  const footer = page.getByRole('navigation', { name: 'Footer' });
+  await expect(footer.getByRole('link', { name: 'Pricing' })).toHaveAttribute(
+    'href',
+    '/pricing'
+  );
+  await expect(footer.getByRole('link', { name: 'FAQ' })).toHaveAttribute(
+    'href',
+    '/faq'
+  );
+  for (const section of [page.getByRole('banner'), footer]) {
+    await expect(
+      section.getByRole('link', {
+        name: /^How it works$/i,
+        includeHidden: true,
+      })
+    ).toHaveCount(0);
+  }
+});
+
+test('the HTML example opens the AI setup chapter and restores focus', async ({
+  page,
+}) => {
+  await page.goto('/#how-it-works');
+  await expect(
+    page.getByRole('heading', { name: 'From form to inbox.' })
+  ).toBeInViewport();
+  const html = page.getByRole('button', { name: 'See the HTML' });
+  await html.click();
+  const code = page.getByRole('dialog', { name: 'Connect your HTML form' });
+  await code.getByRole('button', { name: 'Close example' }).click();
+  await expect(html).toBeFocused();
+  await html.click();
+  await expect(code.locator('pre')).toContainText(
+    'action="https://www.formdelegate.com/f/YOUR_ID"'
+  );
+  await expect(code.locator('pre')).toContainText('method="POST"');
+  await code.getByRole('button', { name: 'Watch the AI setup' }).click();
+  const film = page.getByRole('dialog', { name: 'Make It Send' });
+  await expect(code).toBeHidden();
+  await film.getByRole('button', { name: 'Pause' }).click();
+  const at = await film
+    .locator('video')
+    .evaluate((v: HTMLVideoElement) => v.currentTime);
+  expect(at).toBeGreaterThanOrEqual(17.93);
+  expect(at).toBeLessThan(22.67);
+  await film.getByRole('button', { name: 'Close film' }).click();
+  await expect(html).toBeFocused();
+});
+
+test('the steps wait for a page scroll even when fully visible', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1200 });
+  await page.goto('/');
+  const steps = page.locator('#how-it-works .steps');
+  const key = steps.locator('.send-key .keycap');
+  await expect(steps).toBeInViewport({ ratio: 1 });
+  await expect(key).toHaveCSS('animation-name', 'none');
+
+  await page.evaluate(() => window.scrollBy(0, 120));
+  await expect(key).toHaveCSS('animation-name', 'press-key');
+});
+
+test('the send key and replay button animate the press and bell', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const steps = page.locator('#how-it-works');
+  const replay = steps.getByRole('button', {
+    name: 'Replay the submission animation',
+  });
+  const send = steps.getByRole('button', {
+    name: 'Send a sample through the animation',
+  });
+  const sequence = () =>
+    steps.evaluate((el) =>
+      el
+        .getAnimations({ subtree: true })
+        .map((a) => (a as CSSAnimation).animationName)
+    );
+  // Finish the scroll-triggered run before testing either button from idle.
+  await steps.locator('.steps').scrollIntoViewIfNeeded();
+  async function expectRun() {
+    await expect
+      .poll(sequence)
+      .toEqual(expect.arrayContaining(['press-key', 'revolve', 'ring']));
+    await steps.evaluate((el) =>
+      el.getAnimations({ subtree: true }).forEach((a) => a.finish())
+    );
+    await expect.poll(sequence).toEqual([]);
+  }
+  await expectRun();
+  for (const control of [send, replay]) {
+    await control.click();
+    await expectRun();
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(replay).toBeHidden();
+  await expect(send).toBeHidden();
+  await expect(steps.locator('.still-key')).toBeVisible();
+  await expect(
+    steps.getByRole('button', { name: 'See the HTML' })
+  ).toBeVisible();
 });

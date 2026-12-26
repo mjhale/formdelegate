@@ -13,6 +13,8 @@ export type Film = {
   scenes: [at: number, direction: string, portraitDirection?: string][];
 };
 
+export const setupStart = 17.94;
+
 export const workshop: Film = {
   name: 'Make It Send',
   company: 'Relay Workshop',
@@ -56,7 +58,7 @@ export const workshop: Film = {
     ],
     [17.2, 'The second Create form click saves the new form.'],
     [
-      17.94,
+      setupStart,
       'The form card shows its destination. June chooses Copy AI instructions and the button confirms the copy.',
     ],
     [
