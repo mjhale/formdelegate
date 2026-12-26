@@ -1,20 +1,12 @@
 'use client';
 
-import { useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
 
 import { deleteForm } from './actions';
 
 import { Button as ActionButton } from '../_components/button';
-import EditorSection from './editorSection';
-
-function DeleteButton() {
-  const { pending } = useFormStatus();
-  return (
-    <ActionButton type="submit" disabled={pending} variant="danger">
-      {pending ? 'Deleting…' : 'Delete this form'}
-    </ActionButton>
-  );
-}
+import { useHydrated } from '../submissions/localTime';
+import EditorSection, { editorErrorClass } from './editorSection';
 
 export default function DeleteFormSection({
   formId,
@@ -23,29 +15,47 @@ export default function DeleteFormSection({
   formId: string;
   formName: string;
 }) {
+  // Wait for the confirmation handler before allowing a native submit.
+  const hydrated = useHydrated();
+  const [error, formAction, pending] = useActionState<string | null>(
+    deleteForm.bind(null, formId),
+    null
+  );
   return (
     <EditorSection
       id="delete-form-heading"
       title="Delete form"
       description={
         <p>
-          Deleting a form removes its endpoint. Websites still posting to it
-          will get an error. This cannot be undone.
+          This form will stop accepting submissions immediately. You can restore
+          it with its submissions and settings for 7 days. After that, the form
+          and its files will be permanently deleted.
         </p>
       }
     >
       <form
-        action={deleteForm.bind(null, formId)}
+        action={formAction}
         onSubmit={(event) => {
           if (
             !window.confirm(
-              `Permanently delete “${formName}”? This cannot be undone.`
+              `Delete “${formName}”? You can restore it for 7 days from Recently deleted.`
             )
           )
             event.preventDefault();
         }}
       >
-        <DeleteButton />
+        <ActionButton
+          type="submit"
+          disabled={!hydrated || pending}
+          variant="danger"
+        >
+          {pending ? 'Deleting…' : 'Delete this form'}
+        </ActionButton>
+        {error && (
+          <p role="alert" className={`mt-3 ${editorErrorClass}`}>
+            {error}
+          </p>
+        )}
       </form>
     </EditorSection>
   );

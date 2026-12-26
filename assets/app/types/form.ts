@@ -105,6 +105,14 @@ export interface WebhookIntegration {
   has_signing_secret: boolean;
 }
 
+export interface DeletedForm {
+  id: string;
+  name: string;
+  deleted_at: string;
+  restore_deadline: string;
+  deletion_generation: number;
+}
+
 export default interface Form {
   callback_success_includes_data: boolean;
   callback_success_url: string | null;

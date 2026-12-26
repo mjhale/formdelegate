@@ -114,6 +114,8 @@ function mailbox(token, teamId) {
     }
     mailboxes.set(key, {
       forms,
+      deletedForms: new Map(),
+      generations: new Map(),
       submissions,
       consumed: submissions.length,
       name: 'E2E Team',
@@ -391,6 +393,8 @@ const server = createServer(async (request, response) => {
       name: 'Birchfield Studio',
       forms: [],
       submissions: [],
+      deletedForms: new Map(),
+      generations: new Map(),
     });
     return sendJson(response, 201, { data: { id, token: account } });
   }
@@ -428,6 +432,8 @@ const server = createServer(async (request, response) => {
     });
     return sendJson(response, 201, {});
   }
+  const billingAdmin =
+    member && !token.startsWith('Bearer e2e-token-member-regular-');
   if (request.method === 'GET' && request.url === '/v1/users/202') {
     if (!member) {
       sendJson(response, 401, { error: { code: 401, type: 'UNAUTHORIZED' } });
@@ -442,7 +448,7 @@ const server = createServer(async (request, response) => {
     };
     const membership = {
       id: 'membership-e2e',
-      is_billing_account: true,
+      is_billing_account: billingAdmin,
       team,
     };
 
@@ -496,7 +502,11 @@ const server = createServer(async (request, response) => {
     ['team-e2e', notificationTeamId].includes(teamId)
   ) {
     const box = mailbox(token, teamId);
-    const { forms, submissions } = box;
+    const { deletedForms, generations } = box;
+    const forms = box.forms.filter((form) => !deletedForms.has(form.id));
+    const submissions = box.submissions.filter(
+      (s) => !deletedForms.has(s.form.id)
+    );
     if (request.method === 'GET' && resource === 'billing' && id === 'usage') {
       return sendJson(response, 200, {
         data: {
@@ -542,7 +552,9 @@ const server = createServer(async (request, response) => {
     };
     if (request.method === 'GET' && resource === 'memberships') {
       return sendJson(response, 200, {
-        data: [{ id: 'membership-e2e', is_billing_account: true, user }],
+        data: [
+          { id: 'membership-e2e', is_billing_account: billingAdmin, user },
+        ],
       });
     }
     if (request.method === 'GET' && resource === 'invitations') {
@@ -558,15 +570,61 @@ const server = createServer(async (request, response) => {
       });
     }
     if (resource === 'forms') {
+      const form = forms.find((form) => form.id === id);
+      const recovery =
+        request.method === 'POST' && ['restore', 'purge'].includes(verdict);
+      if (request.method === 'GET' && id === 'deleted') {
+        return sendJson(response, 200, { data: [...deletedForms.values()] });
+      }
+      if (id && !form && !recovery)
+        return sendJson(response, 404, { error: { type: 'PAGE_NOT_FOUND' } });
       if (request.method === 'GET') {
-        return sendJson(response, 200, {
-          data: id ? forms.find((form) => form.id === id) : forms,
+        return sendJson(response, 200, { data: id ? form : forms });
+      }
+      if (request.method === 'DELETE' && form) {
+        const generation = (generations.get(id) ?? 0) + 1;
+        generations.set(id, generation);
+        const now = Date.now();
+        deletedForms.set(id, {
+          id,
+          name: form.name,
+          deleted_at: new Date(now).toISOString(),
+          restore_deadline: new Date(now + 7 * 86400000).toISOString(),
+          deletion_generation: generation,
         });
+        response.writeHead(204, {
+          'X-Deletion-Generation': String(generation),
+        });
+        return response.end();
+      }
+      if (recovery) {
+        if (verdict === 'purge' && !billingAdmin)
+          return sendJson(response, 403, { error: { type: 'FORBIDDEN' } });
+        const { deletion_generation } = await readJson(request);
+        const deleted = deletedForms.get(id);
+        if (!deleted || deletion_generation !== deleted.deletion_generation)
+          return sendJson(response, 409, {
+            error: { type: 'STALE_FORM_DELETION' },
+          });
+        if (
+          verdict === 'restore' &&
+          token.startsWith('Bearer e2e-token-member-full-')
+        )
+          return sendJson(response, 409, {
+            error: { type: 'FORM_LIMIT_EXCEEDED' },
+          });
+        deletedForms.delete(id);
+        if (verdict === 'purge') {
+          box.forms = box.forms.filter((f) => f.id !== id);
+          box.submissions = box.submissions.filter((s) => s.form.id !== id);
+        }
+        response.writeHead(verdict === 'purge' ? 202 : 204);
+        return response.end();
       }
       if (request.method === 'POST' && !forms.length) {
         const { form } = await readJson(request);
         const now = new Date().toISOString();
-        forms.push({
+        const created = {
           ...form,
           id: randomUUID(),
           team_id: teamId,
@@ -575,8 +633,9 @@ const server = createServer(async (request, response) => {
           updated_at: now,
           email_integrations: [],
           webhook_integrations: [],
-        });
-        return sendJson(response, 201, { data: forms[0] });
+        };
+        box.forms.push(created);
+        return sendJson(response, 201, { data: created });
       }
       if (['POST', 'PUT'].includes(request.method)) {
         return sendJson(response, 422, {
@@ -601,13 +660,14 @@ const server = createServer(async (request, response) => {
           return sendJson(response, 400, {
             error: { type: 'INVALID_BULK_DELETE' },
           });
-        box.submissions = submissions.filter((s) => {
-          if (!ids.includes(s.id)) return true;
+        const before = box.submissions.length;
+        box.submissions = box.submissions.filter((s) => {
+          if (deletedForms.has(s.form.id) || !ids.includes(s.id)) return true;
           s.form.submission_count--;
           return false;
         });
         return sendJson(response, 200, {
-          deleted: submissions.length - box.submissions.length,
+          deleted: before - box.submissions.length,
         });
       }
       if (request.method === 'PUT' && id === 'read') {

@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 
 import { cacheLife, cacheTag } from 'next/cache';
+import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { z } from 'zod';
 
 import { reverifyEmailIntegration, updateForm } from '../../actions';
 import { formCacheTag, formsCacheTag } from 'utils/cacheTags';
@@ -28,7 +30,10 @@ export default function EditFormPage({
 
 async function EditForm({ params }: { params: Promise<{ formId: string }> }) {
   const { formId } = await params;
+  if (!z.uuid().safeParse(formId).success) notFound();
+
   const [form, forms] = await Promise.all([fetchForm(formId), getFormNames()]);
+  if (!form) notFound();
 
   return (
     <>
@@ -67,6 +72,7 @@ async function fetchForm(formId: string) {
     }
   );
 
+  if (res.status === 404 || res.status === 403) return null;
   if (!res.ok) {
     throw new Error('Unable to fetch form.');
   }

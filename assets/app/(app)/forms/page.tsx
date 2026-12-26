@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type Form from 'types/form';
+import type { DeletedForm } from 'types/form';
 
 import { Plus } from 'lucide-react';
 import { cacheLife, cacheTag } from 'next/cache';
@@ -18,9 +19,15 @@ import { ButtonLink } from '../_components/button';
 import EmptyState from '../_components/emptyState';
 import { Tag } from '../_components/pageHeader';
 import { FormsSkeleton } from '../_components/skeletons';
+import LocalTime from '../submissions/localTime';
 import CopyToClipboardButton from './copyToClipboardButton';
 import { formOpeningTag } from './connectionInstructions';
+import DeletedFormActions from './deletedFormActions';
 import { protectionNotes } from './protection';
+
+type FormsPageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 async function fetchForms(): Promise<Form[]> {
   'use cache: private';
@@ -84,36 +91,86 @@ function FirstSubmission({
   );
 }
 
-export default function FormsPage() {
+// The restore window can close while the Forms page is cached.
+async function fetchDeletedForms(): Promise<DeletedForm[]> {
+  const { accessToken, selectedTeam } = await getProfileContext();
+  const res = await fetch(
+    `${serverApiHost}/v1/teams/${selectedTeam.id}/forms/deleted`,
+    {
+      cache: 'no-store',
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+    }
+  );
+
+  if (!res.ok) throw new Error('Unable to fetch recently deleted forms.');
+  return (await res.json()).data;
+}
+
+export default function FormsPage({ searchParams }: FormsPageProps) {
   return (
     <Suspense fallback={<FormsSkeleton />}>
-      <FormsList />
+      <FormsList searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function FormsList() {
-  const [{ profile }, forms] = await Promise.all([
-    getProfileContext(),
-    fetchForms(),
-  ]);
+async function FormsList({ searchParams }: FormsPageProps) {
+  const [{ profile, selectedMembership, selectedTeam }, forms, deleted, query] =
+    await Promise.all([
+      getProfileContext(),
+      fetchForms(),
+      fetchDeletedForms(),
+      searchParams,
+    ]);
+  const justDeleted = deleted.find(
+    (form) =>
+      query.team === selectedTeam.id &&
+      query.deleted === form.id &&
+      query.generation === String(form.deletion_generation)
+  );
   return (
     <div className="mx-auto max-w-[1080px]">
-      <header className="mb-8 flex items-center justify-between gap-3">
+      <header className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-4xl font-medium tracking-tight">
           Forms
         </h1>
-        {forms.length > 0 && (
+        {(forms.length > 0 || deleted.length > 0) && (
           <ButtonLink variant="primary" href="/forms/new">
             <Plus aria-hidden="true" />
             Create form
           </ButtonLink>
         )}
       </header>
+      {justDeleted && (
+        <div
+          role="status"
+          aria-label="Form deleted"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[#cfe3d2] bg-[#eef5ee] px-4 py-3"
+        >
+          <p className="min-w-0 [overflow-wrap:anywhere]">
+            <strong className="font-semibold">
+              “{justDeleted.name}” deleted.
+            </strong>{' '}
+            You can restore it for 7 days after deletion.
+          </p>
+          <DeletedFormActions
+            key={`${justDeleted.id}-${justDeleted.deletion_generation}`}
+            form={justDeleted}
+            undo
+          />
+        </div>
+      )}
       {!profile.user.confirmed_at && (
         <EmailVerificationWarning className="mb-6" />
       )}
-      {forms.length === 0 ? (
+      {forms.length === 0 && deleted.length > 0 ? (
+        <p className="text-fd-slate">
+          No active forms. Restore a form below or create a new one.
+        </p>
+      ) : forms.length === 0 ? (
         <EmptyState
           title="Create your first form"
           description="Add an endpoint and connect it to your website to start receiving submissions."
@@ -196,6 +253,50 @@ async function FormsList() {
             </li>
           ))}
         </ul>
+      )}
+      {deleted.length > 0 && (
+        <section className="mt-10" aria-labelledby="recently-deleted-heading">
+          <h2 id="recently-deleted-heading" className="text-xl font-semibold">
+            Recently deleted
+          </h2>
+          <p className="mt-1 text-fd-slate">
+            These forms are closed to submissions. Their files count toward
+            storage until permanent deletion begins.
+          </p>
+          <ul className="mt-4 divide-y divide-fd-sand rounded-[18px] border border-fd-sand bg-white">
+            {deleted.map((form) => (
+              <li
+                key={`${form.id}-${form.deletion_generation}`}
+                className="flex flex-wrap items-center justify-between gap-4 p-5 sm:px-7"
+              >
+                <div className="min-w-0">
+                  <h3 className="font-semibold [overflow-wrap:anywhere]">
+                    {form.name}
+                  </h3>
+                  <p className="mt-1 text-fd-slate">
+                    Restore before{' '}
+                    <LocalTime
+                      dateTime={form.restore_deadline}
+                      options={{
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                        second: '2-digit',
+                        timeZoneName: 'short',
+                      }}
+                    />
+                  </p>
+                </div>
+                <DeletedFormActions
+                  form={form}
+                  canPurge={selectedMembership.is_billing_account}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

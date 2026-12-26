@@ -1,14 +1,14 @@
 'use server';
 
 import { revalidatePath, updateTag } from 'next/cache';
-import { redirect } from 'next/navigation';
+import { redirect, RedirectType } from 'next/navigation';
 import { z } from 'zod';
 
 import { getBackendValidationMessages } from './backendValidation';
 import { serializeFormPayload } from './emailProviderPayload';
 import { createFormSchema, updateFormSchema } from './formSchema';
 import { getReverifyFailureStatusUpdate } from './reverifyPolicy';
-import { formCacheTag, formsCacheTag } from 'utils/cacheTags';
+import { formCacheTag, formsCacheTag, profileCacheTag } from 'utils/cacheTags';
 import { getProfileContext } from 'utils/profile';
 import { serverApiHost } from 'utils/serverApiHost';
 
@@ -60,7 +60,8 @@ export async function updateForm(_currentState, formData) {
     if (!res.ok) {
       const validationErrorState = await getBackendValidationErrorState(
         res,
-        'Failed to update form due to validation errors.'
+        'Failed to update form due to validation errors.',
+        { existingForm: true }
       );
 
       if (validationErrorState) {
@@ -116,7 +117,12 @@ export async function reverifyEmailIntegration(_currentState, payload) {
       const validationErrorState = await getBackendValidationErrorState(
         res,
         'Failed to reverify email provider.',
-        { integrationId, integrationIndex, reverifyRequestId }
+        {
+          existingForm: true,
+          integrationId,
+          integrationIndex,
+          reverifyRequestId,
+        }
       );
 
       if (validationErrorState) {
@@ -189,11 +195,25 @@ async function getBackendValidationErrorState(
   res,
   fallbackMessage,
   options: {
+    existingForm?: boolean;
     integrationId?: string;
     integrationIndex?: number;
     reverifyRequestId?: string;
   } = {}
 ) {
+  // A teammate may have deleted the form while the editor was open.
+  if (options.existingForm && (res.status === 403 || res.status === 404)) {
+    const message = await formActionError(
+      res,
+      'This form is no longer available in this workspace.'
+    );
+    return {
+      message,
+      reverifyRequestId: options.reverifyRequestId,
+      errors: { _errors: [message] },
+    };
+  }
+
   if (![400, 422, 503].includes(res.status)) {
     return null;
   }
@@ -248,30 +268,113 @@ async function getJsonResponseBody(res) {
   }
 }
 
-export async function deleteForm(formId) {
-  const { accessToken, selectedTeam } = await getProfileContext();
+function refreshAfterDeletion(teamId: string, formId: string, userId: string) {
+  updateTag(formsCacheTag(teamId));
+  updateTag(formCacheTag(teamId, formId));
+  updateTag(profileCacheTag(userId));
+  // The shared layout reads the inbox badges and billing usage on each render.
+  revalidatePath('/', 'layout');
+}
 
+async function formActionError(
+  res: Response,
+  fallback: string
+): Promise<string> {
+  const error = (await getJsonResponseBody(res))?.error;
+  switch (error?.type) {
+    case 'FORM_LIMIT_EXCEEDED':
+      return 'Restoring this form would exceed your team’s form limit. Delete another form or upgrade your plan first.';
+    case 'FORM_DELETION_EXPIRED':
+      return 'The 7-day restore period has ended. This form can no longer be restored.';
+    case 'STALE_FORM_DELETION':
+    case 'PAGE_NOT_FOUND':
+      return 'This form has changed. Refresh the Forms page to see its current status.';
+    case 'FORBIDDEN':
+      return 'You don’t have permission to do that in this workspace.';
+    default:
+      return fallback;
+  }
+}
+
+export async function deleteForm(formId: string) {
+  const { accessToken, selectedTeam, userId } = await getProfileContext();
+  const failure = 'Failed to delete form. Please try again.';
+  if (!z.uuid().safeParse(formId).success) return failure;
+
+  let res: Response;
   try {
-    const res = await fetch(
+    res = await fetch(
       `${serverApiHost}/v1/teams/${selectedTeam.id}/forms/${formId}`,
       {
         method: 'DELETE',
         headers: {
           Accept: 'application/json',
-          'Content-Type': 'application/json',
           Authorization: `Bearer ${accessToken}`,
         },
       }
     );
-
-    if (!res.ok) {
-      throw new Error(`Network response failure while creating form`);
-    }
-  } catch (error) {
-    throw new Error(`Fetch Error: Failed to create form`);
+  } catch {
+    return failure;
   }
 
-  updateTag(formsCacheTag(selectedTeam.id));
-  updateTag(formCacheTag(selectedTeam.id, formId));
-  redirect('/forms');
+  if (!res.ok) return formActionError(res, failure);
+
+  refreshAfterDeletion(selectedTeam.id, formId, userId);
+  const generation = res.headers.get('X-Deletion-Generation');
+  // Only the generation returned by this DELETE can produce an Undo notice.
+  if (!generation) redirect('/forms');
+  const query = new URLSearchParams({
+    team: selectedTeam.id,
+    deleted: formId,
+    generation,
+  });
+  redirect(`/forms?${query}`, RedirectType.replace);
+}
+
+export async function manageDeletedForm(
+  formId: string,
+  generation: number,
+  _currentState: string | null,
+  data: FormData
+) {
+  const { accessToken, selectedTeam, selectedMembership, userId } =
+    await getProfileContext();
+  const intent = data.get('intent');
+  if (
+    (intent !== 'restore' && intent !== 'purge') ||
+    !z.uuid().safeParse(formId).success ||
+    !Number.isSafeInteger(generation) ||
+    generation < 1
+  ) {
+    return 'Refresh the Forms page and try again.';
+  }
+  if (intent === 'purge' && !selectedMembership.is_billing_account) {
+    return 'Only a team admin can permanently delete a form.';
+  }
+
+  const failure =
+    intent === 'purge'
+      ? 'Failed to permanently delete form. Please try again.'
+      : 'Failed to restore form. Please try again.';
+  let res: Response;
+  try {
+    res = await fetch(
+      `${serverApiHost}/v1/teams/${selectedTeam.id}/forms/${formId}/${intent}`,
+      {
+        method: 'POST',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ deletion_generation: generation }),
+      }
+    );
+  } catch {
+    return failure;
+  }
+  if (!res.ok) return formActionError(res, failure);
+
+  refreshAfterDeletion(selectedTeam.id, formId, userId);
+  redirect('/forms', RedirectType.replace);
 }
