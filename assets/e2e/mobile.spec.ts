@@ -1,4 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+import { expect, test } from '@playwright/test';
 
 import { mockChallenge } from './challenge';
 import { siteNav } from '../app/(site)/_components/siteNav';
@@ -214,38 +216,45 @@ for (const width of widths) {
       await expect(menu).toBeHidden();
     });
 
-    test('every demo pane keeps its tap targets at 44x44', async ({ page }) => {
+    test('the sample inbox keeps 44px controls in each view', async ({
+      page,
+    }) => {
       await page.goto('/');
       await settle(page);
-
-      await page.getByRole('button', { name: /Sam Ortiz/ }).tap();
+      await page.getByRole('link', { name: 'searchable inbox' }).tap();
+      const search = page.getByRole('searchbox', {
+        name: 'Search sample inbox',
+      });
+      await search.fill('belt');
+      await expect(
+        page.getByRole('list', { name: 'Sample requests' }).getByRole('button')
+      ).toHaveCount(2);
       expect(await undersizedTargets(page)).toEqual([]);
-
-      for (const tab of ['Forms', 'Integrations', 'AI Workflows']) {
-        await page.getByRole('tab', { name: tab }).tap();
-        expect(await undersizedTargets(page)).toEqual([]);
-      }
-
-      await page.getByRole('button', { name: 'See an example →' }).tap();
+      await page.getByRole('button', { name: /Lena Ortiz/ }).tap();
+      await page.getByText('All submitted fields').tap();
+      expect(await undersizedTargets(page)).toEqual([]);
+      await page.getByRole('button', { name: 'Preview reply' }).tap();
+      await expect(page.getByRole('dialog')).toContainText(
+        'Which model do you use?'
+      );
       expect(await undersizedTargets(page)).toEqual([]);
     });
 
-    test('opening a demo submission shows it on screen', async ({ page }) => {
+    test('the mobile reader returns focus to the selected request', async ({
+      page,
+    }) => {
       await page.goto('/');
       await settle(page);
-
-      await page.getByRole('button', { name: /Sam Ortiz/ }).tap();
-
-      const detail = page.getByText('Sam Ortiz · sam@example.org');
+      const row = page.getByRole('button', { name: /Lena Ortiz/ });
+      await row.tap();
+      const detail = page.getByRole('heading', { name: 'Lena Ortiz' });
       await expect(detail).toBeInViewport();
-
-      const back = page.getByRole('button', { name: 'Back to Contact' });
+      const back = page.getByRole('button', { name: 'Back to inbox' });
       await expect(back).toBeFocused();
       await back.tap();
       await expect(detail).toBeHidden();
-      await expect(
-        page.getByRole('button', { name: /Sam Ortiz/ })
-      ).toBeInViewport();
+      await expect(row).toBeFocused();
+      await expect(row).toBeInViewport();
     });
 
     test('a visitor can reach and complete the sign-up form', async ({

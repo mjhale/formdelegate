@@ -34,6 +34,7 @@ module.exports = {
           navy: '#13203a',
           night: '#0c1528',
           slate: '#556275',
+          muted: '#445167',
           mist: '#8fa0ba',
           peach: '#f9cfae',
           coral: '#f3a07f',

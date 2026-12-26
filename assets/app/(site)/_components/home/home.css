@@ -1,0 +1,18 @@
+/* Dialog locks and motion preferences apply across the whole demo. */
+body:has(.fd-home dialog:modal) {
+  overflow: hidden;
+}
+.fd-home :is(button, a) {
+  touch-action: manipulation;
+}
+.fd-home [tabindex='-1']:focus:not(:focus-visible) {
+  outline: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fd-home *,
+  .fd-home ::before,
+  .fd-home ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
