@@ -1,7 +1,6 @@
 'use client';
 
 import type { Playback } from './_components/home/filmPlayer';
-import type { Film } from './_components/home/films';
 import type { SampleForm } from './_components/home/sampleData';
 
 import clsx from 'clsx';
@@ -9,7 +8,7 @@ import { ArrowRight, Play } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { setupStart, workshop } from './_components/home/films';
+import { showcase, setupStart, workshop } from './_components/home/films';
 import {
   actionSizeClass,
   darkPillClass,
@@ -25,6 +24,7 @@ import {
 import HeroArt from './_components/heroArt';
 import { Mechanism } from './_components/home/mechanism';
 import FilmPlayer from './_components/home/filmPlayer';
+import Showcase from './_components/home/showcase';
 import InboxArt from './_components/home/inboxArt';
 import SampleInbox from './_components/home/sampleInbox';
 
@@ -61,11 +61,9 @@ export default function IndexPage() {
     };
   }, []);
 
-  function watch(film: Film, opener: HTMLButtonElement, at = 0) {
+  function watch(options: Omit<Playback, 'compact'>) {
     setMovie({
-      film,
-      opener,
-      at,
+      ...options,
       compact: window.matchMedia(
         '(max-width: 860px) and (orientation: portrait)'
       ).matches,
@@ -152,7 +150,9 @@ export default function IndexPage() {
                   heroButtonClass,
                   'border border-[#ccd1d9] bg-white [&:hover]:border-fd-navy'
                 )}
-                onClick={(e) => watch(workshop, e.currentTarget)}
+                onClick={(e) =>
+                  watch({ film: workshop, opener: e.currentTarget })
+                }
                 aria-haspopup="dialog"
                 aria-label={`Watch demo, Make It Send, ${workshop.duration} seconds`}
               >
@@ -168,7 +168,15 @@ export default function IndexPage() {
           </div>
         </div>
       </section>
-      <Mechanism watchSetup={(opener) => watch(workshop, opener, setupStart)} />
+      <Mechanism
+        watchSetup={(opener) =>
+          watch({ film: workshop, opener, at: setupStart })
+        }
+      />
+      <Showcase
+        watch={(opener, poster) => watch({ film: showcase, opener, poster })}
+        open={() => open('stems')}
+      />
       <section
         id="inbox"
         tabIndex={-1}

@@ -1,7 +1,8 @@
 import Link from 'next/link';
 
-import { LogoMark } from './logo';
 import { isExternal, siteNav } from './siteNav';
+
+import { LogoMark } from './logo';
 import { Tile, bandTiles } from './tiles';
 
 const BAND_WIDTH = bandTiles.length * 96;
@@ -30,14 +31,14 @@ export default function SiteFooter() {
         </div>
         <nav
           aria-label="Footer"
-          className="flex flex-wrap gap-x-[72px] gap-y-8 text-base"
+          className="flex flex-wrap gap-x-[72px] gap-y-8 text-base max-[501px]:w-full max-[501px]:justify-between max-[501px]:gap-x-3 max-[350px]:text-sm"
         >
           {siteNav.map((column) => (
             <div
               key={column.title}
               className="flex flex-col gap-3 max-lg:gap-0"
             >
-              <span className="text-meta font-semibold uppercase tracking-[0.06em] text-fd-mist max-lg:mb-1">
+              <span className="text-meta font-semibold uppercase tracking-[0.06em] text-fd-mist max-lg:mb-1 max-[350px]:text-xs">
                 {column.title}
               </span>
               {column.links.map((link) =>

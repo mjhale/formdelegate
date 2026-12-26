@@ -6,7 +6,7 @@ export type Film = {
   duration: number;
   summary: string;
   spoken: boolean;
-  file: string;
+  file: 'workshop' | 'showcase';
   request: SampleForm;
   link: string;
   prompt?: { text: string; at: number; label: string };
@@ -104,6 +104,56 @@ export const workshop: Film = {
       57.25,
       'June’s Relay Workshop signature becomes the imprint on Side B. The player spins beside Form Delegate and formdelegate.com.',
       'The imprint from June’s signature stays in place on a second record sleeve. It rises to reveal Form Delegate and formdelegate.com beside the turning vinyl.',
+    ],
+  ],
+};
+
+export const showcase: Film = {
+  name: '24 Stems',
+  company: 'Stem Club',
+  duration: 24,
+  summary:
+    'A customer chooses two dozen tangerine poppies and a blue gingham bow. Follow the yellow seal into the florist’s inbox.',
+  spoken: false,
+  file: 'showcase',
+  request: 'stems',
+  link: 'Open the bouquet inquiry',
+  scenes: [
+    [
+      0,
+      'Oversized ink numerals spring up among hand-cut poppies. The letters of “24 STEMS,” bounce into place. “please.” writes itself in blue. Push through a bloom.',
+    ],
+    [
+      4,
+      'The poppy closes into a bud on the Stem Club flower shop site. With bea@example.test prefilled under “Your email,” the customer chooses “Poppies” from the Flowers menu on “Build a bouquet.” The bud opens.',
+    ],
+    [
+      6,
+      'The customer selects the orange swatch. “Tangerine” appears next to Color and the pink petals turn orange.',
+    ],
+    [
+      8,
+      'The customer chooses “24” under Stems. A yellow seal marks the selection. Twenty-three new flowers spring up around the first.',
+    ],
+    [
+      10,
+      'Under Finish the customer checks “Blue gingham bow.” A checkered ribbon ties the bunch. The cursor presses “Send inquiry.”',
+    ],
+    [
+      12,
+      'The button folds into an envelope. The yellow “24” flies from the form to seal it. The envelope rides the ribbon under the words “Form Delegate delivers the inquiry.” The seal lifts as the envelope opens.',
+    ],
+    [
+      16,
+      'The Stem Club inquiry opens in the Form Delegate inbox. The sender is bea@example.test. “Poppies” and “Tangerine” appear. The same “24” lands beside Stems. A tiny bow appears beside “Blue gingham bow.”',
+    ],
+    [
+      18.5,
+      'The complete inquiry stays in view with the sender and all four answers together. The ribbon sweeps up from below.',
+    ],
+    [
+      21,
+      'Twenty-four poppies bloom around the Form Delegate wordmark. “Every answer. One inbox.” writes itself in blue above a gingham bow.',
     ],
   ],
 };

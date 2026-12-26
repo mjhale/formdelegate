@@ -24,6 +24,9 @@
 #cinema.reading {
   --side: min(34vw, 336px);
 }
+#cinema[data-film='showcase'] {
+  --marker: #ffc2da;
+}
 #cinema[data-captions='false'] {
   --bar: 0px;
 }

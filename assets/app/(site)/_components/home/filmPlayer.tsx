@@ -32,7 +32,8 @@ const timeClass =
 
 export type Playback = {
   film: Film;
-  at: number;
+  at?: number;
+  poster?: string;
   opener: HTMLButtonElement;
   compact: boolean;
 };
@@ -41,7 +42,8 @@ type InlineVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
 
 export default function FilmPlayer({
   film,
-  at,
+  at = 0,
+  poster,
   opener,
   compact,
   onClose,
@@ -68,7 +70,8 @@ export default function FilmPlayer({
   const [reading, setReading] = useState<'closed' | 'open' | 'prompt'>(
     'closed'
   );
-  const base = '/demo/' + (compact ? 'compact' : film.file);
+  const base =
+    '/demo/' + (compact && film.file === 'workshop' ? 'compact' : film.file);
   const active = film.scenes.findLastIndex(([at]) => time >= at);
   const showTranscript = reading !== 'closed';
 
@@ -166,7 +169,8 @@ export default function FilmPlayer({
         'backdrop:bg-[rgba(4,11,24,0.89)] backdrop:backdrop-blur-[10px] [&_:is(input,button,a)]:[-webkit-tap-highlight-color:transparent]',
         showTranscript && 'reading'
       )}
-      data-shape={compact ? 'square' : 'wide'}
+      data-film={film.file}
+      data-shape={compact || film.file === 'showcase' ? 'square' : 'wide'}
       data-captions={captions}
       aria-labelledby="fx-name"
       onClick={(e) => {
@@ -274,7 +278,7 @@ export default function FilmPlayer({
                 playsInline
                 preload="metadata"
                 src={base + '.mp4'}
-                poster={base + '.jpg'}
+                poster={poster || base + '.jpg'}
                 aria-label={film.name + '. ' + film.summary}
                 onClick={toggle}
                 onPlaying={() => {

@@ -90,7 +90,12 @@ test.describe('inbox rotation', () => {
   });
 });
 
-for (const action of ['Preview reply', 'Watch demo', 'See the HTML']) {
+for (const action of [
+  'Preview reply',
+  'Watch demo',
+  'See the HTML',
+  'Watch 24 Stems',
+]) {
   test(
     'Back and Forward dismiss ' + action + ' without locking either page',
     async ({ page }) => {
@@ -334,7 +339,9 @@ test('portrait phones get the square demo and a direct link to Lena', async ({
   await expect(page.getByRole('searchbox')).toHaveValue('');
 });
 
-test('the header and footer omit the How it works link', async ({ page }) => {
+test('the header and footer omit the two homepage section links', async ({
+  page,
+}) => {
   await page.goto('/');
   const footer = page.getByRole('navigation', { name: 'Footer' });
   await expect(footer.getByRole('link', { name: 'Pricing' })).toHaveAttribute(
@@ -348,7 +355,7 @@ test('the header and footer omit the How it works link', async ({ page }) => {
   for (const section of [page.getByRole('banner'), footer]) {
     await expect(
       section.getByRole('link', {
-        name: /^How it works$/i,
+        name: /^(How it works|Showcase)$/i,
         includeHidden: true,
       })
     ).toHaveCount(0);
@@ -439,4 +446,111 @@ test('the send key and replay button animate the press and bell', async ({
   await expect(
     steps.getByRole('button', { name: 'See the HTML' })
   ).toBeVisible();
+});
+
+test('returning home preserves scroll until the next inquiry click', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 844, height: 320 });
+  await page.goto('/');
+  const inquiry = page.getByRole('button', { name: 'See the inquiry' });
+  const sender = page.getByRole('heading', { name: 'bea@example.test' });
+  await inquiry.click();
+  await expect(sender).toBeFocused();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByRole('banner').getByRole('link', { name: 'Pricing' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Start free.' })
+  ).toBeVisible();
+  await page.goBack();
+  await expect(
+    page.getByRole('heading', { name: 'HTML forms, no backend.' })
+  ).toBeVisible();
+  // Wait for any focus requests queued while the cached page was restored.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      )
+  );
+  await expect(sender).not.toBeFocused();
+  await expect(page.getByRole('banner')).toBeInViewport();
+  await inquiry.click();
+  await expect(sender).toBeFocused();
+  await expect(sender).toBeInViewport({ ratio: 1 });
+});
+
+test('both 24 Stems inquiry links open Bea’s complete order without prior filters', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const search = page.getByRole('searchbox');
+  const order = page.getByRole('article', { name: 'bea@example.test' });
+  for (const viaFilm of [false, true]) {
+    await search.fill('belt');
+    await expect(order).toHaveCount(0);
+    if (viaFilm) {
+      await page.getByRole('button', { name: /Watch 24 Stems/ }).click();
+      const film = page.getByRole('dialog', { name: '24 Stems' });
+      await expect(film.locator('video')).toHaveAttribute(
+        'src',
+        '/demo/showcase.mp4'
+      );
+      await expect(film.getByRole('button', { name: 'Pause' })).toBeVisible();
+      await film
+        .getByRole('button', { name: 'Open the bouquet inquiry' })
+        .click();
+    } else await page.getByRole('button', { name: 'See the inquiry' }).click();
+    await expect(order.getByRole('heading')).toBeFocused();
+    await expect(search).toHaveValue('');
+    await expect(order).toContainText('Tangerine');
+    await expect(order).toContainText('Blue gingham bow');
+    await expect(order.getByRole('definition')).toHaveText([
+      'Poppies',
+      'Tangerine',
+      '24',
+      'Blue gingham bow',
+    ]);
+    await expect(
+      page.getByRole('list', { name: 'Sample requests' }).getByRole('button')
+    ).toHaveCount(6);
+  }
+});
+test('the phone customer case label sits between the headline and film', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/#showcase');
+  await expect(
+    page.getByRole('heading', { name: /Two dozen poppies/ })
+  ).toBeInViewport();
+  const title = await page
+    .getByRole('heading', { name: /Two dozen poppies/ })
+    .boundingBox();
+  const label = await page.getByText(/Customer case/).boundingBox();
+  const poster = page.getByRole('button', { name: /Play 24 Stems/ });
+  expect(title!.y + title!.height).toBeLessThan(label!.y);
+  expect(label!.y + label!.height).toBeLessThan(
+    (await poster.boundingBox())!.y
+  );
+  const artwork = poster.locator('img');
+  await expect(artwork).toHaveAttribute('sizes', /vw/);
+  await expect
+    .poll(() => artwork.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBeGreaterThan(0);
+  const selected = await artwork.evaluate(
+    (img: HTMLImageElement) => img.currentSrc
+  );
+  await poster.click();
+  const film = page.getByRole('dialog', { name: '24 Stems' });
+  await expect(film.locator('video')).toHaveAttribute(
+    'src',
+    '/demo/showcase.mp4'
+  );
+  await film.getByRole('button', { name: /Show transcript/ }).click();
+  await expect(film).toContainText('[Bouncy instrumental music]');
+  await expect(film.locator('video')).toHaveJSProperty('poster', selected);
+  await film.getByRole('button', { name: 'Close film' }).click();
+  await expect(poster).toBeFocused();
 });
