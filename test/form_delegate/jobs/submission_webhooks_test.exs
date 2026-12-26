@@ -1,6 +1,7 @@
 defmodule FormDelegate.Jobs.SubmissionWebhooksTest do
   use FormDelegate.DataCase
   import FormDelegate.Factory
+  alias FormDelegate.Forms
   alias FormDelegate.Integrations.WebhookIntegration
   alias FormDelegate.Jobs.SubmissionIntegrations
   alias FormDelegate.Submissions.{Delivery, Moderation}
@@ -34,6 +35,28 @@ defmodule FormDelegate.Jobs.SubmissionWebhooksTest do
      integration: integration,
      submission: submission,
      job: %Oban.Job{args: %{"submission_id" => submission.id}}}
+  end
+
+  test "an outstanding webhook retry cannot resume after a delete and restore", %{
+    job: job,
+    submission: submission
+  } do
+    form = submission.form
+    job = %{job | args: Map.put(job.args, "deletion_generation", 0)}
+    Application.put_env(:form_delegate, :webhook_test_response, {:ok, 503})
+    assert {:error, _} = SubmissionIntegrations.perform(job)
+    assert_receive {:webhook_request, _, _, _}
+    receipt = Repo.get_by!(Delivery, submission_id: submission.id)
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      assert {:ok, _} = Forms.delete_form(form.team, form)
+      assert {:ok, _} = Forms.restore_form(form.team, form.id, 1)
+    end)
+
+    Application.put_env(:form_delegate, :webhook_test_response, {:ok, 204})
+    assert :ok = SubmissionIntegrations.perform(job)
+    refute_receive {:webhook_request, _, _, _}
+    assert Repo.reload!(receipt) == receipt
   end
 
   test "failed webhook retries, writes receipts, and never repeats known success", %{

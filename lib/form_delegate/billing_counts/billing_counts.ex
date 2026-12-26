@@ -4,10 +4,13 @@ defmodule FormDelegate.BillingCounts do
   require Logger
 
   alias FormDelegate.BillingCounts.{BillingCount, UsageNotices}
+  alias FormDelegate.Forms
   alias FormDelegate.Forms.Form
+  alias FormDelegate.Plans
   alias FormDelegate.Plans.Plan
   alias FormDelegate.Repo
   alias FormDelegate.Submissions.{Attachment, Submission}
+  alias FormDelegate.Subscriptions
   alias FormDelegate.Teams.Team
 
   @period_days 30
@@ -69,17 +72,49 @@ defmodule FormDelegate.BillingCounts do
     track_usage_delta(team_id, plan, %{form_count: 1}, fun)
   end
 
-  def delete_form_with_usage(%Form{team_id: team_id, id: form_id}, %Plan{} = plan, fun)
-      when is_function(fun, 0) do
-    track_usage_delta(
-      team_id,
-      plan,
-      fn ->
-        %{form_count: -1, storage_count: -storage_count_for_form(form_id)}
-      end,
-      fun,
-      check_limits?: false
-    )
+  @doc """
+  Locks the team and its form for a deletion lifecycle change. The callback
+  applies usage only for a valid transition, before changing the row so that
+  a new billing period counts the old state. Retries need no usage change.
+  """
+  def with_form_usage(team_id, form_id, fun) when is_function(fun, 3) do
+    Repo.transaction(fn ->
+      team = lock_team!(team_id)
+
+      form =
+        Repo.one(
+          from f in Form,
+            where: f.id == ^form_id and f.team_id == ^team_id,
+            lock: "FOR UPDATE"
+        ) || Repo.rollback(:not_found)
+
+      now = DateTime.utc_now()
+
+      fun.(form, now, fn transition ->
+        period = current_period_for_team_locked!(team_id, now)
+        delta = form_usage_delta(transition, form, team, period)
+        update_period_counts!(period, delta)
+      end)
+    end)
+  end
+
+  defp form_usage_delta(:delete, _form, _team, _period), do: %{form_count: -1}
+
+  defp form_usage_delta(:claim, form, _team, _period) do
+    %{storage_count: -storage_count_for_form(form.id)}
+  end
+
+  defp form_usage_delta(:restore, _form, team, period) do
+    plan =
+      case Subscriptions.get_active_subscription_for_team(team) do
+        %{plan: %Plan{} = plan} -> plan
+        _ -> Plans.get_free_plan()
+      end
+
+    # The submission quota was consumed on intake and the files are still
+    # counted. A downgrade on either resource must not block a form slot.
+    if exceeds_form_limit?(period, plan, 1), do: Repo.rollback(:form_limit_exceeded)
+    %{form_count: 1}
   end
 
   @doc """
@@ -98,12 +133,17 @@ defmodule FormDelegate.BillingCounts do
     )
   end
 
-  def create_submission_with_usage(team_id, %Plan{} = plan, attachments, fun)
+  def create_submission_with_usage(%Form{} = form, %Plan{} = plan, attachments, fun)
       when is_function(fun, 0) do
     track_usage_delta(
-      team_id,
+      form.team_id,
       plan,
-      %{submission_count: 1, storage_count: attachments_size!(attachments)},
+      fn ->
+        # SetForm ran before the team lock. Reject a stale request before
+        # inspecting uploads, applying limits or running the write callback.
+        Forms.lock_active_form(form) || Repo.rollback(:not_found)
+        %{submission_count: 1, storage_count: attachments_size!(attachments)}
+      end,
       fun
     )
   end
@@ -259,12 +299,7 @@ defmodule FormDelegate.BillingCounts do
 
   defp check_limits(%BillingCount{} = period, %Plan{} = plan, delta) do
     cond do
-      exceeds_grace?(
-        period.form_count,
-        plan.limit_forms,
-        Map.get(delta, :form_count, 0),
-        unlimited?: plan.limit_forms == 0
-      ) ->
+      exceeds_form_limit?(period, plan, Map.get(delta, :form_count, 0)) ->
         {:error, {:plan_grace_limit_exceeded, :forms}}
 
       exceeds_grace?(
@@ -284,6 +319,10 @@ defmodule FormDelegate.BillingCounts do
       true ->
         :ok
     end
+  end
+
+  defp exceeds_form_limit?(period, plan, delta) do
+    exceeds_grace?(period.form_count, plan.limit_forms, delta, unlimited?: plan.limit_forms == 0)
   end
 
   defp exceeds_grace?(used, limit, delta), do: exceeds_grace?(used, limit, delta, [])
@@ -369,11 +408,11 @@ defmodule FormDelegate.BillingCounts do
   end
 
   defp lock_team!(team_id) do
-    Repo.one!(
+    Repo.one(
       from team in Team,
         where: team.id == ^team_id,
         lock: "FOR UPDATE"
-    )
+    ) || Repo.rollback(:not_found)
   end
 
   defp latest_period_query(team_id, opts \\ []) do
@@ -405,7 +444,11 @@ defmodule FormDelegate.BillingCounts do
   end
 
   defp form_count_for_team(team_id) do
-    Repo.aggregate(from(form in Form, where: form.team_id == ^team_id), :count, :id)
+    Repo.aggregate(
+      from(form in Forms.active_query(), where: form.team_id == ^team_id),
+      :count,
+      :id
+    )
   end
 
   defp submission_count_for_period(team_id, %BillingCount{} = period) do
@@ -429,7 +472,9 @@ defmodule FormDelegate.BillingCounts do
         on: submission.id == attachment.submission_id,
         join: form in Form,
         on: form.id == submission.form_id,
-        where: form.team_id == ^team_id and is_nil(submission.deleted_at),
+        where:
+          form.team_id == ^team_id and is_nil(form.purge_started_at) and
+            is_nil(submission.deleted_at),
         select: fragment("COALESCE(sum(?), 0)", attachment.file_size)
     ) || 0
   end
@@ -447,7 +492,7 @@ defmodule FormDelegate.BillingCounts do
       from attachment in Attachment,
         join: submission in Submission,
         on: submission.id == attachment.submission_id,
-        join: form in Form,
+        join: form in ^Forms.active_query(),
         on: form.id == submission.form_id,
         where:
           form.team_id == ^team_id and submission.id in ^uuids and

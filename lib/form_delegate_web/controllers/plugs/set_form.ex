@@ -13,7 +13,7 @@ defmodule FormDelegateWeb.Plugs.SetForm do
     with {:ok, uuid} <- Ecto.UUID.cast(form_id),
          form when not is_nil(form) <-
            FormDelegate.Repo.one(
-             from f in FormDelegate.Forms.Form,
+             from f in FormDelegate.Forms.active_query(),
                where: f.id == ^uuid,
                preload: [
                  :user,

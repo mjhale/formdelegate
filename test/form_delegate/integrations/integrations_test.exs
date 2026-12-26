@@ -50,6 +50,27 @@ defmodule FormDelegate.IntegrationsTest do
   end
 
   describe "verify_email_integration_provider/2" do
+    test "deleted parents block lookups and verification by id or cached struct" do
+      integration = insert_email_integration()
+      form = Repo.get!(FormDelegate.Forms.Form, integration.form_id)
+      assert Integrations.get_form_email_integration(form.id, integration.id)
+      form |> change(deleted_at: DateTime.utc_now(), deletion_generation: 1) |> Repo.update!()
+
+      refute Integrations.get_form_email_integration(form.id, integration.id)
+
+      assert {:error, :not_found} =
+               Integrations.verify_email_integration_provider(integration.id, %{
+                 smtp: SuccessProvider
+               })
+
+      assert {:error, :not_found} =
+               Integrations.verify_email_integration_provider(integration, %{
+                 smtp: SuccessProvider
+               })
+
+      assert Repo.reload!(integration).email_provider_status == integration.email_provider_status
+    end
+
     test "marks integration as verified when provider verification succeeds" do
       integration = insert_email_integration()
 

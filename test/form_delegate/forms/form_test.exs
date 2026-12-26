@@ -1,7 +1,44 @@
 defmodule FormDelegate.Forms.FormTest do
   use FormDelegate.DataCase, async: true
 
+  import FormDelegate.Factory
+
   alias FormDelegate.Forms.Form
+
+  describe "deletion lifecycle" do
+    test "new forms are active and the public changeset ignores lifecycle fields" do
+      form = insert(:form) |> Repo.reload!()
+      assert is_nil(form.deleted_at)
+      assert is_nil(form.purge_started_at)
+      assert form.deletion_generation == 0
+
+      changeset =
+        Form.changeset(form, %{
+          deleted_at: DateTime.utc_now(),
+          purge_started_at: DateTime.utc_now(),
+          deletion_generation: 9
+        })
+
+      assert changeset.valid?
+      assert changeset.changes == %{}
+    end
+
+    test "deleting the owner cannot cascade through forms" do
+      form = insert(:form)
+
+      assert_raise Ecto.ConstraintError, ~r/forms_user_id_fkey/, fn ->
+        Repo.delete!(form.user)
+      end
+    end
+
+    test "deleting the team cannot cascade through recently deleted forms" do
+      form = insert(:form, deleted_at: DateTime.utc_now(), deletion_generation: 1)
+
+      assert_raise Ecto.ConstraintError, ~r/forms_team_id_fkey/, fn ->
+        Repo.delete!(form.team)
+      end
+    end
+  end
 
   describe "changeset/2 submission sources" do
     test "defaults to unrestricted" do

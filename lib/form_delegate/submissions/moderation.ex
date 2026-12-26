@@ -9,15 +9,17 @@ defmodule FormDelegate.Submissions.Moderation do
 
   def classify(%Submission{} = submission) do
     Repo.transaction(fn ->
-      # Serialize per-form classification across app nodes, including duplicate checks.
-      form = Repo.one!(from f in Form, where: f.id == ^submission.form_id, lock: "FOR UPDATE")
-      current = locked_submission(submission.id) || Repo.rollback(:not_found)
+      current = lock_current!(submission)
 
       if current.moderation_status == :pending do
         fingerprint = SpamClassifier.fingerprint(current)
 
         decision =
-          SpamClassifier.classify(current, signals(current, fingerprint), form.spam_filter_mode)
+          SpamClassifier.classify(
+            current,
+            signals(current, fingerprint),
+            current.form.spam_filter_mode
+          )
 
         current
         |> persist(decision.status, %{
@@ -34,7 +36,7 @@ defmodule FormDelegate.Submissions.Moderation do
   def review(%Submission{} = submission, verdict, reviewer_id)
       when verdict in [:approved, :spam] do
     Repo.transaction(fn ->
-      current = locked_submission(submission.id) || Repo.rollback(:not_found)
+      current = lock_current!(submission)
 
       if verdict == :approved do
         Submissions.mark_reviewed_read(current, reviewer_id)
@@ -48,20 +50,21 @@ defmodule FormDelegate.Submissions.Moderation do
 
   # A held job may already have been queued before the owner marked it as spam.
   # Clear its reservation so a later approval can enqueue a replacement.
-  def prepare_delivery(id) do
+  def prepare_delivery(id, generation) do
     Repo.transaction(fn ->
       case locked_submission(id) do
-        # Deleted since the job was queued: there is nothing left to deliver.
-        nil ->
-          :held
-
-        submission ->
+        %Submission{form: %Form{deletion_generation: ^generation}} = submission ->
           if delivery_allowed?(submission) do
             {:deliver, submission}
           else
             submission |> Changeset.change(integrations_enqueued_at: nil) |> Repo.update!()
             :held
           end
+
+        # Never release a reservation or resume delivery for an old job,
+        # even when its form has since been restored.
+        _ ->
+          :held
       end
     end)
   end
@@ -71,14 +74,33 @@ defmodule FormDelegate.Submissions.Moderation do
       submission.moderation_status in [:accepted, :approved, :unclassified]
   end
 
+  defp lock_current!(submission) do
+    current = locked_submission(submission.id) || Repo.rollback(:not_found)
+
+    # Classification happens after intake commits. A restore in between must
+    # not turn an old request into a fresh delivery.
+    if match?(%Form{}, submission.form) and
+         submission.form.deletion_generation != current.form.deletion_generation do
+      Repo.rollback(:not_found)
+    end
+
+    current
+  end
+
+  # Lock both the submission and its active parent. The form lock also
+  # serializes per-form duplicate checks across app nodes.
   defp locked_submission(id) do
-    from(s in Submission, where: s.id == ^id and is_nil(s.deleted_at), lock: "FOR UPDATE")
-    |> Repo.one()
-    |> Repo.preload([
-      :attachments,
-      :flagged_type,
-      form: [:webhook_integrations, email_integrations: [:email_integration_recipients]]
-    ])
+    Repo.one(
+      from [s, form] in Submissions.visible_query(),
+        where: s.id == ^id,
+        lock: "FOR NO KEY UPDATE",
+        preload: [
+          :attachments,
+          :flagged_type,
+          form:
+            {form, [:webhook_integrations, email_integrations: [:email_integration_recipients]]}
+        ]
+    )
   end
 
   defp persist(submission, status, attrs) do
@@ -101,9 +123,13 @@ defmodule FormDelegate.Submissions.Moderation do
 
   defp enqueue_if_allowed(submission) do
     if delivery_allowed?(submission) and is_nil(submission.integrations_enqueued_at) do
-      case %{submission_id: submission.id, form_id: submission.form_id}
-           |> SubmissionIntegrations.new()
-           |> Oban.insert() do
+      args = %{
+        submission_id: submission.id,
+        form_id: submission.form_id,
+        deletion_generation: submission.form.deletion_generation
+      }
+
+      case args |> SubmissionIntegrations.new() |> Oban.insert() do
         {:ok, _job} ->
           submission
           |> Changeset.change(integrations_enqueued_at: DateTime.utc_now())

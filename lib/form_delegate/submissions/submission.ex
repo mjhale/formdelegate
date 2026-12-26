@@ -4,7 +4,7 @@ defmodule FormDelegate.Submissions.Submission do
   import Ecto.Changeset
 
   alias FormDelegate.Forms.Form
-  alias FormDelegate.Submissions.{Attachment, FlaggedType, Submission}
+  alias FormDelegate.Submissions.{Attachment, AttachmentStorage, FlaggedType, Submission}
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @timestamps_opts [type: :utc_datetime_usec]
@@ -62,12 +62,27 @@ defmodule FormDelegate.Submissions.Submission do
 
   @doc false
   def update_changeset(submission, attrs \\ %{}) do
-    submission
-    |> insert_changeset(attrs)
-    |> cast_assoc(:attachments,
-      with: &Attachment.insert_changeset(Map.put(&1, :submission_id, submission.id), &2)
-    )
+    changeset = insert_changeset(submission, attrs)
+    attachments = Map.get(changeset.params, "attachments", [])
+    entries = if is_map(attachments), do: Map.values(attachments), else: attachments
+
+    # Waffle writes during cast. Check every field first so a rejected path
+    # cannot leave sibling uploads on disk when the transaction rolls back.
+    if is_list(entries) and Enum.all?(entries, &safe_attachment?/1) do
+      cast_assoc(changeset, :attachments,
+        with: &Attachment.insert_changeset(Map.put(&1, :submission_id, submission.id), &2)
+      )
+    else
+      add_error(changeset, :attachments, "contains an invalid field name")
+    end
   end
+
+  defp safe_attachment?(attrs) when is_map(attrs) do
+    field = attrs["field_name"] || attrs[:field_name]
+    AttachmentStorage.safe_field_name?(field) and String.trim(field) != ""
+  end
+
+  defp safe_attachment?(_), do: false
 
   @doc false
   def flag_submission_changeset(%Submission{} = submission, attrs \\ %{}) do

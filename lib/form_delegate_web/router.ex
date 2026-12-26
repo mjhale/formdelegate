@@ -99,6 +99,10 @@ defmodule FormDelegateWeb.Router do
       only: [:index],
       as: :team_subscription
 
+    get "/teams/:team_id/forms/deleted", FormController, :deleted, as: :team_form
+    post "/teams/:team_id/forms/:id/restore", FormController, :restore, as: :team_form
+    post "/teams/:team_id/forms/:id/purge", FormController, :purge, as: :team_form
+
     resources "/teams/:team_id/forms", FormController,
       except: [:edit, :new],
       as: :team_form

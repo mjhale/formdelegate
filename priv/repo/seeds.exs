@@ -14,12 +14,12 @@ alias FormDelegate.Submissions.Submission
 alias FormDelegate.Teams.Team
 
 # Scrub prior data before seeding
+Repo.delete_all(Submission)
+Repo.delete_all(Form)
 Repo.delete_all(Membership)
 Repo.delete_all(User)
 Repo.delete_all(Team)
 Repo.delete_all(BillingCount)
-Repo.delete_all(Submission)
-Repo.delete_all(Form)
 Repo.delete_all(Plan)
 
 # Seed Users

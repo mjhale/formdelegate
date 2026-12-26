@@ -33,6 +33,17 @@ defmodule FormDelegateWeb.ErrorView do
     )
   end
 
+  def render("400.json", %{type: "USER_OWNS_FORMS" = type}) do
+    %{
+      error: %{
+        code: 400,
+        type: type,
+        message:
+          "You still own forms. Your account can be deleted once all your forms, including those in Recently deleted, are permanently removed."
+      }
+    }
+  end
+
   def render("400.json", %{type: type}) do
     %{
       error: %{
@@ -94,6 +105,22 @@ defmodule FormDelegateWeb.ErrorView do
         type: "PAGE_NOT_FOUND"
       }
     }
+  end
+
+  def render("409.json", %{type: type}) do
+    message =
+      case type do
+        "STALE_FORM_DELETION" ->
+          "This form has changed since it was deleted. Refresh the Forms page and try again."
+
+        "FORM_DELETION_EXPIRED" ->
+          "The 7-day restore period has ended. This form can no longer be restored."
+
+        "FORM_LIMIT_EXCEEDED" ->
+          "Restoring this form would exceed your team's form limit. Delete another form or upgrade your plan before restoring it."
+      end
+
+    %{error: %{code: 409, type: type, message: message}}
   end
 
   def render("500.json", _assigns) do

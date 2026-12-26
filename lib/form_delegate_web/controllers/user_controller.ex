@@ -35,7 +35,7 @@ defmodule FormDelegateWeb.UserController do
   end
 
   def show(conn, %{"id" => id}, current_user) do
-    with %User{} = user <- Accounts.get_user!(id),
+    with %User{} = user <- Accounts.get_user_profile!(id),
          :ok <- Authorizer.authorize(:show_user, current_user, user) do
       render(conn, :show,
         user: user,
@@ -49,7 +49,7 @@ defmodule FormDelegateWeb.UserController do
     with %User{} = user <- Accounts.get_user!(id),
          :ok <- Authorizer.authorize(:update_user, current_user, user),
          {:ok, %User{} = user} <- Accounts.update_user(user, user_params) do
-      user = Accounts.get_user!(user.id)
+      user = Accounts.get_user_profile!(user.id)
 
       render(conn, :show,
         user: user,

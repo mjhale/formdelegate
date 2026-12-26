@@ -23,6 +23,7 @@ defmodule FormDelegateWeb.SubmissionController do
 
   alias FormDelegate.Accounts.User
   alias FormDelegate.BillingCounts
+  alias FormDelegate.Forms
   alias FormDelegate.Forms.Form
   alias FormDelegate.Forms.SubmissionSourcePolicy
   alias FormDelegate.Submissions
@@ -44,11 +45,10 @@ defmodule FormDelegateWeb.SubmissionController do
          :ok <- require_confirmed_owner(form) do
       create_allowed_submission(conn, params, form, plan)
     else
-      {:error, :submission_source_not_allowed} ->
-        {:error, :submission_source_not_allowed}
-
-      {:error, :forbidden} ->
-        {:error, :forbidden}
+      {:error, _} = denial ->
+        # Denials skip the locked intake check. A deletion since SetForm
+        # must still return the same 404 as a missing public endpoint.
+        if Forms.active_generation?(form), do: denial, else: {:error, :not_found}
     end
   end
 
@@ -61,7 +61,7 @@ defmodule FormDelegateWeb.SubmissionController do
   defp require_confirmed_owner(_form), do: {:error, :forbidden}
 
   defp create_allowed_submission(conn, params, form, plan) do
-    grouped_submission_params = transform_params_to_submission_map(params)
+    grouped_submission_params = transform_params_to_submission_map(params, form.id)
 
     sender_meta_data = %{
       "sender_ip" => remote_addr(conn),
@@ -72,9 +72,19 @@ defmodule FormDelegateWeb.SubmissionController do
     merged_params = Map.merge(grouped_submission_params, sender_meta_data)
 
     # @TODO: Allow submissions without storing attachments if certain storage limits are reached
-    case create_submission_with_usage(form, plan, merged_params) do
+    case BillingCounts.create_submission_with_usage(
+           form,
+           plan,
+           merged_params["attachments"],
+           fn ->
+             Submissions.create_submission(merged_params)
+           end
+         ) do
       {:ok, %Submission{} = submission} ->
         process_accepted_submission(conn, submission)
+
+      {:error, :not_found} ->
+        {:error, :not_found}
 
       {:error, %Ecto.Changeset{errors: [form_id: _form_id_error]}} ->
         Logger.debug("FD: Submission create changeset error for form #{params["form_id"]}")
@@ -89,27 +99,28 @@ defmodule FormDelegateWeb.SubmissionController do
   end
 
   defp process_accepted_submission(conn, submission) do
-    submission =
+    result =
       case Moderation.classify(submission) do
         {:ok, classified} ->
-          broadcast_submission(classified)
           classified
 
         {:error, :not_found} ->
-          # It was accepted, then deleted. Don't share stale data via the
-          # inbox channel or the submitter's success redirect.
-          %{submission | fields: %{}, attachments: []}
+          nil
 
         {:error, _reason} ->
           Logger.error("FD: Moderation pending for #{submission.id}")
-          broadcast_submission(submission)
           submission
       end
+
+    # A delete after acceptance suppresses the broadcast and custom redirect,
+    # including on the pending-moderation fallback.
+    visible = result && Submissions.visible?(result)
+    if visible, do: broadcast_submission(result)
 
     if get_format(conn) == "json" do
       conn |> put_status(:accepted) |> json(%{submission: "Accepted"})
     else
-      redirect(conn, external: success_url(submission))
+      redirect(conn, external: if(visible, do: success_url(result), else: default_success_url()))
     end
   end
 
@@ -379,16 +390,6 @@ defmodule FormDelegateWeb.SubmissionController do
     end
   end
 
-  defp create_submission_with_usage(%Form{team_id: nil}, _plan, params) do
-    Submissions.create_submission(params)
-  end
-
-  defp create_submission_with_usage(%Form{team_id: team_id}, plan, params) do
-    BillingCounts.create_submission_with_usage(team_id, plan, params["attachments"], fn ->
-      Submissions.create_submission(params)
-    end)
-  end
-
   defp broadcast_submission(%Submission{} = submission) do
     %Submission{form: %{user_id: user_id}} = submission
 
@@ -442,11 +443,15 @@ defmodule FormDelegateWeb.SubmissionController do
     end)
   end
 
+  defp default_success_url do
+    String.trim_trailing(Application.fetch_env!(:form_delegate, :frontend_url), "/") <>
+      "/submissions/success"
+  end
+
   defp success_url(%Submission{form: form} = submission) do
     case Form.success_page_uri(form.callback_success_url) do
       nil ->
-        String.trim_trailing(Application.fetch_env!(:form_delegate, :frontend_url), "/") <>
-          "/submissions/success"
+        default_success_url()
 
       uri when form.callback_success_includes_data ->
         # Preserve the owner's query (including repeated keys) and fragment.
@@ -482,7 +487,7 @@ defmodule FormDelegateWeb.SubmissionController do
     end
   end
 
-  defp transform_params_to_submission_map(params) do
+  defp transform_params_to_submission_map(params, form_id) do
     sanitized_params = Map.drop(params, ["form_id", "id"])
 
     # Separate attachments from other fields
@@ -497,7 +502,7 @@ defmodule FormDelegateWeb.SubmissionController do
       "attachments" => attachments,
       "body" => detect_body_field(sanitized_params),
       "fields" => fields,
-      "form_id" => params["form_id"],
+      "form_id" => form_id,
       "sender" => detect_sender_field(sanitized_params)
     }
   end

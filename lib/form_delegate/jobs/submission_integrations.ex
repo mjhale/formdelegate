@@ -12,7 +12,7 @@ defmodule FormDelegate.Jobs.SubmissionIntegrations do
   }
 
   alias FormDelegate.{Repo, Submissions}
-  alias FormDelegate.Submissions.{Delivery, Moderation, Submission}
+  alias FormDelegate.Submissions.{Delivery, Moderation}
   alias FormDelegateWeb.Mailers.NewSubmissionMailer
   require Logger
 
@@ -22,10 +22,13 @@ defmodule FormDelegate.Jobs.SubmissionIntegrations do
   def timeout(_job), do: @job_timeout_ms
 
   @impl Oban.Worker
-  def perform(%Oban.Job{args: %{"submission_id" => submission_id}}) do
-    case Moderation.prepare_delivery(submission_id) do
+  def perform(%Oban.Job{args: %{"submission_id" => submission_id} = args}) do
+    # Jobs queued before form deletion was introduced belong to generation zero.
+    generation = Map.get(args, "deletion_generation", 0)
+
+    case Moderation.prepare_delivery(submission_id, generation) do
       {:ok, {:deliver, submission}} ->
-        deliver_integrations(submission)
+        deliver_integrations(submission, generation)
 
       {:ok, :held} ->
         :ok
@@ -35,12 +38,12 @@ defmodule FormDelegate.Jobs.SubmissionIntegrations do
     end
   end
 
-  defp deliver_integrations(submission) do
+  defp deliver_integrations(submission, generation) do
     (submission.form.email_integrations ++ submission.form.webhook_integrations)
     |> Enum.filter(& &1.enabled)
     |> Enum.sort_by(& &1.id)
     |> Enum.reduce_while(:ok, fn integration, result ->
-      delivery_result(deliver_once(submission.id, integration), result)
+      delivery_result(deliver_once(submission.id, generation, integration), result)
     end)
   end
 
@@ -49,18 +52,21 @@ defmodule FormDelegate.Jobs.SubmissionIntegrations do
 
   defp delivery_result({:error, _} = error, _result), do: {:cont, error}
 
-  defp deliver_once(submission_id, integration) do
+  defp deliver_once(submission_id, generation, integration) do
     # Serialize each attempt with owner moderation and other workers. Successful
     # integrations commit independently, so a later failure does not replay them.
     # A provider success followed by a DB/process crash can still be ambiguous;
     # Resend keys help for 24 hours; retries after that window can duplicate mail.
     Repo.transaction(
       fn ->
+        # A lifecycle transition locks the form FOR UPDATE. Hold a key-share
+        # lock through dispatch so it waits for this attempt, while a new
+        # submission can still increment the form's count.
         submission =
           Repo.one(
-            from s in Submission,
-              where: s.id == ^submission_id and is_nil(s.deleted_at),
-              lock: "FOR UPDATE"
+            from [s, form] in Submissions.visible_query(),
+              where: s.id == ^submission_id and form.deletion_generation == ^generation,
+              lock: fragment("FOR UPDATE OF ? FOR KEY SHARE OF ?", s, form)
           )
 
         cond do

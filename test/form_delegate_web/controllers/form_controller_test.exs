@@ -1,10 +1,14 @@
 defmodule FormDelegateWeb.FormControllerTest do
   use FormDelegateWeb.ConnCase
+  use Oban.Testing, repo: FormDelegate.Repo
 
   alias FormDelegate.BillingCounts
   alias FormDelegate.Forms.Form
   alias FormDelegate.Integrations.EmailIntegration
   alias FormDelegate.Integrations.EmailProviders.SMTPClient
+  alias FormDelegate.Jobs.PurgeForm
+  alias FormDelegate.Memberships.Membership
+  alias FormDelegate.Plans.Plan
   alias FormDelegate.Repo
   alias FormDelegate.Submissions.Attachment
   alias FormDelegateWeb.Router.Helpers, as: Routes
@@ -645,10 +649,21 @@ defmodule FormDelegateWeb.FormControllerTest do
       form = FormDelegate.Factory.insert(:form, user: user, team: team)
       {:ok, _billing_count} = BillingCounts.reconcile_current_period(team.id)
 
-      conn
-      |> put_req_header("authorization", "bearer: " <> jwt)
-      |> delete(Routes.form_path(conn, :delete, form.id))
-      |> response(204)
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        deleted =
+          conn
+          |> put_req_header("authorization", "bearer: " <> jwt)
+          |> delete(Routes.form_path(conn, :delete, form.id))
+
+        assert response(deleted, 204) == ""
+        assert get_resp_header(deleted, "x-deletion-generation") == ["1"]
+        assert Repo.reload!(form).deleted_at
+
+        assert_enqueued(
+          worker: PurgeForm,
+          args: %{form_id: form.id, team_id: team.id, deletion_generation: 1}
+        )
+      end)
 
       billing_count = BillingCounts.get_latest_billing_count_of_team(team.id)
       assert billing_count.form_count == 0
@@ -658,10 +673,25 @@ defmodule FormDelegateWeb.FormControllerTest do
         |> put_req_header("authorization", "bearer: " <> jwt)
         |> get(Routes.form_path(conn, :show, form.id))
       end
+
+      assert_error_sent 404, fn ->
+        conn
+        |> put_req_header("authorization", "bearer: " <> jwt)
+        |> put(Routes.team_form_path(conn, :update, team.id, form.id), form: @update_attrs)
+      end
+
+      assert_error_sent 404, fn ->
+        conn
+        |> put_req_header("authorization", "bearer: " <> jwt)
+        |> delete(Routes.team_form_path(conn, :delete, team.id, form.id))
+      end
+
+      assert Repo.reload!(form).name == form.name
+      assert Repo.reload!(form).deletion_generation == 1
     end
 
     @tag :as_inserted_user
-    test "decrements stored bytes when deleting a form with attachments",
+    test "keeps stored bytes until a team admin queues permanent deletion",
          %{
            conn: conn,
            jwt: jwt,
@@ -682,13 +712,33 @@ defmodule FormDelegateWeb.FormControllerTest do
       {:ok, billing_count} = BillingCounts.reconcile_current_period(team.id)
       assert billing_count.storage_count == 2048
 
-      conn
-      |> put_req_header("authorization", "bearer: " <> jwt)
-      |> delete(Routes.form_path(conn, :delete, form.id))
-      |> response(204)
+      conn = put_req_header(conn, "authorization", "bearer: " <> jwt)
+      purge_path = Routes.team_form_path(conn, :purge, team.id, form.id)
 
-      billing_count = BillingCounts.get_latest_billing_count_of_team(team.id)
-      assert billing_count.storage_count == 0
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        conn |> delete(Routes.team_form_path(conn, :delete, team.id, form.id)) |> response(204)
+        assert Repo.reload!(billing_count).storage_count == 2048
+        assert is_nil(Repo.reload!(submission).deleted_at)
+
+        assert conn |> post(purge_path, deletion_generation: 1) |> response(202) == ""
+        assert Repo.reload!(billing_count).storage_count == 0
+        assert Repo.reload!(form).purge_started_at
+        assert [_, _] = all_enqueued(worker: PurgeForm)
+
+        assert %{"data" => []} =
+                 conn |> get(Routes.team_form_path(conn, :deleted, team.id)) |> json_response(200)
+
+        for action <- [:restore, :purge] do
+          assert %{"error" => %{"type" => "STALE_FORM_DELETION"}} =
+                   conn
+                   |> post(Routes.team_form_path(conn, action, team.id, form.id),
+                     deletion_generation: 1
+                   )
+                   |> json_response(409)
+        end
+
+        assert [_, _] = all_enqueued(worker: PurgeForm)
+      end)
     end
 
     test "Returns an error and does not delete the form if other user", %{
@@ -736,6 +786,167 @@ defmodule FormDelegateWeb.FormControllerTest do
     end
   end
 
+  describe "recently deleted forms" do
+    test "a teammate can delete, list minimal metadata and restore without being a team admin", %{
+      conn: conn
+    } do
+      {owner, team, _membership} = insert_user_with_membership()
+      member = insert(:user)
+      Repo.insert!(%Membership{team_id: team.id, user_id: member.id, is_billing_account: false})
+      {:ok, token, _claims} = FormDelegateWeb.Guardian.encode_and_sign(member)
+      conn = put_req_header(conn, "authorization", "bearer: " <> token)
+      form = insert(:form, team: team, user: owner)
+      integration = insert_email_integration(form)
+      insert(:form, team: team, user: owner)
+      insert(:form, deleted_at: DateTime.utc_now(), deletion_generation: 1)
+      deleted_path = Routes.team_form_path(conn, :deleted, team.id)
+      delete_path = Routes.team_form_path(conn, :delete, team.id, form.id)
+      restore_path = Routes.team_form_path(conn, :restore, team.id, form.id)
+      purge_path = Routes.team_form_path(conn, :purge, team.id, form.id)
+
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        deleted = delete(conn, delete_path)
+        assert response(deleted, 204) == ""
+        assert get_resp_header(deleted, "x-deletion-generation") == ["1"]
+        deleted_at = Repo.reload!(form).deleted_at
+
+        assert %{"data" => [entry]} = conn |> get(deleted_path) |> json_response(200)
+
+        assert entry == %{
+                 "id" => form.id,
+                 "name" => form.name,
+                 "deleted_at" => DateTime.to_iso8601(deleted_at),
+                 "restore_deadline" => DateTime.to_iso8601(DateTime.add(deleted_at, 7, :day)),
+                 "deletion_generation" => 1
+               }
+
+        conn |> post(purge_path, deletion_generation: 1) |> json_response(403)
+        assert conn |> post(restore_path, deletion_generation: 1) |> response(204) == ""
+        assert %{"data" => []} = conn |> get(deleted_path) |> json_response(200)
+        assert is_nil(Repo.reload!(form).deleted_at)
+        assert Repo.reload!(integration).updated_at == integration.updated_at
+
+        deleted_again = delete(conn, delete_path)
+        assert response(deleted_again, 204) == ""
+        assert get_resp_header(deleted_again, "x-deletion-generation") == ["2"]
+
+        assert %{"error" => %{"type" => "STALE_FORM_DELETION", "message" => message}} =
+                 conn |> post(restore_path, deletion_generation: 1) |> json_response(409)
+
+        assert message =~ "Refresh"
+        assert Repo.reload!(form).deleted_at
+      end)
+    end
+
+    @tag :as_inserted_admin
+    test "a site admin cannot act outside the selected team or skip the team admin check", %{
+      conn: conn,
+      user: user,
+      team: team,
+      jwt: jwt
+    } do
+      conn = put_req_header(conn, "authorization", "bearer: " <> jwt)
+      other = insert(:team)
+      Repo.insert!(%Membership{team_id: other.id, user_id: user.id, is_billing_account: false})
+      form = insert(:form, team: other)
+      deleted = insert(:form, team: other, deleted_at: DateTime.utc_now(), deletion_generation: 1)
+      outsider = insert(:team)
+
+      conn |> get(Routes.team_form_path(conn, :show, team.id, form.id)) |> json_response(403)
+
+      conn
+      |> put(Routes.team_form_path(conn, :update, team.id, form.id), form: @update_attrs)
+      |> json_response(403)
+
+      conn |> delete(Routes.team_form_path(conn, :delete, team.id, form.id)) |> json_response(403)
+      assert is_nil(Repo.reload!(form).deleted_at)
+      assert Repo.reload!(form).name == form.name
+
+      assert %{"data" => []} =
+               conn |> get(Routes.team_form_path(conn, :deleted, team.id)) |> json_response(200)
+
+      conn |> get(Routes.team_form_path(conn, :deleted, outsider.id)) |> json_response(404)
+
+      for action <- [:restore, :purge] do
+        conn
+        |> post(Routes.team_form_path(conn, action, team.id, deleted.id), deletion_generation: 1)
+        |> json_response(404)
+      end
+
+      conn
+      |> post(Routes.team_form_path(conn, :purge, other.id, deleted.id), deletion_generation: 1)
+      |> json_response(403)
+
+      assert Repo.reload!(deleted).deleted_at
+      assert is_nil(Repo.reload!(deleted).purge_started_at)
+    end
+
+    @tag :as_inserted_user
+    test "both actions require the exact generation and reject an expired deletion before its job runs",
+         %{
+           conn: conn,
+           jwt: jwt,
+           team: team
+         } do
+      conn = put_req_header(conn, "authorization", "bearer: " <> jwt)
+      expired_at = DateTime.add(DateTime.utc_now(), -7, :day)
+      form = insert(:form, team: team, deleted_at: expired_at, deletion_generation: 2)
+
+      assert %{"data" => []} =
+               conn |> get(Routes.team_form_path(conn, :deleted, team.id)) |> json_response(200)
+
+      for action <- [:restore, :purge] do
+        path = Routes.team_form_path(conn, action, team.id, form.id)
+
+        for params <- [%{}, %{deletion_generation: 0}, %{deletion_generation: "2"}] do
+          assert %{"error" => %{"type" => "INVALID_DELETION_GENERATION"}} =
+                   conn |> post(path, params) |> json_response(400)
+        end
+
+        assert %{"error" => %{"type" => "STALE_FORM_DELETION"}} =
+                 conn |> post(path, deletion_generation: 1) |> json_response(409)
+
+        assert %{
+                 "error" => %{
+                   "code" => 409,
+                   "type" => "FORM_DELETION_EXPIRED",
+                   "message" => message
+                 }
+               } =
+                 conn |> post(path, deletion_generation: 2) |> json_response(409)
+
+        assert message =~ "7-day"
+      end
+
+      assert Repo.reload!(form).deleted_at == expired_at
+      assert is_nil(Repo.reload!(form).purge_started_at)
+    end
+
+    @tag :as_inserted_user
+    test "a refused restore identifies the form limit and leaves the deletion recoverable", %{
+      conn: conn,
+      jwt: jwt,
+      team: team
+    } do
+      Repo.get_by!(Plan, name: "Free") |> Ecto.Changeset.change(limit_forms: 1) |> Repo.update!()
+      insert_list(3, :form, team: team)
+      form = insert(:form, team: team, deleted_at: DateTime.utc_now(), deletion_generation: 1)
+      {:ok, period} = BillingCounts.reconcile_current_period(team.id)
+
+      assert %{"error" => %{"code" => 409, "type" => "FORM_LIMIT_EXCEEDED", "message" => message}} =
+               conn
+               |> put_req_header("authorization", "bearer: " <> jwt)
+               |> post(Routes.team_form_path(conn, :restore, team.id, form.id),
+                 deletion_generation: 1
+               )
+               |> json_response(409)
+
+      assert message =~ "form limit"
+      assert Repo.reload!(form).deleted_at
+      assert Repo.reload!(period).form_count == 3
+    end
+  end
+
   describe "without logged in user" do
     test "requires user authentication on all actions", %{conn: conn} do
       Enum.each(
@@ -744,7 +955,10 @@ defmodule FormDelegateWeb.FormControllerTest do
           get(conn, Routes.form_path(conn, :show, "1")),
           post(conn, Routes.form_path(conn, :create, %{})),
           put(conn, Routes.form_path(conn, :update, "1", %{})),
-          delete(conn, Routes.form_path(conn, :delete, "1"))
+          delete(conn, Routes.form_path(conn, :delete, "1")),
+          get(conn, Routes.team_form_path(conn, :deleted, "1")),
+          post(conn, Routes.team_form_path(conn, :restore, "1", "2")),
+          post(conn, Routes.team_form_path(conn, :purge, "1", "2"))
         ],
         fn conn ->
           assert json_response(conn, 401)

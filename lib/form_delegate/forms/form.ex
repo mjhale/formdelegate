@@ -27,6 +27,9 @@ defmodule FormDelegate.Forms.Form do
 
     field :submission_count, :integer, default: 0
     field :verified, :boolean, default: false
+    field :deleted_at, :utc_datetime_usec
+    field :purge_started_at, :utc_datetime_usec
+    field :deletion_generation, :integer, default: 0
 
     belongs_to :user, User
     belongs_to :team, Team, type: Ecto.UUID

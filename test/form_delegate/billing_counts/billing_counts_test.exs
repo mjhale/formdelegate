@@ -5,8 +5,9 @@ defmodule FormDelegate.BillingCountsTest do
 
   alias FormDelegate.BillingCounts
   alias FormDelegate.BillingCounts.{BillingCount, UsageNotice}
-  alias FormDelegate.Memberships.Membership
   alias FormDelegate.Factory
+  alias FormDelegate.Forms
+  alias FormDelegate.Memberships.Membership
   alias FormDelegate.Plans.Plan
   alias FormDelegate.Repo
   alias FormDelegate.Submissions.Attachment
@@ -47,6 +48,53 @@ defmodule FormDelegate.BillingCountsTest do
       assert period.submission_count == 0
       assert period.storage_count == 0
     end
+
+    test "only unclaimed storage carries across initial periods, rollover and reconciliation" do
+      {user, team, _membership} = Factory.insert_user_with_membership()
+      now = DateTime.utc_now()
+      deleted_at = DateTime.add(now, -1, :day)
+
+      active = Factory.insert(:form, user: user, team: team)
+
+      deleted =
+        Factory.insert(:form,
+          user: user,
+          team: team,
+          deleted_at: deleted_at,
+          deletion_generation: 1
+        )
+
+      claimed =
+        Factory.insert(:form,
+          user: user,
+          team: team,
+          deleted_at: deleted_at,
+          deletion_generation: 1,
+          purge_started_at: now
+        )
+
+      for {form, size} <- [{active, 5}, {deleted, 20}, {claimed, 80}] do
+        submission = Factory.insert(:submission, form: form, inserted_at: deleted_at)
+        Repo.insert!(%Attachment{submission_id: submission.id, file_size: size})
+      end
+
+      initial = BillingCounts.current_period_for_team!(team.id, DateTime.add(now, -30, :day))
+      assert %{form_count: 1, storage_count: 25} = initial
+
+      assert {:ok, %{form_count: 1, storage_count: 25, submission_count: 3}} =
+               BillingCounts.reconcile_current_period(team.id, deleted_at)
+
+      rolled = BillingCounts.current_period_for_team!(team.id, now)
+      refute rolled.id == initial.id
+      assert %{form_count: 1, storage_count: 25, submission_count: 0} = rolled
+
+      assert {:ok, %{form_count: 1, storage_count: 25, submission_count: 0}} =
+               BillingCounts.reconcile_current_period(team.id, now)
+
+      assert {:ok, _} = Forms.restore_form(team, deleted.id, 1)
+      assert %{form_count: 2, storage_count: 25, submission_count: 0} = Repo.reload!(rolled)
+      assert Repo.reload!(initial).submission_count == 3
+    end
   end
 
   describe "usage tracking" do
@@ -62,7 +110,8 @@ defmodule FormDelegate.BillingCountsTest do
     end
 
     test "blocks writes after the grace threshold" do
-      {_user, team, _membership} = Factory.insert_user_with_membership()
+      {user, team, _membership} = Factory.insert_user_with_membership()
+      form = Factory.insert(:form, user: user, team: team)
       plan = plan(limit_submissions: 1)
       period = BillingCounts.current_period_for_team!(team.id)
 
@@ -72,13 +121,14 @@ defmodule FormDelegate.BillingCountsTest do
         })
 
       assert {:error, :plan_grace_limit_exceeded} =
-               BillingCounts.create_submission_with_usage(team.id, plan, [], fn ->
+               BillingCounts.create_submission_with_usage(form, plan, [], fn ->
                  {:ok, :created}
                end)
     end
 
     test "paid storage accepts the last byte of grace above 2 GiB and rejects the next" do
-      {_user, team, _membership} = Factory.insert_user_with_membership()
+      {user, team, _membership} = Factory.insert_user_with_membership()
+      form = Factory.insert(:form, user: user, team: team)
       plan = plan(limit_storage: 20_000_000_000)
       limit = 45_000_000_000
       period = BillingCounts.current_period_for_team!(team.id)
@@ -89,12 +139,12 @@ defmodule FormDelegate.BillingCountsTest do
       attachments = [%{"file" => %Plug.Upload{path: path}}]
 
       assert {:ok, :created} =
-               BillingCounts.create_submission_with_usage(team.id, plan, attachments, fn ->
+               BillingCounts.create_submission_with_usage(form, plan, attachments, fn ->
                  {:ok, :created}
                end)
 
       assert {:error, :plan_grace_limit_exceeded} =
-               BillingCounts.create_submission_with_usage(team.id, plan, attachments, fn ->
+               BillingCounts.create_submission_with_usage(form, plan, attachments, fn ->
                  flunk("over quota")
                end)
 
@@ -193,8 +243,8 @@ defmodule FormDelegate.BillingCountsTest do
   describe "usage notices" do
     use Bamboo.Test
 
-    defp submit(team, plan) do
-      BillingCounts.create_submission_with_usage(team.id, plan, [], fn -> {:ok, :created} end)
+    defp submit(form, plan) do
+      BillingCounts.create_submission_with_usage(form, plan, [], fn -> {:ok, :created} end)
     end
 
     defp set_submissions(team, count) do
@@ -215,12 +265,13 @@ defmodule FormDelegate.BillingCountsTest do
 
     test "sends one warning to billing admins when usage reaches 80%" do
       {user, team, _membership} = Factory.insert_user_with_membership()
+      form = Factory.insert(:form, user: user, team: team)
       member = Factory.insert(:user)
       Repo.insert!(%Membership{user_id: member.id, team_id: team.id, is_billing_account: false})
       plan = plan(limit_submissions: 10)
       set_submissions(team, 7)
 
-      assert {:ok, :created} = submit(team, plan)
+      assert {:ok, :created} = submit(form, plan)
 
       assert [{:submissions, :warning}] = notices(team)
       assert_receive {:delivered_email, email}
@@ -229,22 +280,23 @@ defmodule FormDelegate.BillingCountsTest do
       assert email.text_body =~ "8 submissions of the 10 submissions"
       assert email.text_body =~ "up to 23 submissions"
 
-      assert {:ok, :created} = submit(team, plan)
+      assert {:ok, :created} = submit(form, plan)
       assert [{:submissions, :warning}] = notices(team)
       refute_receive {:delivered_email, _email}
     end
 
     test "sends an over-limit notice at 100% and a blocked notice at the grace limit" do
-      {_user, team, _membership} = Factory.insert_user_with_membership()
+      {user, team, _membership} = Factory.insert_user_with_membership()
+      form = Factory.insert(:form, user: user, team: team)
       plan = plan(limit_submissions: 10)
       set_submissions(team, 9)
 
-      assert {:ok, :created} = submit(team, plan)
+      assert {:ok, :created} = submit(form, plan)
       assert_receive {:delivered_email, over_limit}
       assert over_limit.subject == "Your Form Delegate team is over its submission limit"
 
       set_submissions(team, 22)
-      assert {:ok, :created} = submit(team, plan)
+      assert {:ok, :created} = submit(form, plan)
       assert_receive {:delivered_email, blocked}
       assert blocked.subject == "Form Delegate is rejecting new submissions for your team"
 
@@ -252,12 +304,13 @@ defmodule FormDelegate.BillingCountsTest do
     end
 
     test "a rejected submission records the blocked notice once" do
-      {_user, team, _membership} = Factory.insert_user_with_membership()
+      {user, team, _membership} = Factory.insert_user_with_membership()
+      form = Factory.insert(:form, user: user, team: team)
       plan = plan(limit_submissions: 10)
       set_submissions(team, 23)
 
-      assert {:error, :plan_grace_limit_exceeded} = submit(team, plan)
-      assert {:error, :plan_grace_limit_exceeded} = submit(team, plan)
+      assert {:error, :plan_grace_limit_exceeded} = submit(form, plan)
+      assert {:error, :plan_grace_limit_exceeded} = submit(form, plan)
 
       assert [{:submissions, :blocked}] = notices(team)
       assert_receive {:delivered_email, email}
@@ -266,12 +319,13 @@ defmodule FormDelegate.BillingCountsTest do
     end
 
     test "sends nothing when the wrapped operation fails" do
-      {_user, team, _membership} = Factory.insert_user_with_membership()
+      {user, team, _membership} = Factory.insert_user_with_membership()
+      form = Factory.insert(:form, user: user, team: team)
       plan = plan(limit_submissions: 10)
       set_submissions(team, 7)
 
       assert {:error, :failed} =
-               BillingCounts.create_submission_with_usage(team.id, plan, [], fn ->
+               BillingCounts.create_submission_with_usage(form, plan, [], fn ->
                  {:error, :failed}
                end)
 
@@ -280,10 +334,11 @@ defmodule FormDelegate.BillingCountsTest do
     end
 
     test "a new billing period sends its own notice" do
-      {_user, team, _membership} = Factory.insert_user_with_membership()
+      {user, team, _membership} = Factory.insert_user_with_membership()
+      form = Factory.insert(:form, user: user, team: team)
       plan = plan(limit_submissions: 10)
       set_submissions(team, 7)
-      assert {:ok, :created} = submit(team, plan)
+      assert {:ok, :created} = submit(form, plan)
       assert_receive {:delivered_email, _first}
 
       old = BillingCounts.current_period_for_team!(team.id)
@@ -296,7 +351,7 @@ defmodule FormDelegate.BillingCountsTest do
         })
 
       set_submissions(team, 7)
-      assert {:ok, :created} = submit(team, plan)
+      assert {:ok, :created} = submit(form, plan)
       assert [{:submissions, :warning}] = notices(team)
       assert_receive {:delivered_email, _second}
     end

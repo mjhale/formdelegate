@@ -1,14 +1,18 @@
 defmodule FormDelegate.Jobs.SubmissionIntegrationsTest do
   use FormDelegate.DataCase
+  use Oban.Testing, repo: FormDelegate.Repo
+
   import FormDelegate.Factory
+
+  alias FormDelegate.{Forms, Repo, Submissions}
   alias FormDelegate.Integrations.EmailIntegration
   alias FormDelegate.Jobs.SubmissionIntegrations
-  alias FormDelegate.{Repo, Submissions}
   alias FormDelegate.Submissions.{Delivery, Moderation}
 
   defmodule LocalHTTP do
     def post(_url, _headers, body) do
       send(self(), {:attempt, body["From"]})
+      if callback = Process.delete(:on_first_attempt), do: callback.()
 
       if (body["From"] == "second@example.test" and Process.get(:fail_second, false)) or
            body["From"] == Process.get(:fail_sender),
@@ -60,6 +64,61 @@ defmodule FormDelegate.Jobs.SubmissionIntegrationsTest do
       )
 
     {:ok, submission: s, job: %Oban.Job{args: %{"submission_id" => s.id}}}
+  end
+
+  test "deletion drops queued mail permanently and new approvals use the restored generation", %{
+    job: legacy_job,
+    submission: submission
+  } do
+    form = submission.form
+    queued = %{legacy_job | args: Map.put(legacy_job.args, "deletion_generation", 0)}
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      assert {:ok, _} = Forms.delete_form(form.team, form)
+      assert :ok = SubmissionIntegrations.perform(queued)
+      assert {:error, :not_found} = Moderation.review(submission, :approved, form.user_id)
+      refute_enqueued(worker: SubmissionIntegrations)
+      assert {:ok, restored} = Forms.restore_form(form.team, form.id, 1)
+      assert :ok = SubmissionIntegrations.perform(queued)
+      assert :ok = SubmissionIntegrations.perform(legacy_job)
+      refute_received {:attempt, _}
+      assert Repo.aggregate(Delivery, :count) == 0
+
+      assert Repo.reload!(submission).integrations_enqueued_at ==
+               submission.integrations_enqueued_at
+
+      fresh = insert(:submission, form: restored, moderation_status: :review)
+      assert {:ok, _} = Moderation.review(fresh, :approved, form.user_id)
+      assert [job] = all_enqueued(worker: SubmissionIntegrations)
+      assert job.args["submission_id"] == fresh.id
+      assert job.args["deletion_generation"] == 1
+      assert :ok = SubmissionIntegrations.perform(job)
+      assert_received {:attempt, "first@example.test"}
+      assert_received {:attempt, "second@example.test"}
+    end)
+  end
+
+  test "a deletion and restore between providers drops the next attempt and retains the receipt",
+       %{job: job, submission: submission} do
+    form = submission.form
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      # Change the generation during the first simulated provider call so
+      # the next attempt must reload it even though the form is active.
+      Process.put(:on_first_attempt, fn ->
+        assert {:ok, _} = Forms.delete_form(form.team, form)
+        assert {:ok, _} = Forms.restore_form(form.team, form.id, 1)
+      end)
+
+      assert :ok = SubmissionIntegrations.perform(job)
+      assert_received {:attempt, "first@example.test"}
+      refute_received {:attempt, _}
+      assert :ok = SubmissionIntegrations.perform(job)
+      refute_received {:attempt, _}
+      assert [receipt] = Repo.all(Delivery)
+      assert receipt.delivered_at
+      assert receipt.attempts == 1
+    end)
   end
 
   test "returns a retryable error and retries only failed integrations", %{

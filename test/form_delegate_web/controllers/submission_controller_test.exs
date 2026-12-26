@@ -4,7 +4,9 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
 
   alias FormDelegate.Accounts.User
   alias FormDelegate.BillingCounts
+  alias FormDelegate.Forms
   alias FormDelegate.Forms.Form
+  alias FormDelegate.Jobs.PurgeForm
   alias FormDelegate.Repo
   alias FormDelegate.Submissions
   alias FormDelegate.Submissions.{Attachment, Submission}
@@ -56,6 +58,72 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
 
   describe "create/2" do
     setup [:create_form]
+
+    test "a deleted form returns the existing HTML and JSON 404s", %{conn: conn, form: form} do
+      mark_form_deleted(form)
+      path = Routes.submission_path(conn, :create, form.id)
+
+      assert %{"error" => %{"type" => "PAGE_NOT_FOUND"}} =
+               conn |> post(path, @valid_attrs) |> json_response(404)
+
+      assert conn
+             |> put_req_header("accept", "text/html")
+             |> post(path, @valid_attrs)
+             |> html_response(404) =~ "could not be found"
+    end
+
+    test "a request past SetForm rejects a stale generation before uploads and usage limits", %{
+      conn: conn,
+      form: form
+    } do
+      period = BillingCounts.current_period_for_team!(form.team_id)
+      {:ok, period} = BillingCounts.update_billing_count(period, %{submission_count: 225})
+      FormDelegateWeb.Endpoint.subscribe("form_submission:#{form.user_id}")
+
+      conn = conn |> assign(:form, form) |> assign(:plan, FormDelegate.Plans.get_free_plan())
+      upload = %Plug.Upload{path: "/nonexistent/deleted-form.txt", filename: "deleted-form.txt"}
+      attrs = %{"form_id" => form.id, "message" => "Too late", "attachment" => upload}
+      deleted = mark_form_deleted(form)
+
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        assert {:error, :not_found} =
+                 FormDelegateWeb.SubmissionController.create(conn, attrs, :guest)
+
+        deleted |> Ecto.Changeset.change(deleted_at: nil) |> Repo.update!()
+
+        assert {:error, :not_found} =
+                 FormDelegateWeb.SubmissionController.create(conn, attrs, :guest)
+
+        refute_enqueued(worker: FormDelegate.Jobs.SubmissionIntegrations)
+      end)
+
+      assert Repo.reload!(period) == period
+      assert Repo.reload!(form).submission_count == 0
+      refute Repo.get_by(Submission, form_id: form.id)
+      refute_receive %Phoenix.Socket.Broadcast{event: "new_msg"}
+    end
+
+    test "stale requests get a 404 even when source or owner checks would deny intake", %{
+      conn: conn,
+      form: form
+    } do
+      restricted = restrict_form(form, ["allowed.example"])
+      unconfirmed = insert(:form)
+
+      for {loaded, reason} <- [
+            {restricted, :submission_source_not_allowed},
+            {unconfirmed, :forbidden}
+          ] do
+        conn = conn |> assign(:form, loaded) |> assign(:plan, FormDelegate.Plans.get_free_plan())
+        submit = fn -> FormDelegateWeb.SubmissionController.create(conn, @valid_attrs, :guest) end
+
+        assert {:error, ^reason} = submit.()
+        deleted = mark_form_deleted(loaded)
+        assert {:error, :not_found} = submit.()
+        deleted |> Ecto.Changeset.change(deleted_at: nil) |> Repo.update!()
+        assert {:error, :not_found} = submit.()
+      end
+    end
 
     test "accepts anonymous submissions for a confirmed owner", %{
       conn: conn,
@@ -432,6 +500,71 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
       assert body =~ "This form cannot accept submissions from this website."
       refute body =~ "allowed.example"
       refute body =~ "evil.example"
+    end
+  end
+
+  describe "public uploads and form cleanup" do
+    setup [:create_form, :use_local_storage]
+
+    setup %{conn: conn, form: form, storage_root: root} do
+      source = Path.join(root, "notes.txt")
+      File.write!(source, "notes")
+      upload = %Plug.Upload{path: source, filename: "notes.txt", content_type: "text/plain"}
+      {:ok, path: Routes.submission_path(conn, :create, form.id), upload: upload}
+    end
+
+    test "an unsafe field rejects the whole batch before any sibling file is stored", %{
+      conn: conn,
+      form: form,
+      path: path,
+      upload: upload,
+      storage_root: root
+    } do
+      period = BillingCounts.current_period_for_team!(form.team_id)
+
+      attrs = %{
+        "message" => "With attachments",
+        "documents/notes" => upload,
+        "extra/../notes" => upload
+      }
+
+      assert %{
+               "error" => %{
+                 "type" => "UNPROCESSABLE_ENTITY",
+                 "errors" => %{"attachments" => [_ | _]}
+               }
+             } =
+               conn |> post(path, attrs) |> json_response(422)
+
+      refute File.exists?(Path.join(root, "uploads"))
+      refute Repo.get_by(Submission, form_id: form.id)
+      assert Repo.reload!(form).submission_count == 0
+      assert Repo.reload!(period) == period
+    end
+
+    test "a nested field survives soft deletion and its actual file is purged", %{
+      conn: conn,
+      form: form,
+      path: path,
+      upload: upload,
+      storage_root: root
+    } do
+      attrs = %{"message" => "With attachment", "documents/notes" => upload}
+
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        assert json_response(post(conn, path, attrs), 202)
+        submission = Repo.get_by!(Submission, form_id: form.id)
+        attachment = Repo.get_by!(Attachment, submission_id: submission.id)
+        assert attachment.field_name == "documents/notes"
+        stored = stored_file_path(root, attachment)
+        assert {:ok, deleted} = Forms.delete_form(form.team, form)
+        assert File.read!(stored) == "notes"
+        assert {:ok, _} = Forms.purge_form(form.team, form.id, deleted.deletion_generation)
+        assert [job] = all_enqueued(worker: PurgeForm, state: :available)
+        assert :ok = perform_job(PurgeForm, job.args)
+        refute File.exists?(stored)
+        refute Repo.get(Attachment, attachment.id)
+      end)
     end
   end
 
@@ -1347,6 +1480,107 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
     end
   end
 
+  describe "deleted form submissions" do
+    @tag :as_inserted_user
+    test "hides all inbox views, counts, exported columns and files", %{
+      conn: conn,
+      jwt: jwt,
+      team: team,
+      user: user
+    } do
+      form = insert(:form, user: user, team: team)
+
+      submitted =
+        insert(:submission,
+          form: form,
+          moderation_status: :accepted,
+          fields: %{"hidden" => "private"}
+        )
+
+      insert_attachment(submitted, "secret", "notes.txt", 17)
+      insert(:submission, form: form, moderation_status: :review)
+      insert(:submission, form: form, moderation_status: :spam)
+      Submissions.mark_read(team, user, [submitted.id], false)
+      assert %{review: 1, unread: 1, spam: 1} = Submissions.view_counts(team, user)
+      mark_form_deleted(form)
+
+      conn = authorize(conn, jwt)
+      path = Routes.team_submission_path(conn, :index, team.id)
+
+      assert get(conn, path, summary: "counts") |> json_response(200) ==
+               %{"review" => 0, "unread" => 0, "unread_by_form" => %{}, "spam" => 0}
+
+      for view <- ~w(inbox review spam) do
+        assert %{"data" => []} = conn |> get(path, view: view) |> json_response(200)
+      end
+
+      export = Routes.team_submission_export_path(conn, :export, team.id)
+
+      assert conn |> get(export) |> response(200) ==
+               "Submission ID,Received at (UTC),Form,Status,Sender\r\n"
+
+      assert conn |> get(export, format: "json") |> response(200) == ""
+    end
+
+    @tag :as_inserted_user
+    test "hidden ids cannot be opened, moderated, marked read or deleted for a storage refund", %{
+      conn: conn,
+      jwt: jwt,
+      team: team,
+      user: user
+    } do
+      form = insert(:form, user: user, team: team, submission_count: 1)
+      submission = insert(:submission, form: form)
+      insert_attachment(submission, "secret", "notes.txt", 17)
+      period = BillingCounts.current_period_for_team!(team.id)
+
+      {:ok, period} =
+        BillingCounts.update_billing_count(period, %{submission_count: 1, storage_count: 17})
+
+      mark_form_deleted(form)
+      conn = authorize(conn, jwt)
+
+      assert_error_sent 404, fn ->
+        get(conn, Routes.team_submission_path(conn, :show, team.id, submission.id))
+      end
+
+      assert_error_sent 404, fn ->
+        put(conn, Routes.team_submission_ham_path(conn, :ham, team.id, submission.id))
+      end
+
+      assert_error_sent 404, fn ->
+        put(conn, Routes.team_submission_spam_path(conn, :spam, team.id, submission.id))
+      end
+
+      assert_error_sent 404, fn ->
+        delete(conn, Routes.team_submission_path(conn, :delete, team.id, submission.id))
+      end
+
+      assert %{"marked" => 0} =
+               conn
+               |> put(Routes.team_submission_read_path(conn, :read, team.id), %{
+                 ids: [submission.id],
+                 read: true
+               })
+               |> json_response(200)
+
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        assert %{"deleted" => 0} =
+                 conn
+                 |> post(Routes.team_submission_bulk_delete_path(conn, :bulk_delete, team.id), %{
+                   ids: [submission.id]
+                 })
+                 |> json_response(200)
+
+        refute_enqueued(worker: FormDelegate.Jobs.PurgeSubmission)
+      end)
+
+      assert %{submission_count: 1, storage_count: 17} = Repo.reload!(period)
+      assert Repo.reload!(form).submission_count == 1
+      assert is_nil(Repo.reload!(submission).deleted_at)
+    end
+  end
+
   describe "delete/3" do
     setup [:use_local_storage]
 
@@ -1664,6 +1898,12 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
     form = FormDelegate.Factory.insert(:form, user: user, team: team)
 
     {:ok, form: form}
+  end
+
+  defp mark_form_deleted(form) do
+    form
+    |> Ecto.Changeset.change(deleted_at: DateTime.utc_now(), deletion_generation: 1)
+    |> Repo.update!()
   end
 
   defp insert_attachment(submission, field_name, file_name, file_size) do

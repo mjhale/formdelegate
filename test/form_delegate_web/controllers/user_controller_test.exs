@@ -200,6 +200,31 @@ defmodule FormDelegateWeb.UserControllerTest do
       assert_user_fields(actual_user, user)
     end
 
+    @tag :as_inserted_admin
+    test "the user list and profile count only active owned forms", %{
+      conn: conn,
+      jwt: jwt,
+      user: user,
+      team: team
+    } do
+      insert(:form, user: user, team: team)
+
+      insert(:form,
+        user: user,
+        team: team,
+        deleted_at: DateTime.utc_now(),
+        deletion_generation: 1
+      )
+
+      conn = put_req_header(conn, "authorization", "bearer: " <> jwt)
+
+      assert %{"data" => [%{"form_count" => 1}]} =
+               conn |> get(Routes.user_path(conn, :index)) |> json_response(200)
+
+      assert %{"data" => %{"user" => %{"form_count" => 1}}} =
+               conn |> get(Routes.user_path(conn, :show, user.id)) |> json_response(200)
+    end
+
     @tag :as_inserted_user
     test "Returns an error and does not list all users as non-admin user", %{conn: conn, jwt: jwt} do
       response =
@@ -428,6 +453,36 @@ defmodule FormDelegateWeb.UserControllerTest do
         |> json_response(401)
 
       assert %{"type" => "invalid_token"} = response
+    end
+
+    @tag :as_inserted_user
+    test "returns a typed error while a recently deleted form is still owned", %{
+      conn: conn,
+      team: team,
+      jwt: jwt,
+      user: user
+    } do
+      add_team_member(team, is_billing_account: true)
+
+      insert(:form,
+        user: user,
+        team: team,
+        deleted_at: DateTime.utc_now(),
+        deletion_generation: 1
+      )
+
+      response =
+        conn
+        |> put_req_header("authorization", "bearer: " <> jwt)
+        |> delete(Routes.user_path(conn, :delete, user.id))
+        |> json_response(400)
+
+      assert %{
+               "error" => %{"code" => 400, "type" => "USER_OWNS_FORMS", "message" => message}
+             } = response
+
+      assert message =~ "Recently deleted"
+      assert Accounts.get_user!(user.id).id == user.id
     end
 
     @tag :as_inserted_user

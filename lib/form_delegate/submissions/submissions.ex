@@ -7,12 +7,30 @@ defmodule FormDelegate.Submissions do
 
   alias Ecto.{Changeset, Multi}
   alias FormDelegate.Accounts.User
-  alias FormDelegate.Forms.Form
+  alias FormDelegate.Forms
   alias FormDelegate.Jobs.PurgeSubmission
   alias FormDelegate.Memberships.Membership
   alias FormDelegate.Submissions.{Attachment, Export, FlaggedType, Submission, SubmissionRead}
   alias FormDelegate.Repo
   alias FormDelegate.Teams.Team
+
+  @doc "Visible submissions, with their active parent as the second query binding."
+  def visible_query do
+    from s in Submission,
+      join: form in ^Forms.active_query(),
+      on: form.id == s.form_id,
+      where: is_nil(s.deleted_at)
+  end
+
+  @doc "Whether a just-accepted submission still belongs to the same active generation."
+  def visible?(%Submission{} = submission) do
+    Repo.exists?(
+      from [s, form] in visible_query(),
+        where:
+          s.id == ^submission.id and
+            form.deletion_generation == ^submission.form.deletion_generation
+    )
+  end
 
   @doc """
   Returns a paginated list of submissions for a user.
@@ -25,10 +43,8 @@ defmodule FormDelegate.Submissions do
   """
   def list_submissions_of_user(%User{} = user, params) do
     query =
-      from s in Submission,
-        inner_join: form in Form,
-        on: form.user_id == ^user.id and form.id == s.form_id,
-        where: is_nil(s.deleted_at),
+      from [s, form] in visible_query(),
+        where: form.user_id == ^user.id,
         order_by: [desc: s.inserted_at],
         preload: [
           :attachments,
@@ -81,10 +97,8 @@ defmodule FormDelegate.Submissions do
   """
   def list_search_submissions_of_user(%User{} = user, params) do
     query =
-      from s in Submission,
-        inner_join: form in Form,
-        on: form.user_id == ^user.id and form.id == s.form_id,
-        where: is_nil(s.deleted_at),
+      from [s, form] in visible_query(),
+        where: form.user_id == ^user.id,
         where:
           ilike(s.sender, ^"%#{params["query"]}%") or
             fragment("?::text ilike ?", s.fields, ^"%#{params["query"]}%"),
@@ -235,17 +249,15 @@ defmodule FormDelegate.Submissions do
     now = DateTime.utc_now()
 
     {_count, deleted} =
-      from(s in Submission,
-        join: form in Form,
-        on: form.id == s.form_id,
-        where: form.team_id == ^team.id and s.id in ^cast_uuids(ids) and is_nil(s.deleted_at),
+      from([s, form] in visible_query(),
+        where: form.team_id == ^team.id and s.id in ^cast_uuids(ids),
         select: {s.id, s.form_id}
       )
       |> Repo.update_all(set: [deleted_at: now])
 
     # The Forms page counts current submissions. Consumed billing usage stays put.
     for {form_id, count} <- Enum.frequencies_by(deleted, &elem(&1, 1)) do
-      from(f in Form,
+      from(f in Forms.active_query(),
         where: f.id == ^form_id,
         update: [
           set: [submission_count: fragment("GREATEST(? - ?, 0)", f.submission_count, ^count)]
@@ -271,10 +283,8 @@ defmodule FormDelegate.Submissions do
   end
 
   defp team_submissions_query(%Team{} = team) do
-    from s in Submission,
-      inner_join: form in Form,
-      on: form.id == s.form_id,
-      where: form.team_id == ^team.id and is_nil(s.deleted_at),
+    from [s, form] in visible_query(),
+      where: form.team_id == ^team.id,
       order_by: [desc: s.inserted_at, desc: s.id],
       preload: [
         :attachments,
@@ -318,38 +328,30 @@ defmodule FormDelegate.Submissions do
   """
   def mark_read(%Team{} = team, %User{} = reader, ids, read?)
       when is_list(ids) and is_boolean(read?) do
-    uuids =
-      Enum.flat_map(ids, fn id ->
-        case Ecto.UUID.cast(id) do
-          {:ok, uuid} -> [uuid]
-          :error -> []
-        end
-      end)
-
-    submission_ids =
-      from(s in Submission,
-        inner_join: form in Form,
-        on: form.id == s.form_id,
-        where: form.team_id == ^team.id and s.id in ^uuids and is_nil(s.deleted_at),
-        select: s.id
-      )
-      |> Repo.all()
-
-    upsert_reads(submission_ids, reader.id, read?)
+    from([s, form] in visible_query(),
+      where: form.team_id == ^team.id and s.id in ^cast_uuids(ids)
+    )
+    |> upsert_reads(reader.id, read?)
   end
 
   @doc false
   def mark_reviewed_read(%Submission{id: id}, reviewer_id) do
-    upsert_reads([id], reviewer_id, true)
+    from(s in visible_query(), where: s.id == ^id)
+    |> upsert_reads(reviewer_id, true)
   end
 
-  defp upsert_reads(submission_ids, user_id, read?) do
+  defp upsert_reads(query, user_id, read?) do
     now = DateTime.utc_now()
 
+    # Check visibility in the same statement that writes the read state.
     rows =
-      Enum.map(submission_ids, fn id ->
-        %{user_id: user_id, submission_id: id, read: read?, inserted_at: now, updated_at: now}
-      end)
+      select(query, [s], %{
+        user_id: type(^user_id, :integer),
+        submission_id: s.id,
+        read: type(^read?, :boolean),
+        inserted_at: type(^now, :utc_datetime_usec),
+        updated_at: type(^now, :utc_datetime_usec)
+      })
 
     {count, _} =
       Repo.insert_all(SubmissionRead, rows,
@@ -363,11 +365,10 @@ defmodule FormDelegate.Submissions do
   @doc "Fills in whether this member has read the submission."
   def put_read(%Submission{} = submission, %User{} = reader) do
     read? =
-      from(s in Submission, as: :submission, where: s.id == ^submission.id)
-      |> join(:inner, [s], form in Form, on: form.id == s.form_id)
+      from(s in visible_query(), where: s.id == ^submission.id)
       |> join_read_state(reader)
       |> select(^read())
-      |> Repo.one()
+      |> Repo.one!()
 
     %{submission | read: read?}
   end
@@ -491,7 +492,7 @@ defmodule FormDelegate.Submissions do
   def get_submission_activity_of_user(%User{} = user) do
     query =
       from s in Submission,
-        inner_join: form in Form,
+        inner_join: form in ^Forms.active_query(),
         on: form.user_id == ^user.id and form.id == s.form_id and is_nil(s.deleted_at),
         right_join:
           day in fragment(
@@ -520,7 +521,7 @@ defmodule FormDelegate.Submissions do
   def get_submission_activity_of_team(%Team{} = team) do
     query =
       from s in Submission,
-        inner_join: form in Form,
+        inner_join: form in ^Forms.active_query(),
         on: form.id == s.form_id and form.team_id == ^team.id and is_nil(s.deleted_at),
         right_join:
           day in fragment(
@@ -554,17 +555,19 @@ defmodule FormDelegate.Submissions do
   """
   def get_submission!(id) do
     Repo.one!(
-      from s in Submission,
-        where: s.id == ^id and is_nil(s.deleted_at),
+      from [s, form] in visible_query(),
+        where: s.id == ^id,
         preload: [
           :attachments,
           :flagged_type,
-          form: [
-            :team,
-            :user,
-            :webhook_integrations,
-            email_integrations: [:email_integration_recipients]
-          ]
+          form:
+            {form,
+             [
+               :team,
+               :user,
+               :webhook_integrations,
+               email_integrations: [:email_integration_recipients]
+             ]}
         ]
     )
   end
@@ -582,9 +585,14 @@ defmodule FormDelegate.Submissions do
 
   """
   def update_submission(%Submission{} = submission, attrs) do
-    submission
-    |> Submission.update_changeset(attrs)
-    |> Repo.update()
+    update_visible(submission, fn current ->
+      # Do not let an edit move a submission to a different, possibly hidden parent.
+      if Map.get(attrs, :form_id, Map.get(attrs, "form_id", current.form_id)) == current.form_id do
+        Submission.update_changeset(current, attrs)
+      else
+        current |> Changeset.change() |> Changeset.add_error(:form_id, "cannot be changed")
+      end
+    end)
   end
 
   @doc """
@@ -600,9 +608,23 @@ defmodule FormDelegate.Submissions do
 
   """
   def flag_submission(%Submission{} = submission, attrs) do
-    submission
-    |> Submission.flag_submission_changeset(attrs)
-    |> Repo.update()
+    update_visible(submission, &Submission.flag_submission_changeset(&1, attrs))
+  end
+
+  defp update_visible(submission, changeset) do
+    Repo.transaction(fn ->
+      current =
+        Repo.one(from s in visible_query(), where: s.id == ^submission.id, lock: "FOR UPDATE") ||
+          Repo.rollback(:not_found)
+
+      case current
+           |> Repo.preload([:attachments, :flagged_type])
+           |> changeset.()
+           |> Repo.update() do
+        {:ok, updated} -> updated
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
   end
 
   @doc """
@@ -620,11 +642,13 @@ defmodule FormDelegate.Submissions do
 
   """
   def create_submission(params \\ %{}) do
+    changeset = Submission.insert_changeset(%Submission{}, params)
+
     Multi.new()
-    |> Multi.insert(
-      :submission,
-      Submission.insert_changeset(%Submission{}, params) |> update_form_submission_count(1)
-    )
+    |> Multi.run(:count, fn repo, _ ->
+      increment_form_submission_count(repo, Changeset.get_field(changeset, :form_id))
+    end)
+    |> Multi.insert(:submission, changeset)
     |> Multi.update(:submission_with_attachments, fn %{submission: submission} ->
       submission
       |> Repo.preload([
@@ -667,19 +691,14 @@ defmodule FormDelegate.Submissions do
     end
   end
 
-  defp update_form_submission_count(changeset, value) do
-    if changeset.valid? do
-      changeset
-      |> Changeset.prepare_changes(fn prepared_changeset ->
-        if form_id = Changeset.get_field(prepared_changeset, :form_id) do
-          query = from(Form, where: [id: ^form_id])
-          prepared_changeset.repo.update_all(query, inc: [submission_count: value])
-        end
+  defp increment_form_submission_count(_repo, nil), do: {:error, :not_found}
 
-        prepared_changeset
-      end)
-    else
-      changeset
+  defp increment_form_submission_count(repo, form_id) do
+    query = from f in Forms.active_query(), where: f.id == ^form_id
+
+    case repo.update_all(query, inc: [submission_count: 1]) do
+      {1, _} -> {:ok, 1}
+      {0, _} -> {:error, :not_found}
     end
   end
 end
