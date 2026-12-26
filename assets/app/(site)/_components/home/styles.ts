@@ -24,3 +24,11 @@ export const sheetHeaderClass = 'flex items-center justify-between gap-3';
 
 export const closeClass =
   'grid size-11 shrink-0 place-items-center rounded-full border border-[#13203a40] [&:hover]:border-fd-navy [&:hover]:bg-white';
+
+export const actionSizeClass =
+  'min-h-12 px-[22px] text-[16px] max-[976px]:min-h-[46px] max-[976px]:px-[17px] max-[976px]:text-[15px]';
+
+export const smallActionClass =
+  'max-[390px]:gap-1.5 max-[390px]:px-3.5 max-[390px]:text-[14px] max-[356px]:px-[11px] max-[356px]:text-[13px]';
+
+export const exampleLinkClass = `whitespace-nowrap text-fd-navy underline decoration-fd-coral decoration-[1.5px] underline-offset-[5px] [&:hover]:text-brand ${focusClass}`;

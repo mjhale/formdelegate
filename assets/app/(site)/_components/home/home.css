@@ -62,3 +62,19 @@ body:has(.fd-home dialog:modal) {
     }
   }
 }
+
+/* Snap the five rows of tiles to whole pixels. When stacked, snap the
+   nine columns instead. Keep the unsnapped size as a fallback. */
+@media (min-width: 976px) {
+  .fd-home .hero-grid {
+    --hero-height: calc((min(1200px, 100vw) - 48px) * 0.4828125);
+    min-height: var(--hero-height);
+    min-height: round(nearest, var(--hero-height), 5px);
+  }
+}
+@media (max-width: 719px) {
+  .fd-home .hero-art {
+    width: 100%;
+    width: round(up, 100%, 9px);
+  }
+}

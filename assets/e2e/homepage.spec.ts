@@ -90,7 +90,7 @@ test.describe('inbox rotation', () => {
   });
 });
 
-for (const action of ['Preview reply']) {
+for (const action of ['Preview reply', 'Watch demo']) {
   test(
     'Back and Forward dismiss ' + action + ' without locking either page',
     async ({ page }) => {
@@ -191,4 +191,145 @@ test('a tap replays both requests and reduced motion keeps them still', async ({
   } finally {
     await page.close();
   }
+});
+
+test('Make It Send loads only on demand, plays captions and returns focus', async ({
+  page,
+}) => {
+  const movies: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().endsWith('.mp4')) movies.push(new URL(r.url()).pathname);
+  });
+  await page.goto('/');
+  const watch = page.getByRole('button', { name: /Watch demo/ });
+  await expect(watch).toBeVisible();
+  await expect(page.locator('video')).toHaveCount(0);
+  expect(movies).toEqual([]);
+  await watch.click();
+  const film = page.getByRole('dialog', { name: 'Make It Send' });
+  await expect(film.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await expect(film.locator('#fx-caption')).toHaveText(
+    'Relay fixes turntables.'
+  );
+  expect([...new Set(movies)]).toEqual(['/demo/workshop.mp4']);
+  await film.getByRole('button', { name: 'Pause' }).click();
+  await expect(film.locator('video')).toHaveJSProperty('paused', true);
+  await page.keyboard.press('m');
+  await expect(film.locator('video')).toHaveJSProperty('muted', true);
+  await page.keyboard.press('c');
+  await expect(film.locator('#fx-caption')).toBeHidden();
+  await film.getByRole('button', { name: /Show transcript/ }).click();
+  const transcript = film.getByRole('region', {
+    name: 'Transcript and direction',
+  });
+  await expect(transcript).toContainText('Relay fixes turntables.');
+  await expect(transcript).toContainText(
+    "We'll get this fixed for you right away."
+  );
+  await transcript.getByText('Read the AI instructions').click();
+  await expect(transcript.getByText(/Use POST to/)).toBeVisible();
+  await expect(film.locator('video')).toHaveJSProperty('currentTime', 24.8);
+  await transcript.getByRole('button', { name: /The form card shows/ }).click();
+  await expect(film.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('video')).toHaveCount(0);
+  await expect(watch).toBeFocused();
+});
+
+for (const transcript of [false, true]) {
+  test(
+    'fullscreen keeps focus on the player ' +
+      (transcript ? 'with' : 'without') +
+      ' the transcript',
+    async ({ page }) => {
+      await page.goto('/');
+      await page.getByRole('button', { name: /Watch demo/ }).click();
+      const film = page.getByRole('dialog');
+      const expand = film.getByRole('button', {
+        name: 'Full screen',
+        exact: true,
+      });
+      if (transcript)
+        await film.getByRole('button', { name: /Show transcript/ }).click();
+      await expand.click();
+      const exit = film.getByRole('button', { name: 'Exit full screen' });
+      await expect(exit).toBeVisible();
+      const play = film.getByRole('button', { name: /^(Play|Pause)$/ });
+      await expect(play).toBeFocused();
+      // Tab may reach the browser toolbar, but never an obscured control.
+      const outside = film.locator(':focus:not(#fx-player *)');
+      await exit.press('Tab');
+      await expect(outside).toHaveCount(0);
+      await play.press('Shift+Tab');
+      await expect(outside).toHaveCount(0);
+      await exit.click();
+      await expect(expand).toBeFocused();
+      if (transcript) await expect(film.getByRole('region')).toBeVisible();
+    }
+  );
+}
+
+test('seeking away from the end clears Replay and replaying keeps shortcuts active', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Watch demo/ }).click();
+  const film = page.getByRole('dialog');
+  const clip = film.locator('video');
+  const replay = film.getByRole('button', { name: 'Replay film' });
+  async function finish() {
+    await expect(film.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await clip.evaluate((v: HTMLVideoElement) => {
+      v.currentTime = v.duration;
+    });
+    await expect(replay).toBeVisible();
+  }
+  await finish();
+  await page.keyboard.press('ArrowLeft');
+  await expect(replay).toBeHidden();
+  await page.keyboard.press('k');
+  await finish();
+  await replay.press('Enter');
+  await expect(film.getByRole('button', { name: 'Pause' })).toBeFocused();
+  await page.keyboard.press('k');
+  await expect(clip).toHaveJSProperty('paused', true);
+});
+
+test('the transcript leaves the controls reachable in short landscape windows', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 200 });
+  await page.goto('/');
+  await page.getByRole('button', { name: /Watch demo/ }).click();
+  await page.getByRole('button', { name: /Show transcript/ }).click();
+  await page
+    .getByRole('button', { name: 'Full screen', exact: true })
+    .click({ trial: true });
+  await expect(
+    page.getByRole('region', { name: 'Transcript and direction' })
+  ).toBeInViewport({ ratio: 1 });
+});
+
+test('portrait phones get the square demo and a direct link to Lena', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto('/');
+  await page.getByRole('searchbox').fill('gingham');
+  await page.getByRole('button', { name: /Watch demo/ }).click();
+  const film = page.getByRole('dialog', { name: 'Make It Send' });
+  await expect(film.locator('video')).toHaveAttribute(
+    'src',
+    '/demo/compact.mp4'
+  );
+  await expect(film.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await film.getByRole('button', { name: /Show transcript/ }).click();
+  await expect(film).toContainText('The turntable spins at the bottom');
+  await film.getByRole('button', { name: 'Open Lena’s request' }).click();
+  await expect(page.getByRole('heading', { name: 'Lena Ortiz' })).toBeFocused();
+  await expect(page.getByRole('article', { name: 'Lena Ortiz' })).toContainText(
+    'Belt drive'
+  );
+  await page.getByRole('button', { name: 'Back to inbox' }).click();
+  await expect(page.getByRole('searchbox')).toHaveValue('');
 });
