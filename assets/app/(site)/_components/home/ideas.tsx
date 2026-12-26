@@ -12,7 +12,10 @@ const underlineClass = 'pointer-events-none absolute bottom-0 h-0.5 w-[26px]';
 
 type Examples = {
   showInbox: () => void;
+  showBouquet: (query: string) => void;
 };
+
+const bow = 'gingham bow';
 
 // Small printer's marks for the examples, cut from the same shapes as the frieze.
 const ideas = [
@@ -87,7 +90,22 @@ const ideas = [
   },
   {
     name: 'Bouquet orders',
-    line: () => 'Find Bea’s order by its gingham bow.',
+    line: ({ showBouquet }: Examples) => (
+      <>
+        Find Bea’s order by its{' '}
+        <a
+          className={exampleLinkClass}
+          href="#inbox"
+          onClick={(event) => {
+            event.preventDefault();
+            showBouquet(bow);
+          }}
+        >
+          {bow}
+        </a>
+        .
+      </>
+    ),
     mark: (
       <g className="petals">
         <FlowerMark />

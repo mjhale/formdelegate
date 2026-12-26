@@ -43,6 +43,7 @@ const heroButtonClass = clsx(
 export default function IndexPage() {
   const [request, setRequest] = useState<{
     id?: SampleForm;
+    query?: string;
     count: number;
   }>({
     count: 0,
@@ -70,8 +71,8 @@ export default function IndexPage() {
     });
   }
 
-  function open(form?: SampleForm) {
-    setRequest((old) => ({ id: form, count: old.count + 1 }));
+  function open(form?: SampleForm, query?: string) {
+    setRequest((old) => ({ id: form, query, count: old.count + 1 }));
   }
 
   useEffect(() => {
@@ -125,7 +126,10 @@ export default function IndexPage() {
                 no backend.
               </span>
             </h1>
-            <Ideas showInbox={() => open()} />
+            <Ideas
+              showInbox={() => open()}
+              showBouquet={(query) => open('stems', query)}
+            />
             <div className="actions flex flex-wrap items-center gap-3.5 max-[976px]:gap-2.5 max-[831px]:gap-[7px] max-[720px]:gap-2.5 max-[390px]:gap-2">
               <Link
                 className={clsx(heroButtonClass, darkPillClass)}
@@ -188,7 +192,11 @@ export default function IndexPage() {
             </p>
             <InboxArt />
           </div>
-          <SampleInbox key={request.count} initial={request.id} />
+          <SampleInbox
+            key={request.count}
+            initial={request.id}
+            initialQuery={request.query}
+          />
         </div>
       </section>
       <section

@@ -335,8 +335,14 @@ function reveal(control: HTMLElement | null) {
   control.scrollIntoView({ block: 'nearest', behavior: 'instant' });
 }
 
-export default function SampleInbox({ initial }: { initial?: SampleForm }) {
-  const [query, setQuery] = useState('');
+export default function SampleInbox({
+  initial,
+  initialQuery = '',
+}: {
+  initial?: SampleForm;
+  initialQuery?: string;
+}) {
+  const [query, setQuery] = useState(initialQuery);
   const [selected, setSelected] = useState(
     () => requests.find((item) => item.form === initial) || requests[0]
   );

@@ -686,3 +686,54 @@ test.describe('first paint without JavaScript', () => {
     await expect(page.locator('.idea-tools')).toBeHidden();
   });
 });
+
+for (const width of [320, 1280]) {
+  test(
+    'the gingham bow opens Bea’s highlighted finish at ' +
+      width +
+      'px and both resets restore six requests',
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
+      await openInteractiveHomepage(page);
+      const search = page.getByRole('searchbox');
+      const rows = page
+        .getByRole('list', { name: 'Sample requests' })
+        .getByRole('button');
+      await search.fill('belt');
+      await page.getByRole('radio', { name: 'Bouquet orders' }).check();
+      const bow = page.getByRole('link', { name: 'gingham bow' });
+      await bow.click();
+      const bea = page.getByRole('article', { name: 'bea@example.test' });
+      await expect(bea.getByRole('heading')).toBeFocused();
+      await expect(bea.getByRole('heading')).toBeInViewport();
+      await expect(bea.getByRole('definition')).toHaveText([
+        'Poppies',
+        'Tangerine',
+        '24',
+        'Blue gingham bow',
+      ]);
+      await expect(bea.getByRole('definition').locator('mark')).toHaveText(
+        'gingham bow'
+      );
+      await expect(bea.getByText('1 of 2')).toBeVisible();
+      await bea.getByRole('button', { name: 'Next submission' }).click();
+      await expect(
+        page.getByRole('article', { name: 'mira@example.test' })
+      ).toBeVisible();
+      if (width === 320)
+        await page.getByRole('button', { name: 'Back to inbox' }).click();
+      await expect(search).toHaveValue('gingham bow');
+      await expect(rows).toHaveCount(2);
+      await page.getByRole('button', { name: 'Clear', exact: true }).click();
+      await expect(search).toHaveValue('');
+      await expect(rows).toHaveCount(6);
+      await bow.click();
+      await expect(bea.getByRole('heading')).toBeFocused();
+      await page.getByRole('radio', { name: 'Searchable inbox' }).check();
+      await page.getByRole('link', { name: 'searchable inbox' }).click();
+      await expect(search).toHaveValue('');
+      await expect(rows).toHaveCount(6);
+      await expect(rows.locator('mark')).toHaveCount(0);
+    }
+  );
+}
