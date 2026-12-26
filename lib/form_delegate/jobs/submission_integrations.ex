@@ -57,13 +57,23 @@ defmodule FormDelegate.Jobs.SubmissionIntegrations do
     Repo.transaction(
       fn ->
         submission =
-          Repo.one!(from s in Submission, where: s.id == ^submission_id, lock: "FOR UPDATE")
+          Repo.one(
+            from s in Submission,
+              where: s.id == ^submission_id and is_nil(s.deleted_at),
+              lock: "FOR UPDATE"
+          )
 
-        if Moderation.delivery_allowed?(submission) do
-          deliver_current_integration(submission_id, integration)
-        else
-          submission |> Changeset.change(integrations_enqueued_at: nil) |> Repo.update!()
-          :held
+        cond do
+          # Deleted between integrations: stop without delivering the rest.
+          is_nil(submission) ->
+            :held
+
+          Moderation.delivery_allowed?(submission) ->
+            deliver_current_integration(submission_id, integration)
+
+          true ->
+            submission |> Changeset.change(integrations_enqueued_at: nil) |> Repo.update!()
+            :held
         end
       end,
       # Provider calls must not outlive the connection checkout and then lose a

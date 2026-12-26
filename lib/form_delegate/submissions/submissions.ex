@@ -8,8 +8,9 @@ defmodule FormDelegate.Submissions do
   alias Ecto.{Changeset, Multi}
   alias FormDelegate.Accounts.User
   alias FormDelegate.Forms.Form
+  alias FormDelegate.Jobs.PurgeSubmission
   alias FormDelegate.Memberships.Membership
-  alias FormDelegate.Submissions.{FlaggedType, Submission, SubmissionRead}
+  alias FormDelegate.Submissions.{Attachment, Export, FlaggedType, Submission, SubmissionRead}
   alias FormDelegate.Repo
   alias FormDelegate.Teams.Team
 
@@ -27,6 +28,7 @@ defmodule FormDelegate.Submissions do
       from s in Submission,
         inner_join: form in Form,
         on: form.user_id == ^user.id and form.id == s.form_id,
+        where: is_nil(s.deleted_at),
         order_by: [desc: s.inserted_at],
         preload: [
           :attachments,
@@ -82,6 +84,7 @@ defmodule FormDelegate.Submissions do
       from s in Submission,
         inner_join: form in Form,
         on: form.user_id == ^user.id and form.id == s.form_id,
+        where: is_nil(s.deleted_at),
         where:
           ilike(s.sender, ^"%#{params["query"]}%") or
             fragment("?::text ilike ?", s.fields, ^"%#{params["query"]}%"),
@@ -110,11 +113,168 @@ defmodule FormDelegate.Submissions do
     list_submissions_of_team(team, params)
   end
 
+  @export_chunk 500
+
+  @doc """
+  Prepares an export of the submissions that the same filters list in the inbox.
+
+  Returns the row count and the columns a CSV needs, or
+  `{:error, :export_too_large}` above the configured row limit.
+  """
+  def prepare_export(%Team{} = team, params) do
+    with {:ok, form_ids} <- form_filter_ids(params) do
+      query =
+        team
+        |> team_submissions_query()
+        |> exclude(:preload)
+        |> maybe_filter_by_view(params)
+        |> maybe_filter_by_forms(form_ids)
+        |> maybe_filter_by_search(params)
+
+      unordered = exclude(query, :order_by)
+      count = Repo.aggregate(unordered, :count)
+
+      if count > export_row_limit() do
+        {:error, :export_too_large}
+      else
+        {:ok,
+         %{
+           query: query,
+           count: count,
+           field_keys: export_field_keys(unordered),
+           attachment_keys: export_attachment_keys(unordered)
+         }}
+      end
+    end
+  end
+
+  @doc """
+  Streams a prepared export, folding each encoded piece into `acc` in order.
+
+  `fun` receives the piece and the accumulator and returns `{:cont, acc}` to
+  continue or `{:halt, acc}` to stop, for example when the client has gone
+  away. Returns the final accumulator.
+  """
+  def stream_export(%{query: query} = export, format, acc, fun)
+      when format in [:csv, :json] and is_function(fun, 2) do
+    pieces =
+      query
+      |> select([s, form], {s, form.name})
+      |> Repo.stream(max_rows: @export_chunk)
+      |> Stream.chunk_every(@export_chunk)
+      |> Stream.map(&encode_export_rows(&1, export, format))
+
+    {:ok, acc} =
+      Repo.transaction(
+        fn ->
+          export |> export_header(format) |> Stream.concat(pieces) |> Enum.reduce_while(acc, fun)
+        end,
+        timeout: :infinity
+      )
+
+    acc
+  end
+
+  defp export_header(export, :csv),
+    do: [Export.csv_header(export.field_keys, export.attachment_keys)]
+
+  defp export_header(_export, :json), do: []
+
+  defp encode_export_rows(rows, export, format) do
+    {submissions, form_names} = Enum.unzip(rows)
+
+    submissions
+    |> Repo.preload(:attachments)
+    |> Enum.zip(form_names)
+    |> Enum.map(fn
+      {submission, form_name} when format == :csv ->
+        Export.csv_row(submission, form_name, export.field_keys, export.attachment_keys)
+
+      {submission, form_name} ->
+        Export.json_row(submission, form_name)
+    end)
+  end
+
+  defp export_field_keys(query) do
+    query
+    |> where([s], fragment("jsonb_typeof(?) = 'object'", s.fields))
+    |> select([s], %{key: fragment("jsonb_object_keys(?)", s.fields)})
+    |> subquery()
+    |> select([k], k.key)
+    |> distinct(true)
+    |> Repo.all()
+    |> Enum.sort()
+  end
+
+  defp export_attachment_keys(query) do
+    ids = select(query, [s], s.id)
+
+    from(a in Attachment,
+      where: a.submission_id in subquery(ids),
+      distinct: true,
+      select: a.field_name
+    )
+    |> Repo.all()
+    |> Enum.sort()
+  end
+
+  defp export_row_limit, do: Application.get_env(:form_delegate, :export_row_limit, 50_000)
+
+  @doc """
+  Deletes the team's submissions with these ids and queues their purge.
+
+  The submissions disappear from every read at once; a job then removes their
+  stored files and the rows. Ids that are not UUIDs, belong to another team or
+  are already deleted are ignored. Returns `{submission_id, form_id}` pairs
+  for the rows actually deleted.
+
+  Run it inside `BillingCounts.delete_submissions_with_usage/4`, so the
+  storage the files used is released in the same transaction.
+  """
+  def delete_submissions(%Team{} = team, ids) when is_list(ids) do
+    now = DateTime.utc_now()
+
+    {_count, deleted} =
+      from(s in Submission,
+        join: form in Form,
+        on: form.id == s.form_id,
+        where: form.team_id == ^team.id and s.id in ^cast_uuids(ids) and is_nil(s.deleted_at),
+        select: {s.id, s.form_id}
+      )
+      |> Repo.update_all(set: [deleted_at: now])
+
+    # The Forms page counts current submissions. Consumed billing usage stays put.
+    for {form_id, count} <- Enum.frequencies_by(deleted, &elem(&1, 1)) do
+      from(f in Form,
+        where: f.id == ^form_id,
+        update: [
+          set: [submission_count: fragment("GREATEST(? - ?, 0)", f.submission_count, ^count)]
+        ]
+      )
+      |> Repo.update_all([])
+    end
+
+    deleted
+    |> Enum.map(fn {id, _form_id} -> PurgeSubmission.new(%{submission_id: id}) end)
+    |> then(&Oban.insert_all/1)
+
+    {:ok, deleted}
+  end
+
+  defp cast_uuids(ids) do
+    Enum.flat_map(ids, fn id ->
+      case Ecto.UUID.cast(id) do
+        {:ok, uuid} -> [uuid]
+        :error -> []
+      end
+    end)
+  end
+
   defp team_submissions_query(%Team{} = team) do
     from s in Submission,
       inner_join: form in Form,
       on: form.id == s.form_id,
-      where: form.team_id == ^team.id,
+      where: form.team_id == ^team.id and is_nil(s.deleted_at),
       order_by: [desc: s.inserted_at, desc: s.id],
       preload: [
         :attachments,
@@ -170,7 +330,7 @@ defmodule FormDelegate.Submissions do
       from(s in Submission,
         inner_join: form in Form,
         on: form.id == s.form_id,
-        where: form.team_id == ^team.id and s.id in ^uuids,
+        where: form.team_id == ^team.id and s.id in ^uuids and is_nil(s.deleted_at),
         select: s.id
       )
       |> Repo.all()
@@ -332,7 +492,7 @@ defmodule FormDelegate.Submissions do
     query =
       from s in Submission,
         inner_join: form in Form,
-        on: form.user_id == ^user.id and form.id == s.form_id,
+        on: form.user_id == ^user.id and form.id == s.form_id and is_nil(s.deleted_at),
         right_join:
           day in fragment(
             "SELECT generate_series((CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date - INTERVAL '365 days', (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date, '1 day') :: date AS d"
@@ -361,7 +521,7 @@ defmodule FormDelegate.Submissions do
     query =
       from s in Submission,
         inner_join: form in Form,
-        on: form.id == s.form_id and form.team_id == ^team.id,
+        on: form.id == s.form_id and form.team_id == ^team.id and is_nil(s.deleted_at),
         right_join:
           day in fragment(
             "SELECT generate_series((CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date - INTERVAL '365 days', (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date, '1 day') :: date AS d"
@@ -395,7 +555,7 @@ defmodule FormDelegate.Submissions do
   def get_submission!(id) do
     Repo.one!(
       from s in Submission,
-        where: s.id == ^id,
+        where: s.id == ^id and is_nil(s.deleted_at),
         preload: [
           :attachments,
           :flagged_type,

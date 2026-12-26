@@ -11,7 +11,7 @@ defmodule FormDelegate.Submissions.Moderation do
     Repo.transaction(fn ->
       # Serialize per-form classification across app nodes, including duplicate checks.
       form = Repo.one!(from f in Form, where: f.id == ^submission.form_id, lock: "FOR UPDATE")
-      current = locked_submission(submission.id)
+      current = locked_submission(submission.id) || Repo.rollback(:not_found)
 
       if current.moderation_status == :pending do
         fingerprint = SpamClassifier.fingerprint(current)
@@ -34,7 +34,7 @@ defmodule FormDelegate.Submissions.Moderation do
   def review(%Submission{} = submission, verdict, reviewer_id)
       when verdict in [:approved, :spam] do
     Repo.transaction(fn ->
-      current = locked_submission(submission.id)
+      current = locked_submission(submission.id) || Repo.rollback(:not_found)
 
       if verdict == :approved do
         Submissions.mark_reviewed_read(current, reviewer_id)
@@ -50,13 +50,18 @@ defmodule FormDelegate.Submissions.Moderation do
   # Clear its reservation so a later approval can enqueue a replacement.
   def prepare_delivery(id) do
     Repo.transaction(fn ->
-      submission = locked_submission(id)
+      case locked_submission(id) do
+        # Deleted since the job was queued: there is nothing left to deliver.
+        nil ->
+          :held
 
-      if delivery_allowed?(submission) do
-        {:deliver, submission}
-      else
-        submission |> Changeset.change(integrations_enqueued_at: nil) |> Repo.update!()
-        :held
+        submission ->
+          if delivery_allowed?(submission) do
+            {:deliver, submission}
+          else
+            submission |> Changeset.change(integrations_enqueued_at: nil) |> Repo.update!()
+            :held
+          end
       end
     end)
   end
@@ -67,7 +72,8 @@ defmodule FormDelegate.Submissions.Moderation do
   end
 
   defp locked_submission(id) do
-    Repo.one!(from s in Submission, where: s.id == ^id, lock: "FOR UPDATE")
+    from(s in Submission, where: s.id == ^id and is_nil(s.deleted_at), lock: "FOR UPDATE")
+    |> Repo.one()
     |> Repo.preload([
       :attachments,
       :flagged_type,
@@ -116,6 +122,7 @@ defmodule FormDelegate.Submissions.Moderation do
 
     recent =
       from s in Submission,
+        where: is_nil(s.deleted_at),
         where:
           s.form_id == ^submission.form_id and s.id != ^submission.id and s.inserted_at >= ^since
 

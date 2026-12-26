@@ -2,10 +2,22 @@ defmodule FormDelegateWeb.SubmissionController do
   use FormDelegateWeb, :controller
 
   plug FormDelegateWeb.Plugs.LoadCurrentTeam
-       when action in [:index, :show, :ham, :spam, :read, :recent_activity]
+       when action in [
+              :index,
+              :show,
+              :ham,
+              :spam,
+              :read,
+              :recent_activity,
+              :export,
+              :delete,
+              :bulk_delete
+            ]
 
   plug FormDelegateWeb.Plugs.SetForm when action in [:create]
-  plug FormDelegateWeb.Plugs.SetPlan when action in [:create]
+  plug FormDelegateWeb.Plugs.SetPlan when action in [:create, :delete, :bulk_delete]
+
+  @bulk_delete_limit 100
 
   require Logger
 
@@ -80,15 +92,19 @@ defmodule FormDelegateWeb.SubmissionController do
     submission =
       case Moderation.classify(submission) do
         {:ok, classified} ->
+          broadcast_submission(classified)
           classified
+
+        {:error, :not_found} ->
+          # It was accepted, then deleted. Don't share stale data via the
+          # inbox channel or the submitter's success redirect.
+          %{submission | fields: %{}, attachments: []}
 
         {:error, _reason} ->
           Logger.error("FD: Moderation pending for #{submission.id}")
+          broadcast_submission(submission)
           submission
       end
-
-    # Broadcast submission to user's channel after processing spam filters
-    broadcast_submission(submission)
 
     if get_format(conn) == "json" do
       conn |> put_status(:accepted) |> json(%{submission: "Accepted"})
@@ -128,6 +144,123 @@ defmodule FormDelegateWeb.SubmissionController do
       [value | _rest] -> value
       [] -> ""
     end
+  end
+
+  def delete(conn, %{"id" => id}, current_user) do
+    current_team = conn.assigns.current_team
+    current_membership = conn.assigns.current_membership
+
+    with %Submission{} = submission <- Submissions.get_submission!(id),
+         :ok <-
+           Authorizer.authorize(
+             :delete_submission,
+             current_user,
+             current_team,
+             current_membership,
+             submission
+           ),
+         {:ok, _deleted_ids} <- delete_submissions(conn, current_user, [submission.id]) do
+      send_resp(conn, :no_content, "")
+    end
+  end
+
+  def bulk_delete(conn, %{"ids" => ids}, current_user)
+      when is_list(ids) and length(ids) <= @bulk_delete_limit do
+    with :ok <-
+           Authorizer.authorize(
+             :delete_submissions,
+             current_user,
+             conn.assigns.current_membership
+           ),
+         {:ok, deleted_ids} <- delete_submissions(conn, current_user, ids) do
+      json(conn, %{deleted: length(deleted_ids)})
+    end
+  end
+
+  def bulk_delete(_conn, _params, _current_user),
+    do: {:error, :bad_request, %{type: "INVALID_BULK_DELETE"}}
+
+  defp delete_submissions(%{assigns: %{current_team: team, plan: plan}}, current_user, ids) do
+    result =
+      BillingCounts.delete_submissions_with_usage(team.id, plan, ids, fn ->
+        Submissions.delete_submissions(team, ids)
+      end)
+
+    with {:ok, deleted} when deleted != [] <- result do
+      {submission_ids, form_ids} = Enum.unzip(deleted)
+
+      # Who deleted what, without any submitted content.
+      :telemetry.execute(
+        [:form_delegate, :submission, :deleted],
+        %{count: length(deleted)},
+        %{
+          team_id: team.id,
+          actor_id: current_user.id,
+          submission_ids: submission_ids,
+          form_ids: form_ids
+        }
+      )
+
+      {:ok, submission_ids}
+    end
+  end
+
+  # Downloads the submissions the same filters list in the inbox.
+  def export(conn, params, current_user) do
+    current_team = conn.assigns.current_team
+
+    with :ok <-
+           Authorizer.authorize(
+             :export_submissions,
+             current_user,
+             conn.assigns.current_membership
+           ),
+         {:ok, format} <- export_format(params),
+         {:ok, export} <- Submissions.prepare_export(current_team, params) do
+      conn =
+        conn
+        |> put_resp_content_type(export_content_type(format))
+        |> put_resp_header(
+          "content-disposition",
+          ~s(attachment; filename="#{export_filename(format)}")
+        )
+        |> send_chunked(:ok)
+
+      # The stream stops by itself if the client goes away.
+      Submissions.stream_export(export, format, conn, &send_export_chunk/2)
+    else
+      {:error, :invalid_form_filter} ->
+        {:error, :bad_request, %{type: "INVALID_FORM_FILTER"}}
+
+      {:error, :invalid_export_format} ->
+        {:error, :bad_request, %{type: "INVALID_EXPORT_FORMAT"}}
+
+      {:error, :export_too_large} ->
+        {:error, :bad_request, %{type: "EXPORT_TOO_LARGE"}}
+
+      error ->
+        error
+    end
+  end
+
+  defp send_export_chunk(data, conn) do
+    case chunk(conn, data) do
+      {:ok, conn} -> {:cont, conn}
+      {:error, _reason} -> {:halt, conn}
+    end
+  end
+
+  defp export_format(%{"format" => "json"}), do: {:ok, :json}
+  defp export_format(%{"format" => "csv"}), do: {:ok, :csv}
+  defp export_format(%{"format" => _other}), do: {:error, :invalid_export_format}
+  defp export_format(_params), do: {:ok, :csv}
+
+  defp export_content_type(:csv), do: "text/csv"
+  defp export_content_type(:json), do: "application/x-ndjson"
+
+  defp export_filename(format) do
+    extension = if format == :csv, do: "csv", else: "ndjson"
+    "submissions-#{Date.utc_today()}.#{extension}"
   end
 
   def ham(conn, %{"id" => id}, current_user) do

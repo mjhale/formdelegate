@@ -95,6 +95,12 @@ defmodule FormDelegateWeb.Authorizer do
     :ok
   end
 
+  # Every member may export and delete, as every member may review.
+  def authorize(action, %User{} = _current_user, %Membership{} = _membership)
+      when action in [:export_submissions, :delete_submissions] do
+    :ok
+  end
+
   def authorize(:show_user_subscriptions, %User{} = _current_user, %Membership{} = _membership) do
     :ok
   end
@@ -273,13 +279,15 @@ defmodule FormDelegateWeb.Authorizer do
   end
 
   def authorize(
-        :update_submission_state,
+        action,
         %User{} = current_user,
         %Team{} = current_team,
         %Membership{} = membership,
         %Submission{} = submission
-      ) do
-    if current_user.is_admin or
+      )
+      when action in [:update_submission_state, :delete_submission] do
+    # A delete releases storage only in the team named in the request.
+    if (action == :update_submission_state and current_user.is_admin) or
          (membership.team_id == current_team.id and
             form_team_id(submission.form) == current_team.id) do
       :ok

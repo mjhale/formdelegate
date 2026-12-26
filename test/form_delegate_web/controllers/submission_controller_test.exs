@@ -1125,6 +1125,513 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
            |> json_response(404)
   end
 
+  describe "export/3" do
+    @tag :as_inserted_user
+    test "exports the filtered view as CSV with one column per field", %{
+      conn: conn,
+      jwt: jwt,
+      user: user,
+      team: team
+    } do
+      form = FormDelegate.Factory.insert(:form, user: user, team: team, name: "Contact")
+
+      first =
+        FormDelegate.Factory.insert(:submission,
+          form: form,
+          sender: "Ada",
+          moderation_status: :accepted,
+          fields: %{"email" => "ada@example.com", "message" => "Hello, \"world\""}
+        )
+
+      second =
+        FormDelegate.Factory.insert(:submission,
+          form: form,
+          sender: "=cmd()",
+          moderation_status: :accepted,
+          fields: %{"phone" => "+15550100", "message" => "@SUM(A1)"}
+        )
+
+      insert_attachment(second, "resume", "cv.pdf", 10)
+
+      FormDelegate.Factory.insert(:submission,
+        form: form,
+        sender: "Spammer",
+        moderation_status: :spam,
+        fields: %{"spam_only" => "x"}
+      )
+
+      {other_user, other_team, _membership} = FormDelegate.Factory.insert_user_with_membership()
+      other_form = FormDelegate.Factory.insert(:form, user: other_user, team: other_team)
+
+      FormDelegate.Factory.insert(:submission,
+        form: other_form,
+        moderation_status: :accepted,
+        fields: %{"other_team" => "secret"}
+      )
+
+      conn =
+        conn
+        |> authorize(jwt)
+        |> get(Routes.team_submission_export_path(conn, :export, team.id, view: "inbox"))
+
+      body = response(conn, 200)
+      [header | rows] = String.split(body, "\r\n", trim: true)
+
+      assert get_resp_header(conn, "content-type") == ["text/csv; charset=utf-8"]
+      assert [disposition] = get_resp_header(conn, "content-disposition")
+      assert disposition =~ ~r/^attachment; filename="submissions-\d{4}-\d{2}-\d{2}\.csv"$/
+
+      assert header ==
+               "Submission ID,Received at (UTC),Form,Status,Sender,email,message,phone,resume (files)"
+
+      assert length(rows) == 2
+
+      assert Enum.find(rows, &String.starts_with?(&1, first.id)) =~
+               ~s(,Contact,Inbox,Ada,ada@example.com,"Hello, ""world""",,)
+
+      # Values a spreadsheet would run as formulas are neutralised.
+      assert Enum.find(rows, &String.starts_with?(&1, second.id)) =~
+               ",Contact,Inbox,'=cmd(),,'@SUM(A1),'+15550100,cv.pdf"
+
+      refute body =~ "secret"
+      refute body =~ "Spammer"
+    end
+
+    @tag :as_inserted_user
+    test "applies form and search filters to CSV columns and rows across pages", %{
+      conn: conn,
+      jwt: jwt,
+      user: user,
+      team: team
+    } do
+      form = FormDelegate.Factory.insert(:form, user: user, team: team)
+      other = FormDelegate.Factory.insert(:form, user: user, team: team)
+      matches = FormDelegate.Factory.insert_list(2, :submission, form: form, sender: "Needle")
+      FormDelegate.Factory.insert(:submission, form: form, fields: %{"excluded" => "unrelated"})
+      hidden = FormDelegate.Factory.insert(:submission, form: other, sender: "Needle")
+      insert_attachment(hidden, "excluded_file", "private.pdf", 10)
+
+      [header | rows] =
+        conn
+        |> authorize(jwt)
+        |> get(Routes.team_submission_export_path(conn, :export, team.id), %{
+          "form" => [form.id],
+          "query" => "needle",
+          "page" => 2,
+          "page_size" => 1
+        })
+        |> response(200)
+        |> String.split("\r\n", trim: true)
+
+      assert header == "Submission ID,Received at (UTC),Form,Status,Sender,message"
+      ids = Enum.map(rows, fn row -> row |> String.split(",", parts: 2) |> hd() end)
+      assert Enum.sort(ids) == Enum.sort(Enum.map(matches, & &1.id))
+    end
+
+    @tag :as_inserted_user
+    test "quotes spreadsheet operators after whitespace in headers, values and file names", %{
+      conn: conn,
+      jwt: jwt,
+      user: user,
+      team: team
+    } do
+      form = FormDelegate.Factory.insert(:form, user: user, team: team)
+
+      submission =
+        FormDelegate.Factory.insert(:submission,
+          form: form,
+          sender: "  +1",
+          fields: %{" =2" => "\n-3", "message" => "  ordinary text"}
+        )
+
+      insert_attachment(submission, "file", " @4.txt", 7)
+
+      body =
+        conn
+        |> authorize(jwt)
+        |> get(Routes.team_submission_export_path(conn, :export, team.id))
+        |> response(200)
+
+      assert body =~ "Sender,' =2,message,file (files)\r\n"
+      assert body =~ ",'  +1,\"'\n-3\",  ordinary text,' @4.txt\r\n"
+    end
+
+    @tag :as_inserted_user
+    test "exports newline-delimited JSON", %{conn: conn, jwt: jwt, user: user, team: team} do
+      form = FormDelegate.Factory.insert(:form, user: user, team: team)
+
+      submission =
+        FormDelegate.Factory.insert(:submission, form: form, fields: %{"message" => "Hi"})
+
+      insert_attachment(submission, "file", "notes.txt", 7)
+
+      conn =
+        conn
+        |> authorize(jwt)
+        |> get(Routes.team_submission_export_path(conn, :export, team.id, format: "json"))
+
+      assert [line] = conn |> response(200) |> String.split("\n", trim: true)
+      assert get_resp_header(conn, "content-type") == ["application/x-ndjson; charset=utf-8"]
+
+      # Exclude member read state, integration settings and signed attachment URLs.
+      assert Jason.decode!(line) == %{
+               "id" => submission.id,
+               "received_at" => DateTime.to_iso8601(submission.inserted_at),
+               "status" => "review",
+               "sender" => submission.sender,
+               "body" => submission.body,
+               "fields" => %{"message" => "Hi"},
+               "form" => %{"id" => form.id, "name" => form.name},
+               "attachments" => [
+                 %{
+                   "field_name" => "file",
+                   "file_name" => "notes.txt",
+                   "file_size" => 7,
+                   "content_type" => "text/plain"
+                 }
+               ]
+             }
+    end
+
+    @tag :as_inserted_user
+    test "rejects bad filters, an unknown format and an export over the row limit", %{
+      conn: conn,
+      jwt: jwt,
+      user: user,
+      team: team
+    } do
+      form = FormDelegate.Factory.insert(:form, user: user, team: team)
+      FormDelegate.Factory.insert_list(2, :submission, form: form)
+
+      assert %{"error" => %{"type" => "INVALID_FORM_FILTER"}} =
+               conn
+               |> authorize(jwt)
+               |> get(Routes.team_submission_export_path(conn, :export, team.id), %{
+                 "form" => [form.id, "not-a-uuid"]
+               })
+               |> json_response(400)
+
+      assert %{"error" => %{"type" => "INVALID_EXPORT_FORMAT"}} =
+               conn
+               |> authorize(jwt)
+               |> get(Routes.team_submission_export_path(conn, :export, team.id, format: "xml"))
+               |> json_response(400)
+
+      previous = Application.fetch_env(:form_delegate, :export_row_limit)
+      Application.put_env(:form_delegate, :export_row_limit, 1)
+
+      on_exit(fn ->
+        case previous do
+          {:ok, limit} -> Application.put_env(:form_delegate, :export_row_limit, limit)
+          :error -> Application.delete_env(:form_delegate, :export_row_limit)
+        end
+      end)
+
+      assert %{"error" => %{"type" => "EXPORT_TOO_LARGE"}} =
+               conn
+               |> authorize(jwt)
+               |> get(Routes.team_submission_export_path(conn, :export, team.id))
+               |> json_response(400)
+    end
+
+    @tag :as_inserted_user
+    test "refuses another team's export", %{conn: conn, jwt: jwt} do
+      {_user, other_team, _membership} = FormDelegate.Factory.insert_user_with_membership()
+
+      conn =
+        conn
+        |> authorize(jwt)
+        |> get(Routes.team_submission_export_path(conn, :export, other_team.id))
+
+      assert conn.status in [403, 404]
+    end
+  end
+
+  describe "delete/3" do
+    setup [:use_local_storage]
+
+    @tag :as_inserted_user
+    test "removes the submission, its files and its storage usage", %{
+      conn: conn,
+      jwt: jwt,
+      user: user,
+      team: team,
+      storage_root: storage_root
+    } do
+      form = FormDelegate.Factory.insert(:form, user: user, team: team)
+      submission = FormDelegate.Factory.insert(:submission, form: form)
+      kept = FormDelegate.Factory.insert(:submission, form: form)
+      attachment = insert_attachment(submission, "file", "notes.txt", 7)
+      path = write_stored_file(storage_root, attachment)
+
+      team.id
+      |> BillingCounts.get_latest_billing_count_of_team()
+      |> Ecto.Changeset.change(submission_count: 2, storage_count: 7)
+      |> Repo.update!()
+
+      assert conn
+             |> authorize(jwt)
+             |> delete(Routes.team_submission_path(conn, :delete, team.id, submission.id))
+             |> response(204) == ""
+
+      refute Repo.get(Submission, submission.id)
+      refute Repo.get(Attachment, attachment.id)
+      refute File.exists?(path)
+
+      billing_count = BillingCounts.get_latest_billing_count_of_team(team.id)
+      assert billing_count.storage_count == 0
+      # Deleting does not give submission quota back.
+      assert billing_count.submission_count == 2
+
+      assert conn
+             |> authorize(jwt)
+             |> get(Routes.team_submission_path(conn, :index, team.id))
+             |> json_response(200)
+             |> submission_ids() == [kept.id]
+    end
+
+    @tag :as_inserted_user
+    test "hides the submission at once and purges it in a job", %{
+      conn: conn,
+      jwt: jwt,
+      user: user,
+      team: team
+    } do
+      form = FormDelegate.Factory.insert(:form, user: user, team: team)
+      submission = FormDelegate.Factory.insert(:submission, form: form, sender: "Pending purge")
+      query = %{"query" => submission.sender}
+      assert [%Submission{}] = Submissions.list_search_submissions_of_user(user, query).entries
+
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        conn
+        |> authorize(jwt)
+        |> delete(Routes.team_submission_path(conn, :delete, team.id, submission.id))
+        |> response(204)
+
+        assert_enqueued(
+          worker: FormDelegate.Jobs.PurgeSubmission,
+          args: %{submission_id: submission.id}
+        )
+
+        assert Repo.get(Submission, submission.id).deleted_at
+        assert Submissions.list_search_submissions_of_user(user, query).entries == []
+        assert Submissions.mark_read(team, user, [submission.id], true) == 0
+        assert %{review: 0} = Submissions.view_counts(team, user)
+
+        activity =
+          conn
+          |> authorize(jwt)
+          |> get(Routes.team_submission_recent_activity_path(conn, :recent_activity, team.id))
+          |> json_response(200)
+
+        assert %{"submission_count" => 0} =
+                 activity_for(activity, DateTime.to_date(submission.inserted_at))
+
+        assert_error_sent 404, fn ->
+          conn
+          |> authorize(jwt)
+          |> get(Routes.team_submission_path(conn, :show, team.id, submission.id))
+        end
+
+        assert_error_sent 404, fn ->
+          conn
+          |> authorize(jwt)
+          |> delete(Routes.team_submission_path(conn, :delete, team.id, submission.id))
+        end
+
+        assert conn
+               |> authorize(jwt)
+               |> get(Routes.team_submission_path(conn, :index, team.id))
+               |> json_response(200)
+               |> submission_ids() == []
+
+        assert conn
+               |> authorize(jwt)
+               |> get(Routes.team_submission_export_path(conn, :export, team.id))
+               |> response(200)
+               |> String.split("\r\n", trim: true)
+               |> length() == 1
+
+        # A delivery queued before the delete finds nothing to send.
+        assert :ok =
+                 perform_job(FormDelegate.Jobs.SubmissionIntegrations, %{
+                   submission_id: submission.id
+                 })
+
+        assert :ok =
+                 perform_job(FormDelegate.Jobs.PurgeSubmission, %{submission_id: submission.id})
+      end)
+
+      refute Repo.get(Submission, submission.id)
+    end
+
+    @tag :as_inserted_user
+    test "retains the purge records on storage failure and releases usage only once", %{
+      conn: conn,
+      jwt: jwt,
+      user: user,
+      team: team,
+      storage_root: root
+    } do
+      form = FormDelegate.Factory.insert(:form, user: user, team: team, submission_count: 2)
+      [submission, kept] = FormDelegate.Factory.insert_list(2, :submission, form: form)
+      attachment = insert_attachment(submission, "file", "notes.txt", 7)
+      insert_attachment(kept, "file", "retained.txt", 5)
+
+      team.id
+      |> BillingCounts.get_latest_billing_count_of_team()
+      |> Ecto.Changeset.change(submission_count: 2, storage_count: 12)
+      |> Repo.update!()
+
+      # A directory in place of the stored file makes File.rm/1 fail reliably.
+      path = stored_file_path(root, attachment)
+      File.mkdir_p!(path)
+      args = %{submission_id: submission.id}
+      bulk_path = Routes.team_submission_bulk_delete_path(conn, :bulk_delete, team.id)
+
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        delete_batch = fn ->
+          conn
+          |> authorize(jwt)
+          |> post(bulk_path, %{ids: [submission.id, submission.id]})
+          |> json_response(200)
+        end
+
+        assert %{"deleted" => 1} = delete_batch.()
+
+        assert {:error, :attachment_delete_failed} =
+                 perform_job(FormDelegate.Jobs.PurgeSubmission, args)
+
+        assert Repo.get!(Submission, submission.id).deleted_at
+        assert Repo.get(Attachment, attachment.id)
+        assert %{"deleted" => 0} = delete_batch.()
+        assert Repo.reload!(form).submission_count == 1
+
+        assert %{submission_count: 2, storage_count: 5} =
+                 BillingCounts.get_latest_billing_count_of_team(team.id)
+
+        assert {:ok, %{submission_count: 2, storage_count: 5}} =
+                 BillingCounts.reconcile_current_period(team.id)
+
+        File.rmdir!(path)
+        write_stored_file(root, attachment)
+        assert :ok = perform_job(FormDelegate.Jobs.PurgeSubmission, args)
+        refute File.exists?(path)
+        refute Repo.get(Attachment, attachment.id)
+        refute Repo.get(Submission, submission.id)
+        assert Repo.get(Submission, kept.id)
+      end)
+    end
+
+    @tag :as_inserted_admin
+    test "does not report a wrong-team delete as successful for a site admin", %{
+      conn: conn,
+      jwt: jwt,
+      team: team
+    } do
+      foreign = FormDelegate.Factory.insert(:submission)
+
+      conn
+      |> authorize(jwt)
+      |> delete(Routes.team_submission_path(conn, :delete, team.id, foreign.id))
+      |> response(403)
+
+      assert is_nil(Repo.reload!(foreign).deleted_at)
+    end
+
+    @tag :as_inserted_user
+    test "refuses to delete another team's submission", %{conn: conn, jwt: jwt, team: team} do
+      {other_user, other_team, _membership} = FormDelegate.Factory.insert_user_with_membership()
+      other_form = FormDelegate.Factory.insert(:form, user: other_user, team: other_team)
+      submission = FormDelegate.Factory.insert(:submission, form: other_form)
+
+      conn =
+        conn
+        |> authorize(jwt)
+        |> delete(Routes.team_submission_path(conn, :delete, team.id, submission.id))
+
+      assert conn.status == 403
+      assert is_nil(Repo.get(Submission, submission.id).deleted_at)
+    end
+  end
+
+  describe "bulk_delete/3" do
+    @tag :as_inserted_user
+    test "a non-billing member deletes only the team's submissions and each just once", %{
+      conn: conn,
+      jwt: jwt,
+      user: user
+    } do
+      {owner, team, _} = FormDelegate.Factory.insert_user_with_membership()
+      Repo.insert!(%FormDelegate.Memberships.Membership{user_id: user.id, team_id: team.id})
+
+      form = FormDelegate.Factory.insert(:form, user: owner, team: team, submission_count: 3)
+      other = FormDelegate.Factory.insert(:form, user: owner, team: team, submission_count: 1)
+      [first, second, kept] = FormDelegate.Factory.insert_list(3, :submission, form: form)
+      third = FormDelegate.Factory.insert(:submission, form: other)
+
+      {other_user, other_team, _membership} = FormDelegate.Factory.insert_user_with_membership()
+      other_form = FormDelegate.Factory.insert(:form, user: other_user, team: other_team)
+      foreign = FormDelegate.Factory.insert(:submission, form: other_form)
+
+      event = [:form_delegate, :submission, :deleted]
+      ref = :telemetry_test.attach_event_handlers(self(), [event])
+      on_exit(fn -> :telemetry.detach(ref) end)
+
+      response =
+        conn
+        |> authorize(jwt)
+        |> post(Routes.team_submission_bulk_delete_path(conn, :bulk_delete, team.id), %{
+          ids: [first.id, first.id, second.id, third.id, foreign.id, "not-a-uuid"]
+        })
+        |> json_response(200)
+
+      assert response == %{"deleted" => 3}
+      refute Repo.get(Submission, first.id)
+      refute Repo.get(Submission, second.id)
+      refute Repo.get(Submission, third.id)
+      assert Repo.get(Submission, kept.id)
+      assert is_nil(Repo.get(Submission, foreign.id).deleted_at)
+      assert Repo.reload!(form).submission_count == 1
+      assert Repo.reload!(other).submission_count == 0
+
+      assert_received {^event, ^ref, %{count: 3}, metadata}
+      assert metadata.team_id == team.id
+      assert metadata.actor_id == user.id
+
+      assert Map.new(Enum.zip(metadata.submission_ids, metadata.form_ids)) ==
+               %{first.id => form.id, second.id => form.id, third.id => other.id}
+
+      assert Map.drop(metadata, [:team_id, :actor_id, :submission_ids, :form_ids]) == %{}
+    end
+
+    @tag :as_inserted_user
+    test "refuses a bulk delete against a team the actor has not joined", %{conn: conn, jwt: jwt} do
+      form = FormDelegate.Factory.insert(:form)
+      submission = FormDelegate.Factory.insert(:submission, form: form)
+
+      conn
+      |> authorize(jwt)
+      |> post(Routes.team_submission_bulk_delete_path(conn, :bulk_delete, form.team_id), %{
+        ids: [submission.id]
+      })
+      |> response(404)
+
+      assert is_nil(Repo.reload!(submission).deleted_at)
+    end
+
+    @tag :as_inserted_user
+    test "rejects more than 100 ids and a missing list", %{conn: conn, jwt: jwt, team: team} do
+      path = Routes.team_submission_bulk_delete_path(conn, :bulk_delete, team.id)
+      ids = for _ <- 1..101, do: Ecto.UUID.generate()
+
+      for params <- [%{ids: ids}, %{}] do
+        assert %{"error" => %{"type" => "INVALID_BULK_DELETE"}} =
+                 conn |> authorize(jwt) |> post(path, params) |> json_response(400)
+      end
+    end
+  end
+
   describe "without logged in user" do
     test "requires user authentication on all actions", %{conn: conn} do
       team_id = Ecto.UUID.generate()
@@ -1134,6 +1641,11 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
           get(conn, Routes.submission_path(conn, :index)),
           get(conn, Routes.submission_path(conn, :show, "1")),
           get(conn, Routes.team_submission_path(conn, :index, team_id), %{summary: "counts"}),
+          get(conn, Routes.team_submission_export_path(conn, :export, team_id)),
+          delete(conn, Routes.team_submission_path(conn, :delete, team_id, Ecto.UUID.generate())),
+          post(conn, Routes.team_submission_bulk_delete_path(conn, :bulk_delete, team_id), %{
+            ids: [Ecto.UUID.generate()]
+          }),
           put(conn, Routes.team_submission_read_path(conn, :read, team_id), %{ids: [], read: true}),
           get(conn, Routes.team_submission_recent_activity_path(conn, :recent_activity, team_id)),
           get(conn, Routes.submission_recent_activity_path(conn, :recent_activity))
@@ -1152,6 +1664,53 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
     form = FormDelegate.Factory.insert(:form, user: user, team: team)
 
     {:ok, form: form}
+  end
+
+  defp insert_attachment(submission, field_name, file_name, file_size) do
+    Repo.insert!(%Attachment{
+      submission_id: submission.id,
+      field_name: field_name,
+      file: %{file_name: file_name, updated_at: nil},
+      file_name: file_name,
+      file_size: file_size,
+      content_type: "text/plain"
+    })
+  end
+
+  defp use_local_storage(_context) do
+    root =
+      Path.join(System.tmp_dir!(), "formdelegate-delete-#{System.unique_integer([:positive])}")
+
+    File.mkdir_p!(root)
+    options = [storage: Waffle.Storage.Local, storage_dir_prefix: root, asset_host: nil]
+    previous = Enum.map(options, fn {key, _} -> {key, Application.fetch_env(:waffle, key)} end)
+    Enum.each(options, fn {key, value} -> Application.put_env(:waffle, key, value) end)
+
+    on_exit(fn ->
+      Enum.each(previous, fn
+        {key, {:ok, value}} -> Application.put_env(:waffle, key, value)
+        {key, :error} -> Application.delete_env(:waffle, key)
+      end)
+
+      File.rm_rf!(root)
+    end)
+
+    {:ok, storage_root: root}
+  end
+
+  defp write_stored_file(root, attachment) do
+    path = stored_file_path(root, attachment)
+    File.mkdir_p!(Path.dirname(path))
+    File.write!(path, "stored")
+    path
+  end
+
+  defp stored_file_path(root, attachment) do
+    Path.join([
+      root,
+      FormDelegate.Uploaders.SubmissionAttachment.storage_dir(:original, {nil, attachment}),
+      attachment.file_name
+    ])
   end
 
   defp restrict_form(form, hosts) do

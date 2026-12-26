@@ -112,6 +112,8 @@ defmodule FormDelegateWeb.Router do
       get "/recent_activity", SubmissionController, :recent_activity,
         as: :team_submission_recent_activity
 
+      get "/export", SubmissionController, :export, as: :team_submission_export
+      post "/bulk-delete", SubmissionController, :bulk_delete, as: :team_submission_bulk_delete
       put "/read", SubmissionController, :read, as: :team_submission_read
       patch "/:id/ham", SubmissionController, :ham, as: :team_submission_ham
       put "/:id/ham", SubmissionController, :ham, as: :team_submission_ham
@@ -120,7 +122,7 @@ defmodule FormDelegateWeb.Router do
     end
 
     resources "/teams/:team_id/submissions", SubmissionController,
-      only: [:index, :show],
+      only: [:index, :show, :delete],
       as: :team_submission
 
     post "/stripe/checkout-sessions", StripeController, :create_checkout_session,

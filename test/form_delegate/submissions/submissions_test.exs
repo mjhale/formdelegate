@@ -4,7 +4,7 @@ defmodule FormDelegate.SubmissionsTest do
   import FormDelegate.Factory
 
   alias FormDelegate.Submissions
-  alias FormDelegate.Submissions.Submission
+  alias FormDelegate.Submissions.{Moderation, SpamClassifier, Submission}
 
   test "activity uses UTC dates when the database timezone crosses the date boundary" do
     now = DateTime.utc_now()
@@ -42,6 +42,22 @@ defmodule FormDelegate.SubmissionsTest do
 
     assert Repo.reload!(form).submission_count == 2
     assert Repo.reload!(other_form).submission_count == 0
+  end
+
+  test "submissions awaiting purge cannot be classified or trigger duplicate and burst holds" do
+    form = insert(:form)
+    current = insert(:submission, form: form, sender_ip: "192.0.2.1", moderation_status: :pending)
+
+    [deleted | _] =
+      insert_list(10, :submission,
+        form: form,
+        sender_ip: current.sender_ip,
+        content_fingerprint: SpamClassifier.fingerprint(current),
+        deleted_at: DateTime.utc_now()
+      )
+
+    assert {:ok, %{moderation_status: :accepted}} = Moderation.classify(current)
+    assert {:error, :not_found} = Moderation.classify(deleted)
   end
 
   test "invalid submissions do not increment the form count" do

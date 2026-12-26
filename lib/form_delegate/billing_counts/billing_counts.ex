@@ -82,6 +82,22 @@ defmodule FormDelegate.BillingCounts do
     )
   end
 
+  @doc """
+  Runs `fun`, which deletes these submissions, and releases the storage their
+  attachments used. Submission usage is not given back: it never decreases
+  within a billing period.
+  """
+  def delete_submissions_with_usage(team_id, %Plan{} = plan, submission_ids, fun)
+      when is_list(submission_ids) and is_function(fun, 0) do
+    track_usage_delta(
+      team_id,
+      plan,
+      fn -> %{storage_count: -storage_count_for_submissions(team_id, submission_ids)} end,
+      fun,
+      check_limits?: false
+    )
+  end
+
   def create_submission_with_usage(team_id, %Plan{} = plan, attachments, fun)
       when is_function(fun, 0) do
     track_usage_delta(
@@ -413,7 +429,29 @@ defmodule FormDelegate.BillingCounts do
         on: submission.id == attachment.submission_id,
         join: form in Form,
         on: form.id == submission.form_id,
-        where: form.team_id == ^team_id,
+        where: form.team_id == ^team_id and is_nil(submission.deleted_at),
+        select: fragment("COALESCE(sum(?), 0)", attachment.file_size)
+    ) || 0
+  end
+
+  defp storage_count_for_submissions(team_id, submission_ids) do
+    uuids =
+      Enum.flat_map(submission_ids, fn id ->
+        case Ecto.UUID.cast(id) do
+          {:ok, uuid} -> [uuid]
+          :error -> []
+        end
+      end)
+
+    Repo.one(
+      from attachment in Attachment,
+        join: submission in Submission,
+        on: submission.id == attachment.submission_id,
+        join: form in Form,
+        on: form.id == submission.form_id,
+        where:
+          form.team_id == ^team_id and submission.id in ^uuids and
+            is_nil(submission.deleted_at),
         select: fragment("COALESCE(sum(?), 0)", attachment.file_size)
     ) || 0
   end
@@ -423,7 +461,7 @@ defmodule FormDelegate.BillingCounts do
       from attachment in Attachment,
         join: submission in Submission,
         on: submission.id == attachment.submission_id,
-        where: submission.form_id == ^form_id,
+        where: submission.form_id == ^form_id and is_nil(submission.deleted_at),
         select: fragment("COALESCE(sum(?), 0)", attachment.file_size)
     ) || 0
   end

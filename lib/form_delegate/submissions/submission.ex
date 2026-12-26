@@ -23,6 +23,9 @@ defmodule FormDelegate.Submissions.Submission do
     field :reviewed_by_id, :integer
     field :integrations_enqueued_at, :utc_datetime_usec
 
+    # Set when a member deletes it. The row waits only for its files to be purged.
+    field :deleted_at, :utc_datetime_usec
+
     field :flagged_at, :naive_datetime
 
     field :sender_ip, :string
