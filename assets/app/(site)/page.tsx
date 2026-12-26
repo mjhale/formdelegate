@@ -9,6 +9,7 @@ import { headingClass, wrapClass } from './_components/home/styles';
 import FeatureCards from './_components/featureCards';
 import HeroArt from './_components/heroArt';
 import Pipeline from './_components/pipeline';
+import InboxArt from './_components/home/inboxArt';
 import SampleInbox from './_components/home/sampleInbox';
 
 import './_components/home/home.css';
@@ -84,6 +85,7 @@ export default function IndexPage() {
             <p className="col-start-1 mt-3.5 max-w-[650px] text-[18px] leading-[1.45] max-[768px]:mt-3 max-[768px]:text-[16px] max-[768px]:text-balance max-[620px]:col-span-full">
               Open a sample request and preview a reply.
             </p>
+            <InboxArt />
           </div>
           <SampleInbox key={visit} />
         </div>

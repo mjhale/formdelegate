@@ -16,3 +16,49 @@ body:has(.fd-home dialog:modal) {
     transition: none !important;
   }
 }
+
+/* File one request at a time behind the tray. */
+@media (prefers-reduced-motion: no-preference) {
+  .fd-home .inbox-art[data-arrival='playing'] {
+    --drop-time: 600ms;
+  }
+  .fd-home .relay-slip {
+    --release: translate(10px, -76px) rotate(6deg);
+  }
+  .fd-home .stems-slip {
+    --release: translate(-7px, -80px) rotate(-6deg);
+  }
+  .fd-home .inbox-art[data-arrival='ready'] .request-slip {
+    opacity: 0;
+  }
+  .fd-home .inbox-art[data-arrival='playing'] .request-slip {
+    transform-box: fill-box;
+    transform-origin: 50% 80%;
+    animation: file-request var(--drop-time) backwards;
+  }
+  /* The second sheet waits for the first to land and settle. */
+  .fd-home .inbox-art[data-arrival='playing'] .stems-slip {
+    animation-delay: calc(var(--drop-time) + 140ms);
+  }
+  @keyframes file-request {
+    0% {
+      opacity: 0;
+      transform: var(--release);
+      animation-timing-function: cubic-bezier(0.36, 0.04, 0.68, 0.39);
+    }
+    16% {
+      opacity: 1;
+    }
+    67% {
+      transform: translateY(4px);
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.35, 1);
+    }
+    83% {
+      transform: translateY(-1.5px);
+      animation-timing-function: ease-in-out;
+    }
+    100% {
+      transform: translateY(0);
+    }
+  }
+}

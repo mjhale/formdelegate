@@ -126,3 +126,69 @@ for (const action of ['Preview reply']) {
     }
   );
 }
+
+test('requests land in order once, then replay on hover or keyboard', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const tray = page.locator('.inbox-art');
+  const replay = page.getByRole('button', {
+    name: 'Replay the inbox animation',
+  });
+  await expect(tray).toHaveAttribute('data-arrival', 'ready');
+  await expect(replay).toBeHidden();
+  await tray.evaluate((svg) => {
+    svg.addEventListener('animationstart', ({ target }) => {
+      const slip = target as SVGElement;
+      svg.setAttribute(
+        'data-history',
+        (svg.getAttribute('data-history') ?? '') +
+          (slip.classList.contains('relay-slip') ? 'L' : 'B')
+      );
+    });
+  });
+  await tray.scrollIntoViewIfNeeded();
+  await expect(tray).toHaveAttribute('data-arrival', 'idle');
+  await expect(tray).toHaveAttribute('data-history', 'LB');
+  await page.getByRole('heading', { level: 1 }).scrollIntoViewIfNeeded();
+  await expect(tray).not.toBeInViewport();
+  await tray.scrollIntoViewIfNeeded();
+  await expect(tray).toBeInViewport();
+  await expect(tray).toHaveAttribute('data-arrival', 'idle');
+  await replay.hover();
+  await expect(tray).toHaveAttribute('data-arrival', 'playing');
+  await expect(tray).toHaveAttribute('data-arrival', 'idle');
+  await replay.press('Enter');
+  await expect(tray).toHaveAttribute('data-history', 'LBLBLB');
+});
+
+test('a tap replays both requests and reduced motion keeps them still', async ({
+  browser,
+  baseURL,
+}) => {
+  const page = await browser.newPage({
+    baseURL,
+    hasTouch: true,
+    viewport: { width: 375, height: 700 },
+  });
+  try {
+    await page.goto('/');
+    const tray = page.locator('.inbox-art');
+    const replay = page.getByRole('button', {
+      name: 'Replay the inbox animation',
+    });
+    await tray.scrollIntoViewIfNeeded();
+    await expect(tray).toHaveAttribute('data-arrival', 'idle');
+    await replay.tap();
+    await expect(tray).toHaveAttribute('data-arrival', 'playing');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(replay).toHaveCount(0);
+    for (const name of ['relay', 'stems']) {
+      const slip = tray.locator('.' + name + '-slip');
+      await expect(slip).toHaveCSS('opacity', '1');
+      await expect(slip).toHaveCSS('animation-name', 'none');
+    }
+  } finally {
+    await page.close();
+  }
+});
