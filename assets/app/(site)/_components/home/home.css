@@ -242,3 +242,78 @@ body:has(.fd-home dialog:modal) {
     transform: translateY(2px);
   }
 }
+
+/* The active underline drives the five-second rotation. */
+@media (scripting: none) {
+  .fd-home .idea-tools {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Until the first layout has been observed, paint only the inbox line.
+     WebKit can otherwise transition all six from visible on a cold load. */
+  .fd-home .ideas[data-visible] .idea {
+    transition:
+      opacity 240ms 120ms ease-out,
+      transform 340ms 100ms cubic-bezier(0.2, 0.72, 0.2, 1);
+  }
+  .fd-home .ideas[data-visible] .idea[inert] {
+    transform: translateY(0.48em);
+    transition:
+      opacity 140ms ease-in,
+      visibility 0s 140ms,
+      transform 0s 150ms;
+  }
+  .fd-home .ideas[data-visible] .idea-marks svg {
+    transition: transform 330ms cubic-bezier(0.2, 0.9, 0.28, 1.35);
+  }
+  .fd-home .idea-clock {
+    animation: read-example 5s linear both;
+  }
+  .fd-home .ideas:not([data-visible='true'][data-playing='true']) .idea-clock,
+  .fd-home .ideas p:focus-within + .idea-tools .idea-clock,
+  .fd-home .idea-marks:focus-within .idea-clock,
+  .fd-home:has(dialog:modal) .idea-clock {
+    animation-play-state: paused;
+  }
+  @media (width < 40rem) {
+    body:has(header nav[aria-label='Menu']) .fd-home .idea-clock {
+      animation-play-state: paused;
+    }
+  }
+  @media (hover: hover) {
+    .fd-home .ideas p:hover + .idea-tools .idea-clock {
+      animation-play-state: paused;
+    }
+  }
+  .fd-home .idea-marks input:checked + svg .groove {
+    animation: cue-record 0.8s ease-out;
+  }
+  .fd-home .idea-marks input:checked + svg .wink {
+    transform-origin: 8px 1px;
+    animation: wink 0.23s 0.48s ease-in-out;
+  }
+  .fd-home .idea-marks input:checked + svg .petals {
+    animation: quarter-turn 0.56s cubic-bezier(0.2, 0.72, 0.28, 1);
+  }
+  @keyframes read-example {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes cue-record {
+    from {
+      transform: rotate(-360deg);
+    }
+  }
+  @keyframes wink {
+    50% {
+      transform: scaleY(0.14);
+    }
+  }
+  @keyframes quarter-turn {
+    from {
+      transform: rotate(-90deg);
+    }
+  }
+}

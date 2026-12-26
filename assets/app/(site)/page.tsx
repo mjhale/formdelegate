@@ -16,7 +16,6 @@ import {
   linkClass,
   pillClass,
   smallActionClass,
-  exampleLinkClass,
   headingClass,
   wrapClass,
 } from './_components/home/styles';
@@ -24,6 +23,7 @@ import {
 import HeroArt from './_components/heroArt';
 import { Mechanism } from './_components/home/mechanism';
 import FilmPlayer from './_components/home/filmPlayer';
+import Ideas from './_components/home/ideas';
 import Showcase from './_components/home/showcase';
 import InboxArt from './_components/home/inboxArt';
 import SampleInbox from './_components/home/sampleInbox';
@@ -125,18 +125,7 @@ export default function IndexPage() {
                 no backend.
               </span>
             </h1>
-
-            <p className="mt-[26px] mb-8 max-w-[445px] text-[20px] leading-[1.55] text-pretty text-fd-muted max-[1101px]:max-w-[410px] max-[1101px]:text-[19px] max-[976px]:mt-5 max-[976px]:mb-6 max-[976px]:text-[17px] max-[831px]:mt-[18px] max-[831px]:mb-[22px] max-[831px]:text-[16px] max-[720px]:mb-6 max-[720px]:max-w-[413px] max-[720px]:text-[clamp(17px,4.4vw,19px)] max-[720px]:leading-[1.5] max-[356px]:text-[16px]">
-              Point your form at one URL. Get a{' '}
-              <a
-                className={exampleLinkClass}
-                href="#inbox"
-                onClick={() => open()}
-              >
-                searchable inbox
-              </a>{' '}
-              with spam filtering.
-            </p>
+            <Ideas showInbox={() => open()} />
             <div className="actions flex flex-wrap items-center gap-3.5 max-[976px]:gap-2.5 max-[831px]:gap-[7px] max-[720px]:gap-2.5 max-[390px]:gap-2">
               <Link
                 className={clsx(heroButtonClass, darkPillClass)}

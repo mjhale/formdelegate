@@ -1,9 +1,18 @@
+import type { Page } from '@playwright/test';
+
 import { expect, test } from '@playwright/test';
+
+async function openInteractiveHomepage(page: Page, url = '/') {
+  await page.goto(url);
+  // WebKit can fill the server-rendered search box before React handles input.
+  // The examples report visibility after the page's effects have run.
+  await expect(page.locator('.ideas')).toHaveAttribute('data-visible');
+}
 
 test('the inbox searches field names and values and resets on return', async ({
   page,
 }) => {
-  await page.goto('/');
+  await openInteractiveHomepage(page);
   const link = page.getByRole('link', { name: 'searchable inbox' });
   await link.click();
   await expect(page).toHaveURL(/#inbox$/);
@@ -33,7 +42,7 @@ test('the inbox searches field names and values and resets on return', async ({
 test('a sample reply stays on the page and returns focus to its opener', async ({
   page,
 }) => {
-  await page.goto('/');
+  await openInteractiveHomepage(page);
   await page.getByRole('button', { name: /Lena Ortiz/ }).click();
   const preview = page.getByRole('button', { name: 'Preview reply' });
   await preview.click();
@@ -56,7 +65,7 @@ test.describe('inbox rotation', () => {
   test('the default reply can be closed after rotating to portrait', async ({
     page,
   }) => {
-    await page.goto('/');
+    await openInteractiveHomepage(page);
     const reply = page.getByRole('button', { name: 'Preview reply' });
     await reply.tap();
     const close = page.getByRole('button', { name: 'Close reply preview' });
@@ -72,7 +81,7 @@ test.describe('inbox rotation', () => {
   test('selecting a low row reveals its sender and editing search keeps the list open', async ({
     page,
   }) => {
-    await page.goto('/');
+    await openInteractiveHomepage(page);
     const last = page.getByRole('button', { name: /Olive Reed/ });
     await last.evaluate((el) => el.scrollIntoView({ block: 'center' }));
     await last.tap();
@@ -177,7 +186,7 @@ test('a tap replays both requests and reduced motion keeps them still', async ({
     viewport: { width: 375, height: 700 },
   });
   try {
-    await page.goto('/');
+    await openInteractiveHomepage(page);
     const tray = page.locator('.inbox-art');
     const replay = page.getByRole('button', {
       name: 'Replay the inbox animation',
@@ -205,7 +214,7 @@ test('Make It Send loads only on demand, plays captions and returns focus', asyn
   page.on('request', (r) => {
     if (r.url().endsWith('.mp4')) movies.push(new URL(r.url()).pathname);
   });
-  await page.goto('/');
+  await openInteractiveHomepage(page);
   const watch = page.getByRole('button', { name: /Watch demo/ });
   await expect(watch).toBeVisible();
   await expect(page.locator('video')).toHaveCount(0);
@@ -247,7 +256,7 @@ for (const transcript of [false, true]) {
       (transcript ? 'with' : 'without') +
       ' the transcript',
     async ({ page }) => {
-      await page.goto('/');
+      await openInteractiveHomepage(page);
       await page.getByRole('button', { name: /Watch demo/ }).click();
       const film = page.getByRole('dialog');
       const expand = film.getByRole('button', {
@@ -277,7 +286,7 @@ for (const transcript of [false, true]) {
 test('seeking away from the end clears Replay and replaying keeps shortcuts active', async ({
   page,
 }) => {
-  await page.goto('/');
+  await openInteractiveHomepage(page);
   await page.getByRole('button', { name: /Watch demo/ }).click();
   const film = page.getByRole('dialog');
   const clip = film.locator('video');
@@ -304,7 +313,7 @@ test('the transcript leaves the controls reachable in short landscape windows', 
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 200 });
-  await page.goto('/');
+  await openInteractiveHomepage(page);
   await page.getByRole('button', { name: /Watch demo/ }).click();
   await page.getByRole('button', { name: /Show transcript/ }).click();
   await page
@@ -319,7 +328,7 @@ test('portrait phones get the square demo and a direct link to Lena', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 740 });
-  await page.goto('/');
+  await openInteractiveHomepage(page);
   await page.getByRole('searchbox').fill('gingham');
   await page.getByRole('button', { name: /Watch demo/ }).click();
   const film = page.getByRole('dialog', { name: 'Make It Send' });
@@ -365,7 +374,7 @@ test('the header and footer omit the two homepage section links', async ({
 test('the HTML example opens the AI setup chapter and restores focus', async ({
   page,
 }) => {
-  await page.goto('/#how-it-works');
+  await openInteractiveHomepage(page, '/#how-it-works');
   await expect(
     page.getByRole('heading', { name: 'From form to inbox.' })
   ).toBeInViewport();
@@ -396,7 +405,7 @@ test('the steps wait for a page scroll even when fully visible', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1200 });
-  await page.goto('/');
+  await openInteractiveHomepage(page);
   const steps = page.locator('#how-it-works .steps');
   const key = steps.locator('.send-key .keycap');
   await expect(steps).toBeInViewport({ ratio: 1 });
@@ -409,7 +418,7 @@ test('the steps wait for a page scroll even when fully visible', async ({
 test('the send key and replay button animate the press and bell', async ({
   page,
 }) => {
-  await page.goto('/');
+  await openInteractiveHomepage(page);
   const steps = page.locator('#how-it-works');
   const replay = steps.getByRole('button', {
     name: 'Replay the submission animation',
@@ -453,7 +462,7 @@ test('returning home preserves scroll until the next inquiry click', async ({
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 844, height: 320 });
-  await page.goto('/');
+  await openInteractiveHomepage(page);
   const inquiry = page.getByRole('button', { name: 'See the inquiry' });
   const sender = page.getByRole('heading', { name: 'bea@example.test' });
   await inquiry.click();
@@ -484,7 +493,7 @@ test('returning home preserves scroll until the next inquiry click', async ({
 test('both 24 Stems inquiry links open Bea’s complete order without prior filters', async ({
   page,
 }) => {
-  await page.goto('/');
+  await openInteractiveHomepage(page);
   const search = page.getByRole('searchbox');
   const order = page.getByRole('article', { name: 'bea@example.test' });
   for (const viaFilm of [false, true]) {
@@ -521,7 +530,7 @@ test('the phone customer case label sits between the headline and film', async (
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto('/#showcase');
+  await openInteractiveHomepage(page, '/#showcase');
   await expect(
     page.getByRole('heading', { name: /Two dozen poppies/ })
   ).toBeInViewport();
@@ -553,4 +562,127 @@ test('the phone customer case label sits between the headline and film', async (
   await expect(film.locator('video')).toHaveJSProperty('poster', selected);
   await film.getByRole('button', { name: 'Close film' }).click();
   await expect(poster).toBeFocused();
+});
+
+test('larger browser text keeps both control strips within the phone screen', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await openInteractiveHomepage(page);
+  await page.addStyleTag({ content: 'html { font-size: 24px !important; }' });
+  await expect(
+    page.getByRole('button', { name: 'Pause examples' })
+  ).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: /Watch demo/ }).click();
+  await expect(
+    page.getByRole('button', { name: 'Full screen', exact: true })
+  ).toBeInViewport({ ratio: 1 });
+});
+
+test('a hidden phone menu no longer pauses the desktop examples', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openInteractiveHomepage(page);
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  const timer = page.locator('.idea-clock');
+  await expect(timer).toHaveCSS('animation-play-state', 'paused');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(timer).toHaveCSS('animation-play-state', 'running');
+});
+
+test('examples rotate every five seconds and pause for readers and keyboard users', async ({
+  page,
+}) => {
+  await openInteractiveHomepage(page);
+  const inbox = page.getByRole('radio', { name: 'Searchable inbox' });
+  const wedding = page.getByRole('radio', { name: 'Wedding playlist' });
+  const crm = page.getByRole('radio', { name: 'CRM leads' });
+  const timer = page.locator('.idea-clock');
+  await expect(inbox).toBeChecked();
+  await expect(timer).toHaveCSS('animation-duration', '5s');
+  await page.getByRole('link', { name: 'searchable inbox' }).hover();
+  await expect(timer).toHaveCSS('animation-play-state', 'paused');
+  await page.mouse.move(1, 1);
+  await expect(timer).toHaveCSS('animation-play-state', 'running');
+  await expect(wedding).toBeChecked({ timeout: 8000 });
+  await page.getByRole('button', { name: 'Pause examples' }).click();
+  await expect(timer).toHaveCSS('animation-play-state', 'paused');
+  await wedding.press('ArrowRight');
+  await expect(crm).toBeChecked();
+  await expect(page.locator('.idea:not([inert])')).toContainText(
+    'Send new leads straight to your CRM.'
+  );
+  await page.getByRole('button', { name: 'Play examples' }).click();
+  await expect(timer).toHaveCSS('animation-play-state', 'running');
+  await page.getByRole('button', { name: /Watch demo/ }).click();
+  await expect(timer).toHaveCSS('animation-play-state', 'paused');
+});
+
+test.describe('320px hero', () => {
+  test.use({
+    viewport: { width: 320, height: 568 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  test('rapid selections have 44px targets and keep both calls to action still', async ({
+    page,
+  }) => {
+    await openInteractiveHomepage(page);
+    await page.evaluate(() => document.fonts.ready);
+    const choices = page.getByRole('radio');
+    await expect(choices).toHaveCount(6);
+    const actions = page.locator('.headline .actions');
+    const before = await actions.boundingBox();
+    const controls = page.locator('.idea-tools input, .idea-tools button');
+    await expect(controls).toHaveCount(7);
+    for (const box of await controls.evaluateAll((items) =>
+      items.map((item) => item.getBoundingClientRect().toJSON())
+    )) {
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(320);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    for (const radio of await choices.all()) {
+      await radio.tap();
+      await expect(radio).toBeChecked();
+      expect(await actions.boundingBox()).toEqual(before);
+    }
+    await expect(page.locator('.idea:not([inert])')).toContainText(
+      'Find Bea’s order by its gingham bow.'
+    );
+    await expect(
+      page.getByRole('button', { name: 'Play examples' })
+    ).toBeVisible();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(page.locator('.idea-clock')).toHaveCSS(
+      'animation-name',
+      'none'
+    );
+    await expect(
+      page.getByRole('button', { name: 'Play examples' })
+    ).toBeHidden();
+    await choices.first().tap();
+    await expect(
+      page.getByRole('link', { name: 'searchable inbox' })
+    ).toBeVisible();
+  });
+});
+
+test.describe('first paint without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('only the inbox sentence is visible before hydration', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await expect(page.locator('.idea:visible')).toHaveCount(1);
+    await expect(page.locator('.idea:visible')).toHaveText(
+      'Get a searchable inbox with spam filtering.'
+    );
+    await expect(
+      page.getByRole('link', { name: 'searchable inbox' })
+    ).toHaveAttribute('href', '#inbox');
+    await expect(page.locator('.idea-tools')).toBeHidden();
+  });
 });
