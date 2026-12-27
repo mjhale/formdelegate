@@ -1,4 +1,4 @@
-// Inbox holds delivered submissions, Needs review holds the ones waiting for
+// Inbox holds accepted submissions, Needs review holds the ones waiting for
 // a decision, and Spam holds the ones caught as spam. Each submission is in
 // exactly one of them.
 export type SubmissionView = 'inbox' | 'review' | 'spam';
@@ -12,6 +12,8 @@ export const viewLabels = {
 export type SubmissionsSearchParams = {
   query?: string;
   view?: string;
+  delivery?: string;
+  teamId?: string;
   // The old address of the Needs review view.
   review?: string;
   page?: string;
@@ -47,7 +49,25 @@ export function setSubmissionView(
   const params = new URLSearchParams(currentParams);
   params.delete('review');
   params.delete('view');
-  if (view !== 'inbox') params.set('view', view);
+  if (view !== 'inbox') {
+    params.set('view', view);
+    params.delete('delivery');
+    params.delete('teamId');
+  }
+  params.delete('page');
+  return params;
+}
+
+export function setFailedDeliveryFilter(
+  currentParams: URLSearchParams,
+  enabled: boolean
+): URLSearchParams {
+  const params = new URLSearchParams(currentParams);
+  if (enabled) params.set('delivery', 'failed');
+  else {
+    params.delete('delivery');
+    params.delete('teamId');
+  }
   params.delete('page');
   return params;
 }
@@ -61,13 +81,19 @@ export function buildSubmissionApiSearchParams({
   query,
   formIds,
   view = 'inbox',
+  delivery,
 }: {
   page: number;
   query: string;
   formIds: string[];
   view?: SubmissionView;
+  delivery?: string | null;
 }): URLSearchParams {
   const params = new URLSearchParams({ view, page: page.toString() });
+
+  if (view === 'inbox' && delivery === 'failed') {
+    params.set('delivery', delivery);
+  }
 
   if (query) {
     params.set('query', query);

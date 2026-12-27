@@ -29,6 +29,7 @@ export async function GET(req: NextRequest) {
     page: 1,
     query: search.get('query') ?? '',
     formIds: search.getAll('form[]'),
+    delivery: search.get('delivery'),
     view: parseSubmissionView({
       view: search.get('view'),
       review: search.get('review'),

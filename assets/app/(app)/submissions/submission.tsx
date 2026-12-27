@@ -14,6 +14,7 @@ import { useOptimistic, useState } from 'react';
 import Link from 'next/link';
 import FormMark from '../_components/formMark';
 import { Button, ButtonAnchor } from '../_components/button';
+import DeliveryLog, { type DeliveryRetry } from './delivery';
 import LocalTime from './localTime';
 import { messageParts } from './messageParts';
 import ModerationDetails, {
@@ -82,6 +83,7 @@ export function useModeration() {
 
 export function SubmissionDetailsView({
   submission: s,
+  retry,
   formIndex,
   onApprove,
   onSpam,
@@ -92,6 +94,7 @@ export function SubmissionDetailsView({
   children,
 }: {
   submission: Submission;
+  retry: DeliveryRetry;
   formIndex?: number;
   onApprove?: ReviewAction;
   onSpam?: ReviewAction;
@@ -288,6 +291,7 @@ export function SubmissionDetailsView({
           </>
         )}
       </div>
+      <DeliveryLog submission={s} retry={retry} moderating={moderating} />
     </article>
   );
 }

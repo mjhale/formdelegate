@@ -2,7 +2,7 @@ import type { SubmissionsSearchParams } from './filterParams';
 import type { Metadata } from 'next';
 import type { ProfileContext } from 'utils/profile';
 
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { Suspense } from 'react';
 
@@ -13,7 +13,6 @@ import {
   parseSubmissionView,
   setSubmissionView,
   submissionsHref,
-  type SubmissionView,
 } from './filterParams';
 import { formFilterSummary } from './formFilterSummary';
 import {
@@ -27,6 +26,8 @@ import { getProfileContext } from 'utils/profile';
 import { serverApiHost } from 'utils/serverApiHost';
 
 import { textLinkClass } from '../../(site)/_components/formStyles';
+import { selectTeam } from '../actions';
+import { Button } from '../_components/button';
 import { SubmissionsSkeleton } from '../_components/skeletons';
 import UsageBanner from '../_components/usageBanner';
 
@@ -34,18 +35,9 @@ import Submissions from './submissions';
 
 async function fetchSubmissions(
   profileContext: ProfileContext,
-  page: number,
-  query: string,
-  formIds: string[],
-  view: SubmissionView
+  params: URLSearchParams
 ) {
   const { accessToken, selectedTeam } = profileContext;
-  const params = buildSubmissionApiSearchParams({
-    page,
-    query,
-    formIds,
-    view,
-  });
   const res = await fetch(
     `${serverApiHost}/v1/teams/${selectedTeam.id}/submissions?${params.toString()}`,
     {
@@ -93,9 +85,45 @@ async function SubmissionsContent({
   const currentPage = Number.isSafeInteger(page) && page > 0 ? page : 1;
   const view = parseSubmissionView(resolvedSearchParams);
   const selectedForms = parseSubmissionFormIds(resolvedSearchParams);
+  const params = buildSubmissionApiSearchParams({
+    page: currentPage,
+    query,
+    formIds: selectedForms,
+    view,
+    delivery: resolvedSearchParams?.delivery,
+  });
+  const failedOnly = params.has('delivery');
   const profileContext = await getProfileContext();
+  // An alert can name a different workspace. Confirm before switching so
+  // the sidebar, results and their actions all refer to the same team.
+  const alertTeam = failedOnly && resolvedSearchParams?.teamId;
+  if (alertTeam && alertTeam !== profileContext.selectedTeam.id) {
+    const membership = profileContext.profile.memberships.find(
+      ({ team }) => team.id === alertTeam
+    );
+    if (!membership) notFound();
+    return (
+      <section className="mx-auto max-w-lg px-5 py-10">
+        <h1 className="font-display text-3xl font-semibold">
+          Failed deliveries
+        </h1>
+        <p className="my-4 [overflow-wrap:anywhere]">
+          Switch to {membership.team.name} to view this alert.
+        </p>
+        <form action={selectTeam} className="flex flex-wrap items-center gap-4">
+          <input type="hidden" name="team_id" value={membership.team.id} />
+          <Button variant="primary" type="submit">
+            Switch workspace
+          </Button>
+          <Link className={textLinkClass} href="/submissions">
+            Stay in this inbox
+          </Link>
+        </form>
+      </section>
+    );
+  }
   const [result, forms, counts] = await Promise.all([
-    fetchSubmissions(profileContext, currentPage, query, selectedForms, view),
+    fetchSubmissions(profileContext, params),
     getFormNames(),
     getViewCounts(),
   ]);
@@ -120,11 +148,7 @@ async function SubmissionsContent({
   if (!result.data.length && currentPage > 1 && limit > 0) {
     const lastPage = Math.max(1, Math.ceil(total / limit));
     if (lastPage < currentPage) {
-      const params = buildSubmissionApiSearchParams({
-        page: 1,
-        query,
-        formIds: selectedForms,
-      });
+      if (alertTeam) params.set('teamId', alertTeam);
       redirect(
         submissionsHref(
           paginateSubmissionParams(setSubmissionView(params, view), lastPage)
@@ -136,8 +160,10 @@ async function SubmissionsContent({
     <Submissions
       key={JSON.stringify([
         profileContext.selectedTeam.id,
+        profileContext.profile.user.id,
         view,
         selectedForms,
+        failedOnly,
       ])}
       notice={
         <Suspense fallback={null}>
@@ -151,6 +177,7 @@ async function SubmissionsContent({
       currentPage={currentPage}
       currentUserId={profileContext.profile.user.id}
       view={view}
+      failedOnly={failedOnly}
       positionOffset={(currentPage - 1) * result.pagination.limit}
       repliesEnabled={process.env.FORMDELEGATE_ENABLE_INBOX_REPLIES === 'true'}
       submissions={result.data}

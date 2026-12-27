@@ -40,6 +40,137 @@ async function readForm(request) {
   return new URLSearchParams(await readBody(request));
 }
 
+const deliveryTargets = [
+  'hooks.example.test',
+  'Resend',
+  'new.example.test',
+  'crm.example.test',
+  'disabled.example.test',
+].map((destination_label, index) => ({
+  form_integration_id: `60606060-6060-4060-8060-60606060606${index}`,
+  integration_type: destination_label === 'Resend' ? 'email' : 'webhook',
+  destination_label,
+}));
+
+function receipt(id, target, fields = {}) {
+  return {
+    id,
+    integration_type: target.integration_type,
+    destination_label: target.destination_label,
+    state: 'pending',
+    attempts: 0,
+    max_attempts: 20,
+    last_attempt_at: null,
+    error_code: null,
+    response_status: null,
+    can_retry: false,
+    ...fields,
+  };
+}
+
+function addDeliveryFixtures(submissions) {
+  const [hooks, email, pending, crm, disabled] = deliveryTargets;
+  const last_attempt_at = '2026-12-01T12:15:00.000000Z';
+  const failed = {
+    state: 'failed',
+    attempts: 20,
+    last_attempt_at,
+    error_code: 'retries_exhausted',
+    response_status: 503,
+  };
+  const delivered = {
+    state: 'delivered',
+    attempts: 1,
+    last_attempt_at: '2026-12-01T10:00:05.000000Z',
+  };
+  submissions[0].deliveries = [
+    receipt(42, hooks, { ...failed, can_retry: true }),
+    receipt(43, email, delivered),
+    receipt(44, pending),
+    receipt(45, crm, {
+      state: 'retrying',
+      attempts: 2,
+      last_attempt_at,
+      error_code: 'timeout',
+    }),
+  ];
+  if (!submissions[1]) return;
+  submissions[1].deliveries = [receipt(null, hooks, { state: 'held' })];
+  // The paged mailbox has fifteen more matching submissions.
+  for (const [index, item] of submissions.slice(2).entries()) {
+    item.read = true;
+    item.deliveries = [
+      receipt(60 + index, hooks, {
+        ...failed,
+        can_retry: true,
+        retry_destination_label: 'updated.example.test',
+      }),
+    ];
+  }
+  submissions.push(
+    {
+      ...submissions[0],
+      id: '80808080-8080-4080-8080-808080808080',
+      sender: 'Mina Patel',
+      read: true,
+      deliveries: [receipt(48, email, delivered)],
+    },
+    {
+      ...submissions[0],
+      id: '70707070-7070-4070-8070-707070707070',
+      sender: 'Former customer',
+      data: { message: 'Previous destinations' },
+      read: true,
+      deliveries: [
+        receipt(46, disabled, failed),
+        receipt(
+          47,
+          { ...hooks, destination_label: 'removed.example.test' },
+          failed
+        ),
+      ],
+    }
+  );
+  submissions[0].form.submission_count = submissions.length;
+}
+
+function renderSubmission(submission) {
+  const { id, name } = submission.form;
+  const deliveries = (submission.deliveries ?? []).map((d) =>
+    viewOf(submission) !== 'inbox' && d.state !== 'delivered'
+      ? {
+          ...d,
+          state: 'held',
+          can_retry: false,
+          retry_destination_label: undefined,
+        }
+      : d
+  );
+  const delivery_state =
+    ['failed', 'held', 'retrying', 'pending', 'delivered'].find((state) =>
+      deliveries.some((d) => d.state === state)
+    ) ?? null;
+  return { ...submission, form: { id, name }, deliveries, delivery_state };
+}
+
+function deliverySummary(targets, submissions) {
+  const receipts = submissions.flatMap((s) => s.deliveries ?? []);
+  return targets.map((target) => {
+    const matches = receipts.filter(
+      (d) => d.destination_label === target.destination_label
+    );
+    return {
+      ...target,
+      last_success_at:
+        matches.find((d) => d.state === 'delivered')?.last_attempt_at ?? null,
+      // These fixtures retain the terminal attempt when a retry is queued.
+      last_failure_at:
+        matches.find((d) => d.error_code === 'retries_exhausted')
+          ?.last_attempt_at ?? null,
+    };
+  });
+}
+
 // Keep state across revalidations without sharing mutations between parallel tests.
 const mailboxes = new Map();
 function mailbox(token, teamId) {
@@ -112,8 +243,11 @@ function mailbox(token, teamId) {
         submission_count: 0,
       });
     }
+    const withDeliveries = notification || token.includes('-delivery-');
+    if (withDeliveries) addDeliveryFixtures(submissions);
     mailboxes.set(key, {
       forms,
+      destinations: new Map([[form.id, withDeliveries ? deliveryTargets : []]]),
       deletedForms: new Map(),
       generations: new Map(),
       submissions,
@@ -157,14 +291,18 @@ function listSubmissions(response, params, submissions, exporting = false) {
   }
   const view = params.get('view');
   const query = (params.get('query') ?? '').trim().toLowerCase();
-  const matches = submissions.filter(
-    (s) =>
-      (!view || viewOf(s) === view) &&
-      (!formIds.length || formIds.includes(s.form.id)) &&
-      [s.sender, JSON.stringify(s.data)].some((value) =>
-        value?.toLowerCase().includes(query)
-      )
-  );
+  const matches = submissions
+    .map(renderSubmission)
+    .filter(
+      (s) =>
+        (!view || viewOf(s) === view) &&
+        (params.get('delivery') !== 'failed' ||
+          s.delivery_state === 'failed') &&
+        (!formIds.length || formIds.includes(s.form.id)) &&
+        [s.sender, JSON.stringify(s.data)].some((value) =>
+          value?.toLowerCase().includes(query)
+        )
+    );
   if (exporting) {
     if (params.get('format') !== 'csv' || params.has('page'))
       return sendJson(response, 400, { error: { type: 'INVALID_EXPORT' } });
@@ -495,7 +633,8 @@ const server = createServer(async (request, response) => {
     return sendJson(response, 200, { data: [plan] });
   }
 
-  const [, , , teamId, resource, id, verdict] = url.pathname.split('/');
+  const [, , , teamId, resource, id, verdict, deliveryId, action] =
+    url.pathname.split('/');
   if (
     member &&
     url.pathname.startsWith('/v1/teams/') &&
@@ -579,7 +718,12 @@ const server = createServer(async (request, response) => {
       if (id && !form && !recovery)
         return sendJson(response, 404, { error: { type: 'PAGE_NOT_FOUND' } });
       if (request.method === 'GET') {
-        return sendJson(response, 200, { data: id ? form : forms });
+        if (!id) return sendJson(response, 200, { data: forms });
+        const delivery_summary = deliverySummary(
+          box.destinations.get(form.id) ?? [],
+          submissions.filter((s) => s.form === form)
+        );
+        return sendJson(response, 200, { data: { ...form, delivery_summary } });
       }
       if (request.method === 'DELETE' && form) {
         const generation = (generations.get(id) ?? 0) + 1;
@@ -680,7 +824,37 @@ const server = createServer(async (request, response) => {
       }
       const submission = submissions.find((s) => s.id === id);
       if (submission && request.method === 'GET')
-        return sendJson(response, 200, { data: submission });
+        return sendJson(response, 200, { data: renderSubmission(submission) });
+      if (
+        request.method === 'POST' &&
+        verdict === 'deliveries' &&
+        action === 'retry'
+      ) {
+        const failure = (code, type) =>
+          sendJson(response, code, {
+            error: { code, type, message: 'Retry refused.' },
+          });
+        const delivery = submission?.deliveries?.find(
+          (d) => d.id !== null && String(d.id) === deliveryId
+        );
+        if (!delivery) return failure(404, 'PAGE_NOT_FOUND');
+        if (viewOf(submission) !== 'inbox')
+          return failure(409, 'SUBMISSION_HELD');
+        if (delivery.state !== 'failed')
+          return failure(409, 'DELIVERY_NOT_FAILED');
+        if (!delivery.can_retry)
+          return failure(
+            409,
+            delivery.id === 47 ? 'INTEGRATION_REMOVED' : 'INTEGRATION_DISABLED'
+          );
+        if (token.includes('-delivery-unavailable-'))
+          return failure(503, 'DELIVERY_RETRY_UNAVAILABLE');
+        delivery.state = 'retrying';
+        delivery.can_retry = false;
+        delete delivery.retry_destination_label;
+        response.writeHead(202);
+        return response.end();
+      }
       if (
         submission &&
         request.method === 'PUT' &&
@@ -691,8 +865,16 @@ const server = createServer(async (request, response) => {
         submission.reviewed_at = new Date().toISOString();
         submission.reviewed_by_id = 202;
         submission.flagged_at = spam ? submission.reviewed_at : null;
-        if (!spam) submission.read = true;
-        return sendJson(response, 200, { data: submission });
+        if (!spam) {
+          submission.read = true;
+          for (const delivery of submission.deliveries ?? []) {
+            if (delivery.id === null) {
+              delivery.id = 49;
+              delivery.state = 'pending';
+            }
+          }
+        }
+        return sendJson(response, 200, { data: renderSubmission(submission) });
       }
     }
   }

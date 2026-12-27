@@ -35,14 +35,18 @@ async function EditForm({ params }: { params: Promise<{ formId: string }> }) {
   const [form, forms] = await Promise.all([fetchForm(formId), getFormNames()]);
   if (!form) notFound();
 
+  // Delivery activity can change independently of unsaved form edits.
+  const { delivery_summary, ...settings } = form;
   return (
     <>
       {/* Saved server changes must replace Activity-preserved form defaults. */}
       <Form
-        key={JSON.stringify(form)}
-        form={form}
+        key={JSON.stringify(settings)}
+        form={settings}
         forms={forms}
-        overview={<FormOverview form={form} />}
+        overview={
+          <FormOverview form={settings} deliveries={delivery_summary} />
+        }
         after={<DeleteFormSection formId={form.id} formName={form.name} />}
         saveFormAction={updateForm}
         reverifyEmailIntegrationAction={reverifyEmailIntegration}

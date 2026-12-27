@@ -72,7 +72,7 @@ describe('submission moderation', () => {
       })
     );
     assert.match(markup, /aria-label="Spam review"/);
-    assert.match(markup, /Email delivery is on hold/);
+    assert.match(markup, /Delivery is on hold/);
     assert.match(markup, /choose Approve/);
     assert.match(markup, /Promotional or prize solicitation language/);
     assert.match(markup, /not a probability/);
@@ -96,5 +96,18 @@ describe('submission moderation', () => {
     assert.match(markup, /Original assessment: spam/);
     assert.match(markup, /will not resend completed deliveries/);
     assert.ok(!markup.includes('<script>'));
+  });
+
+  it('does not deny prior deliveries when a member marks an item as spam', () => {
+    const markup = renderToStaticMarkup(
+      createElement(ModerationDetails, {
+        submission: make({
+          moderation_status: 'spam',
+          delivery_state: 'delivered',
+        }),
+      })
+    );
+    assert.match(markup, /Further delivery is on hold/);
+    assert.doesNotMatch(markup, /Nothing was emailed/);
   });
 });

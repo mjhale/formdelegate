@@ -18,7 +18,13 @@ const dateOptions = {
 
 // What the form has received, above its settings: a line of numbers and the
 // newest submissions in its inbox.
-export default function FormOverview({ form }: { form: Form }) {
+export default function FormOverview({
+  form,
+  deliveries,
+}: {
+  form: Form;
+  deliveries: Form['delivery_summary'];
+}) {
   const warnings = protectionNotes(form).filter((note) => note.warning);
   return (
     <section aria-label="Form activity" className="mb-8">
@@ -45,7 +51,57 @@ export default function FormOverview({ form }: { form: Form }) {
         </p>
       )}
       <LatestSubmissions formId={form.id} />
+      {!!deliveries?.length && (
+        <section aria-label="Delivery history" className="mt-5 text-[13px]">
+          <h2 className="font-medium text-fd-slate">Delivery history</h2>
+          <ul className="mt-1 divide-y divide-fd-line border-y border-fd-line">
+            {deliveries.map((destination) => (
+              <li
+                key={destination.form_integration_id}
+                className="grid gap-x-4 gap-y-1 py-3 sm:grid-cols-3"
+              >
+                <span className="font-medium [overflow-wrap:anywhere]">
+                  {destination.integration_type === 'email'
+                    ? 'Email'
+                    : 'Webhook'}{' '}
+                  · {destination.destination_label}
+                </span>
+                <DeliveryTime
+                  label="Last success"
+                  value={destination.last_success_at}
+                />
+                <DeliveryTime
+                  label="Last failure"
+                  value={destination.last_failure_at}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </section>
+  );
+}
+
+function DeliveryTime({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | null;
+}) {
+  return (
+    <span className="flex flex-wrap gap-x-2 sm:flex-col">
+      <span className="text-fd-slate">{label}</span>
+      {value ? (
+        <LocalTime
+          dateTime={value}
+          options={{ ...dateOptions, hour: 'numeric', minute: '2-digit' }}
+        />
+      ) : (
+        'None recorded'
+      )}
+    </span>
   );
 }
 

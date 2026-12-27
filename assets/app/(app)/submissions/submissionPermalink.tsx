@@ -7,7 +7,9 @@ import {
   markRead,
   markSelectedAsHam,
   markSelectedAsSpam,
+  retryDelivery,
 } from './actions';
+import { useDeliveryRetry } from './delivery';
 import { useSetDetailView } from './detailView';
 import type { SubmissionView } from './filterParams';
 import { SubmissionDetailsView, useModeration } from './submission';
@@ -25,6 +27,7 @@ export default function SubmissionPermalink({
 }) {
   const setView = useSetDetailView();
   const { moderate, moderating } = useModeration();
+  const retry = useDeliveryRetry(retryDelivery.bind(null, teamId));
   const [keptUnread, setKeptUnread] = useState(false);
   const marked = useRef(false);
   useEffect(() => {
@@ -52,6 +55,7 @@ export default function SubmissionPermalink({
   return (
     <SubmissionDetailsView
       submission={submission}
+      retry={retry}
       currentUserId={currentUserId}
       moderating={moderating}
       onApprove={(data) => moderate(markSelectedAsHam.bind(null, teamId), data)}

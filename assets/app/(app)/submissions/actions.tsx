@@ -2,9 +2,66 @@
 
 import { revalidatePath, updateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { z } from 'zod';
 import { formsCacheTag } from 'utils/cacheTags';
 import { assertTeamMembership, getProfileContext } from 'utils/profile';
 import { serverApiHost } from 'utils/serverApiHost';
+import { submissionApiErrorType } from './submissionResponse';
+
+// Return only our own messages. A queued retry has an empty 202 response.
+export async function retryDelivery(
+  teamId: string,
+  submissionId: string,
+  deliveryId: number
+): Promise<string | null> {
+  const { accessToken, profile } = await getProfileContext();
+  assertTeamMembership(profile, teamId);
+  if (
+    !z.uuid().safeParse(submissionId).success ||
+    !Number.isSafeInteger(deliveryId) ||
+    deliveryId <= 0
+  ) {
+    return 'This delivery is unavailable.';
+  }
+
+  const response = await fetch(
+    `${serverApiHost}/v1/teams/${teamId}/submissions/${submissionId}/deliveries/${deliveryId}/retry`,
+    {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+    }
+  );
+  if (response.status === 202) {
+    updateTag(formsCacheTag(teamId));
+    revalidatePath('/submissions', 'layout');
+    return null;
+  }
+  if (response.status === 409 || response.status === 404) {
+    revalidatePath('/submissions', 'layout');
+  }
+  if (response.status === 401 || response.status === 403)
+    return 'You no longer have access to retry this delivery.';
+
+  switch (submissionApiErrorType(await response.json().catch(() => null))) {
+    case 'DELIVERY_NOT_FAILED':
+      return 'This delivery is no longer in the failed state.';
+    case 'SUBMISSION_HELD':
+      return 'Delivery is on hold until the submission is approved.';
+    case 'INTEGRATION_REMOVED':
+      return 'This destination has been removed.';
+    case 'INTEGRATION_DISABLED':
+      return 'Enable this destination before retrying.';
+    case 'PAGE_NOT_FOUND':
+      return 'This delivery is no longer available.';
+    case 'DELIVERY_RETRY_UNAVAILABLE':
+      return 'We couldn’t queue the retry. Try again later.';
+    default:
+      return 'We couldn’t confirm the retry. Refresh to check the delivery status.';
+  }
+}
 
 async function moderate(
   verdict: 'spam' | 'ham',

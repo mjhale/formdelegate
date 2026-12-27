@@ -1,13 +1,14 @@
 'use client';
 
 import type { FormFilterMetadata } from './formFilterSummary';
-import { Download, Search, X } from 'lucide-react';
+import { CircleAlert, Download, Search, X } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useDebouncedCallback } from 'use-debounce';
 
 import {
   searchSubmissionParams,
+  setFailedDeliveryFilter,
   setSubmissionFormFilters,
   setSubmissionView,
   submissionsHref,
@@ -35,6 +36,7 @@ export default function Toolbar({
   forms,
   summary,
   view,
+  failedOnly,
   reviewCount,
   unreadCount,
   onSelection,
@@ -43,6 +45,7 @@ export default function Toolbar({
   forms?: FormFilterMetadata[];
   summary?: string;
   view: SubmissionView;
+  failedOnly: boolean;
   reviewCount?: number;
   unreadCount?: number;
   onSelection: (value: Set<string> | null) => void;
@@ -52,9 +55,11 @@ export default function Toolbar({
   const formIds = params.getAll('form[]');
   const query = params.get('query') ?? '';
   const [searching, setSearching] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
   const showSearch = searching || !!query;
   // Another tab can change the workspace cookie while this inbox is open.
   const exportParams = new URLSearchParams({ teamId, view });
+  if (failedOnly) exportParams.set('delivery', 'failed');
   if (query) exportParams.set('query', query);
   for (const id of formIds) exportParams.append('form[]', id);
   function navigate(next: URLSearchParams) {
@@ -82,7 +87,7 @@ export default function Toolbar({
           : 'Inbox';
   return (
     <header className="shrink-0 app-bar:md:mb-4 min-[56rem]:mb-6 app-bar:border-b app-bar:border-fd-line app-bar:bg-white">
-      <div className="flex min-h-11 items-center gap-1 app-bar:min-h-12 app-bar:pl-3 app-bar:pr-1">
+      <div className="flex min-h-11 items-center gap-x-1 max-sm:flex-wrap app-bar:min-h-12 app-bar:pl-3 app-bar:pr-1">
         <h1 className="mr-auto truncate font-display text-4xl font-medium tracking-tight app-bar:sr-only">
           {title || 'Inbox'}
         </h1>
@@ -113,15 +118,43 @@ export default function Toolbar({
           </button>
         </div>
         {/* The sidebar's form list is the filter where the sidebar shows. */}
-        <div className="hidden min-w-0 max-w-[28%] app-bar:block">
-          <FormFilterPicker
-            key={formIds.join(':')}
-            forms={forms}
-            summary={summary}
-            selectedFormIds={formIds}
-            onApply={chooseForms}
-            onClear={() => chooseForms([])}
-          />
+        <div
+          className={
+            view === 'inbox'
+              ? 'flex min-w-0 items-center gap-3 max-sm:order-last max-sm:basis-full max-sm:justify-between max-sm:pr-2 min-[56rem]:shrink-0'
+              : 'hidden min-w-0 max-w-[28%] app-bar:block'
+          }
+        >
+          <div className="hidden min-w-0 max-w-40 app-bar:block">
+            <FormFilterPicker
+              key={formIds.join(':')}
+              forms={forms}
+              summary={summary}
+              selectedFormIds={formIds}
+              onApply={chooseForms}
+              onClear={() => chooseForms([])}
+            />
+          </div>
+          {view === 'inbox' && (
+            <button
+              type="button"
+              aria-pressed={failedOnly}
+              className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-fd-line px-3 text-xs font-medium text-fd-slate hover:border-fd-slate aria-pressed:border-[#f1c4bf] aria-pressed:bg-[#fdecea] aria-pressed:text-[#8d302b] md:min-h-9"
+              onClick={() => {
+                // The visible search can be ahead of the debounced URL.
+                search.cancel();
+                const next = searchSubmissionParams(
+                  new URLSearchParams(params),
+                  searchInput.current?.value ?? query
+                );
+                navigate(setFailedDeliveryFilter(next, !failedOnly));
+              }}
+            >
+              <CircleAlert aria-hidden="true" size={15} />
+              Failed deliveries
+              {failedOnly && <X aria-hidden="true" size={14} />}
+            </button>
+          )}
         </div>
         {/* Only successful responses have an attachment header. Let the
             browser display the error message if the export is too large. */}
@@ -165,6 +198,7 @@ export default function Toolbar({
           }}
         >
           <input
+            ref={searchInput}
             autoFocus={searching}
             aria-label="Search submissions"
             type="search"

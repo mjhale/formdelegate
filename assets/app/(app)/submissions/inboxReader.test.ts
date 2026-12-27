@@ -1,4 +1,5 @@
 import type Submission from 'types/submission';
+import type { Delivery } from 'types/submission';
 
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -20,18 +21,11 @@ const submission: Submission = {
   },
   flagged_at: null,
   flagged_type: null,
+  deliveries: [],
+  delivery_state: null,
   form: {
-    callback_success_includes_data: false,
-    callback_success_url: null,
-    email_integrations: [],
-    hosts: null,
     id: 'form-1',
-    inserted_at: '2026-09-01T12:00:00Z',
     name: 'Contact form',
-    submission_source_policy: 'unrestricted',
-    submission_count: 1,
-    updated_at: '2026-09-01T12:00:00Z',
-    verified: true,
   },
   id: 'submission-1',
   inserted_at: '2026-09-01T12:00:00Z',
@@ -42,12 +36,26 @@ const submission: Submission = {
   updated_at: '2026-09-01T12:00:00Z',
 };
 
+const failed: Delivery = {
+  id: 42,
+  integration_type: 'webhook',
+  destination_label: 'hooks.example.test',
+  state: 'failed',
+  attempts: 21,
+  max_attempts: 20,
+  last_attempt_at: '2026-12-01T12:15:00.000000Z',
+  error_code: 'retries_exhausted',
+  response_status: 503,
+  can_retry: true,
+};
+
 function renderInbox(submissions: Submission[], repliesEnabled?: boolean) {
   return renderToStaticMarkup(
     createElement(InboxReader, {
       allSelected: false,
       selecting: true,
       repliesEnabled,
+      retry: { run: () => {} },
       onSelection: () => {},
       selected: new Set<string>(),
       submissions,
@@ -57,6 +65,98 @@ function renderInbox(submissions: Submission[], repliesEnabled?: boolean) {
 }
 
 describe('real submissions inbox', () => {
+  it('marks failed rows and separates lifetime attempts from the limit per run', () => {
+    const markup = renderInbox([
+      { ...submission, deliveries: [failed], delivery_state: 'failed' },
+      { ...submission, id: 'other', delivery_state: 'delivered' },
+    ]);
+    assert.equal(markup.match(/Delivery failed/g)?.length, 1);
+    assert.match(markup, /aria-label="Delivery"/);
+    assert.match(markup, /Webhook · hooks.example.test/);
+    assert.match(markup, /21 lifetime attempts · Up to 20 per run/);
+    assert.match(markup, /2026-12-01 12:15 UTC/);
+    assert.match(markup, /HTTP 503/);
+    assert.match(markup, /Retries exhausted/);
+    assert.match(
+      markup,
+      /aria-label="Retry delivery using current settings for hooks.example.test"/
+    );
+  });
+
+  it('shows the last attempted host separately when the retry destination changed', () => {
+    const markup = renderInbox([
+      {
+        ...submission,
+        deliveries: [
+          { ...failed, retry_destination_label: 'updated.example.test' },
+        ],
+        delivery_state: 'failed',
+      },
+    ]);
+    assert.match(markup, /Last attempt to hooks.example.test/);
+    assert.match(
+      markup,
+      /Retry uses the current settings for <strong>updated.example.test<\/strong>/
+    );
+    assert.match(
+      markup,
+      /aria-label="Retry delivery using current settings for updated.example.test"/
+    );
+    assert.doesNotMatch(
+      markup,
+      /aria-label="Retry delivery [^"]*hooks.example.test"/
+    );
+  });
+
+  it('never offers retry for a nonfailure, a disallowed receipt or a held submission', () => {
+    for (const state of ['pending', 'retrying', 'delivered', 'held'] as const) {
+      const markup = renderInbox([
+        {
+          ...submission,
+          delivery_state: state,
+          // A stale permission flag alone must not enable Retry.
+          deliveries: [{ ...failed, state, error_code: null }],
+        },
+      ]);
+      assert.match(markup, new RegExp(`>${state}<`, 'i'));
+      assert.doesNotMatch(markup, /Retry delivery|Delivery failed/);
+    }
+    for (const item of [
+      { ...submission, deliveries: [{ ...failed, can_retry: false }] },
+      {
+        ...submission,
+        deliveries: [failed],
+        moderation_status: 'review' as const,
+      },
+      { ...submission, deliveries: [failed], flagged_at: '2026-12-01' },
+    ]) {
+      const markup = renderInbox([item]);
+      assert.match(markup, /hooks.example.test/);
+      assert.doesNotMatch(markup, /Retry delivery/);
+    }
+  });
+
+  it('shows a provider and safe error label without any HTTP details for email', () => {
+    const markup = renderInbox([
+      {
+        ...submission,
+        deliveries: [
+          {
+            ...failed,
+            integration_type: 'email',
+            destination_label: 'Resend',
+            error_code: 'auth',
+            response_status: 401,
+          },
+        ],
+      },
+    ]);
+    assert.match(markup, /Email · Resend/);
+    assert.match(markup, /Authentication failed/);
+    assert.doesNotMatch(markup, /HTTP 401/);
+    assert.match(renderInbox([submission]), /No deliveries recorded/);
+  });
+
   it('renders supplied submissions, selection controls, and attachments only', () => {
     const markup = renderInbox([submission]);
     assert.ok(markup.includes('A real submission message'));

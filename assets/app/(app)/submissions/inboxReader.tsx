@@ -17,6 +17,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import EmptyState from '../_components/emptyState';
 import FormMark from '../_components/formMark';
+import { Tag } from '../_components/pageHeader';
+import type { DeliveryRetry } from './delivery';
 import Highlight, { searchPreview } from './highlight';
 import { viewLabels } from './filterParams';
 import { useHydrated } from './localTime';
@@ -55,6 +57,7 @@ export default function InboxReader({
   onSpam,
   onDelete,
   onRead,
+  retry = {},
   forms,
   toolbar,
   pagination,
@@ -82,6 +85,7 @@ export default function InboxReader({
   onDelete?: ReviewAction;
   // Given in views that track what the member has read.
   onRead?: (ids: string[], read: boolean) => Promise<void>;
+  retry?: DeliveryRetry;
   forms?: FormFilterMetadata[];
   toolbar?: React.ReactNode;
   pagination?: React.ReactNode;
@@ -187,7 +191,7 @@ export default function InboxReader({
   ) : filtered ? (
     <EmptyState
       title="No matching submissions"
-      description="Try another search or form."
+      description="Try another search or change the filters."
       action="Clear search and filters"
       href={view === 'inbox' ? '/submissions' : `/submissions?view=${view}`}
     />
@@ -253,11 +257,14 @@ export default function InboxReader({
         <div className={active && mobileReader ? 'max-md:hidden' : undefined}>
           {toolbar}
         </div>
+        {retry.feedback &&
+          !submissions.some((s) => s.id === retry.submissionId) &&
+          retry.feedback}
         <div
           className={clsx(
             'grid flex-1 overflow-hidden md:rounded-[18px] md:border md:border-fd-sand md:bg-white',
-            // Leave room for a row even if both bars wrap on a short screen.
-            active && selecting ? 'min-h-72' : 'min-h-0',
+            // Keep a row and the footer reachable below wrapped filters and banners.
+            active && selecting ? 'min-h-72' : 'min-h-36',
             active && 'md:grid-cols-[minmax(280px,36%)_minmax(0,1fr)]'
           )}
         >
@@ -410,6 +417,11 @@ export default function InboxReader({
                         </span>
                       </span>
                       <span className="flex min-w-0 items-center gap-2">
+                        {view === 'inbox' && s.delivery_state === 'failed' && (
+                          <Tag tone="danger" className="shrink-0">
+                            Delivery failed
+                          </Tag>
+                        )}
                         <span
                           className={clsx(
                             'truncate text-[13px]',
@@ -545,6 +557,7 @@ export default function InboxReader({
               <SubmissionDetailsView
                 key={active.id}
                 submission={active}
+                retry={retry}
                 formIndex={formIndex(active.form.id)}
                 onApprove={onApprove && ((data) => moderate(onApprove, data))}
                 onSpam={onSpam && ((data) => moderate(onSpam, data))}

@@ -104,8 +104,8 @@ export default function ModerationDetails({
           {held && (
             <p className="mt-1 text-[#3b4658]">
               {isSpam(submission)
-                ? 'Nothing was emailed. Choose Not spam to move it to your inbox and deliver it.'
-                : 'Email delivery is on hold until you choose Approve. Its original content is preserved.'}
+                ? 'Further delivery is on hold. Choose Not spam to move this submission to your inbox.'
+                : 'Delivery is on hold until you choose Approve. Its original content is preserved.'}
             </p>
           )}
           {submission.moderation_status === 'approved' && (

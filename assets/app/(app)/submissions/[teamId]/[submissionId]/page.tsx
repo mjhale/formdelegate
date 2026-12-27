@@ -72,7 +72,7 @@ async function SubmissionDetails({ params }: { params: Params }) {
         title={submission.form.name}
       />
       <SubmissionPermalink
-        key={`${submission.id}-${view}`}
+        key={`${teamId}-${profile.user.id}-${submission.id}-${view}`}
         teamId={teamId}
         submission={submission}
         view={view}

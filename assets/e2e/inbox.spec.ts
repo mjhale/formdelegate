@@ -3,6 +3,263 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { signIn } from './member';
 
+const workshopId = '10101010-1010-4010-8010-101010101010';
+const deliveryToken = () => `e2e-token-member-regular-delivery-${randomUUID()}`;
+
+test('a member can filter failed deliveries, export the matches and queue one retry', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await signIn(context, baseURL!, deliveryToken());
+  await page.goto(`/submissions?form[]=${workshopId}`);
+  const row = page.getByRole('button', { name: /Mina Castillo/ });
+  const other = page.getByRole('button', { name: /Mina Patel/ });
+  const former = page.getByRole('button', { name: /Former customer/ });
+  await expect(row.getByText('Delivery failed')).toBeVisible();
+  await expect(other).toBeVisible();
+  await expect(other.getByText('Delivery failed')).toHaveCount(0);
+  await expect(former.getByText('Delivery failed')).toBeVisible();
+  const filter = page.getByRole('button', { name: 'Failed deliveries' });
+  await page.getByRole('button', { name: 'Search inbox' }).click();
+  const search = page.getByRole('searchbox', { name: 'Search submissions' });
+  // Toggle without waiting for the search debounce to commit the new query.
+  await search.fill('Mina');
+  await filter.click();
+  await expect(filter).toHaveAttribute('aria-pressed', 'true');
+  await expect(search).toHaveValue('Mina');
+  await expect(former).toHaveCount(0);
+  await expect(other).toHaveCount(0);
+  const params = new URL(page.url()).searchParams;
+  expect(params.get('delivery')).toBe('failed');
+  expect(params.get('form[]')).toBe(workshopId);
+  expect(params.get('query')).toBe('Mina');
+
+  const link = page.getByRole('link', {
+    name: 'Export these submissions as CSV',
+  });
+  const csv = await context.request.get(await link.getAttribute('href'));
+  expect(await csv.text()).toBe(
+    'Submission ID,Sender\r\n20202020-2020-4020-8020-202020202020,Mina Castillo\r\n'
+  );
+  const log = page.getByRole('region', { name: 'Delivery', exact: true });
+  await expect(log.getByRole('listitem')).toHaveCount(4);
+  for (const state of ['Failed', 'Delivered', 'Retrying', 'Pending']) {
+    await expect(log.getByText(state, { exact: true })).toBeVisible();
+  }
+  await expect(log.getByText(/HTTP 503.*Retries exhausted/)).toBeVisible();
+  await expect(log.getByText(/Request timed out/)).toBeVisible();
+  await expect(log.getByRole('button')).toHaveCount(1);
+
+  // Wait for auto-read to settle before holding the next server action.
+  const nav = page.getByRole('navigation', { name: 'Sections' });
+  await expect(
+    nav.getByRole('link', { name: 'Inbox', exact: true })
+  ).toBeVisible();
+  const queue = Promise.withResolvers<void>();
+  await page.route('**/submissions*', async (route) => {
+    if (route.request().method() === 'POST') await queue.promise;
+    await route.continue();
+  });
+  const retry = log.getByRole('button', {
+    name: 'Retry delivery using current settings for hooks.example.test',
+  });
+  try {
+    await retry.click();
+    await expect(retry).toBeDisabled();
+  } finally {
+    queue.resolve();
+  }
+  await expect(
+    page.getByText('Retry queued using current integration settings.')
+  ).toBeVisible();
+  await expect(page.getByText('No matching submissions')).toBeVisible();
+  await filter.click();
+  await expect(filter).toHaveAttribute('aria-pressed', 'false');
+  await expect(row).toBeVisible();
+  await expect(row.getByText('Delivery failed')).toHaveCount(0);
+  await expect(log.getByText('Retrying', { exact: true })).toHaveCount(2);
+  await expect(log.getByText('Delivered', { exact: true })).toHaveCount(1);
+  await expect(log.getByRole('button')).toHaveCount(0);
+});
+
+test('an edited destination uses its current label and retry feedback survives the last page', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await signIn(
+    context,
+    baseURL!,
+    `e2e-token-member-paged-delivery-${randomUUID()}`
+  );
+  await page.goto('/submissions?delivery=failed&query=places&page=2');
+  const log = page.getByRole('region', { name: 'Delivery', exact: true });
+  await expect(
+    log.getByText(/Last attempt to hooks.example.test/)
+  ).toBeVisible();
+  await expect(
+    log.getByText(/Retry uses the current settings for updated.example.test/)
+  ).toBeVisible();
+  await log
+    .getByRole('button', {
+      name: 'Retry delivery using current settings for updated.example.test',
+    })
+    .click();
+  await expect(page).toHaveURL(
+    (url) =>
+      !url.searchParams.has('page') &&
+      url.searchParams.get('delivery') === 'failed'
+  );
+  await expect(
+    page.getByText('Retry queued using current integration settings.')
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next page' })).toHaveCount(0);
+});
+
+test('a retry notice stays in its workspace during an immediate team switch', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await signIn(context, baseURL!, deliveryToken());
+  // Keep the notice inside its five-second redirect window on slow runs.
+  await page.clock.setFixedTime(Date.now());
+  await page.goto('/submissions?delivery=failed');
+  await page.getByRole('button', { name: /Retry delivery/ }).click();
+  const notice = page.getByText(
+    'Retry queued using current integration settings.'
+  );
+  await expect(notice).toBeVisible();
+
+  await page.getByText('E2E Member', { exact: true }).click();
+  await page.getByRole('combobox', { name: 'Workspace' }).selectOption({
+    label: 'Notifications team',
+  });
+  await expect(
+    page.getByRole('button', { name: /Message for the notifications team/ })
+  ).toBeVisible();
+  await expect(notice).toHaveCount(0);
+});
+
+test('phone filters and delivery history respect removed, disabled and held destinations', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await signIn(context, baseURL!, deliveryToken());
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto('/submissions?delivery=failed');
+  const filter = page.getByRole('button', { name: 'Failed deliveries' });
+  await expect(filter).toBeVisible();
+  await expect(
+    page.getByText('Please verify your email address')
+  ).toBeVisible();
+  const first = page.getByRole('button', { name: /Mina Castillo/ });
+  await first.scrollIntoViewIfNeeded();
+  await expect(first).toBeInViewport();
+
+  await page.setViewportSize({ width: 320, height: 740 });
+  await expect(filter).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: /Former customer/ }).click();
+  const log = page.getByRole('region', { name: 'Delivery', exact: true });
+  await expect(log.getByText(/removed.example.test/)).toBeVisible();
+  await expect(log.getByText(/disabled.example.test/)).toBeVisible();
+  await expect(log.getByText('Failed', { exact: true })).toHaveCount(2);
+  await expect(log.getByRole('button')).toHaveCount(0);
+  expect(await log.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true
+  );
+  await page.getByRole('button', { name: 'Back to inbox' }).click();
+  await page.getByRole('button', { name: /Needs review/ }).click();
+  await expect(page).toHaveURL(/view=review/);
+  expect(new URL(page.url()).searchParams.has('delivery')).toBe(false);
+  await expect(filter).toHaveCount(0);
+  await page.getByRole('button', { name: /Growth Partners/ }).click();
+  await expect(log.getByText('Held', { exact: true })).toBeVisible();
+  await expect(log.getByRole('button')).toHaveCount(0);
+});
+
+test('a retry from another tab invalidates the stale button and refreshes the reader', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const token = await signIn(context, baseURL!, deliveryToken());
+  await page.goto('/submissions');
+  const nav = page.getByRole('navigation', { name: 'Sections' });
+  await expect(
+    nav.getByRole('link', { name: 'Inbox', exact: true })
+  ).toBeVisible();
+  const log = page.getByRole('region', { name: 'Delivery', exact: true });
+  const retry = log.getByRole('button', { name: /Retry delivery/ });
+  await expect(retry).toBeEnabled();
+  const queued = await context.request.post(
+    'http://127.0.0.1:3101/v1/teams/team-e2e/submissions/20202020-2020-4020-8020-202020202020/deliveries/42/retry',
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  expect(queued.status()).toBe(202);
+  await retry.click();
+  await expect(log.getByRole('alert')).toHaveText(
+    'This delivery is no longer in the failed state.'
+  );
+  await expect(retry).toHaveCount(0);
+  await expect(log.getByText('Retrying', { exact: true })).toHaveCount(2);
+});
+
+test('a queue outage keeps the failure visible and retry available', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await signIn(
+    context,
+    baseURL!,
+    `e2e-token-member-delivery-unavailable-${randomUUID()}`
+  );
+  await page.goto('/submissions');
+  const log = page.getByRole('region', { name: 'Delivery', exact: true });
+  const retry = log.getByRole('button', { name: /Retry delivery/ });
+  await retry.click();
+  await expect(log.getByRole('alert')).toHaveText(
+    'We couldn’t queue the retry. Try again later.'
+  );
+  await expect(retry).toBeEnabled();
+  await expect(log.getByText('Failed', { exact: true })).toBeVisible();
+});
+
+test('form activity lists success and failure separately, including unused destinations', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await signIn(context, baseURL!, deliveryToken());
+  await page.goto(`/forms/${workshopId}/edit`);
+  const history = page.getByRole('region', { name: 'Delivery history' });
+  const row = (label: string) =>
+    history.getByRole('listitem').filter({ hasText: label });
+  const webhook = row('hooks.example.test');
+  await expect(webhook.getByText('Last success').locator('..')).toContainText(
+    'None recorded'
+  );
+  await expect(webhook.locator('time')).toHaveAttribute(
+    'datetime',
+    '2026-12-01T12:15:00.000000Z'
+  );
+  const email = row('Resend');
+  await expect(email.getByText('Last failure').locator('..')).toContainText(
+    'None recorded'
+  );
+  await expect(email.locator('time')).toHaveAttribute(
+    'datetime',
+    '2026-12-01T10:00:05.000000Z'
+  );
+  await expect(row('new.example.test').getByText('None recorded')).toHaveCount(
+    2
+  );
+  await expect(row('removed.example.test')).toHaveCount(0);
+});
+
 test('mobile inbox, reader and forms use the space for the active page', async ({
   page,
   context,

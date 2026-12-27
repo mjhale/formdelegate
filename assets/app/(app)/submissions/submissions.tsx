@@ -12,6 +12,7 @@ import {
   markRead,
   markSelectedAsHam,
   markSelectedAsSpam,
+  retryDelivery,
 } from './actions';
 import {
   submissionsHref,
@@ -20,6 +21,7 @@ import {
 } from './filterParams';
 import CheckSubmissions from './checkSubmissions';
 import InboxReader from './inboxReader';
+import { useDeliveryRetry } from './delivery';
 import EmailVerificationWarning from '../_components/emailVerificationWarning';
 import Toolbar from './toolbar';
 
@@ -34,6 +36,7 @@ export default function Submissions({
   forms,
   repliesEnabled,
   view,
+  failedOnly,
   reviewCount,
   unreadCount,
   currentPage,
@@ -49,13 +52,18 @@ export default function Submissions({
   forms?: FormFilterMetadata[];
   repliesEnabled: boolean;
   view: SubmissionView;
+  failedOnly: boolean;
   reviewCount?: number;
   unreadCount?: number;
   currentPage: number;
-  currentUserId?: number;
+  currentUserId: number;
 }) {
   const params = useSearchParams();
   const router = useRouter();
+  const retry = useDeliveryRetry(
+    view === 'inbox' ? retryDelivery.bind(null, teamId) : undefined,
+    failedOnly ? { teamId, currentUserId } : undefined
+  );
   const [selection, setSelection] = useState<Set<string> | null>(null);
   const [readerPage, setReaderPage] = useState<{
     page: number;
@@ -86,7 +94,9 @@ export default function Submissions({
           (form) => form.id === formIds[0] && form.submission_count === 0
         )
       : undefined;
-  const filtered = Boolean(params.get('query') || formFilterSummary);
+  const filtered = Boolean(
+    failedOnly || params.get('query') || formFilterSummary
+  );
   return (
     <InboxReader
       key={currentPage}
@@ -103,6 +113,7 @@ export default function Submissions({
           <Toolbar
             teamId={teamId}
             view={view}
+            failedOnly={failedOnly}
             reviewCount={reviewCount}
             unreadCount={unreadCount}
             forms={forms}
@@ -155,6 +166,7 @@ export default function Submissions({
       onSpam={markSelectedAsSpam.bind(null, teamId)}
       onDelete={deleteSelected.bind(null, teamId, null)}
       onRead={view === 'inbox' ? markRead.bind(null, teamId) : undefined}
+      retry={retry}
       total={total}
       submissions={submissions}
       selecting={selection !== null}
