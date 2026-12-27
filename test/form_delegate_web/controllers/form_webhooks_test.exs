@@ -329,7 +329,7 @@ defmodule FormDelegateWeb.FormWebhooksTest do
       end)
     end
 
-    test "a manual retry warns current members only after three new webhook failures", ctx do
+    test "a manual retry warns current members only after nine new webhook failures", ctx do
       Application.put_env(:form_delegate, :webhook_test_response, {:ok, 503})
 
       Oban.Testing.with_testing_mode(:manual, fn ->
@@ -337,13 +337,13 @@ defmodule FormDelegateWeb.FormWebhooksTest do
         assert [job] = all_enqueued(worker: SubmissionIntegrations)
 
         # An execution that never reached the webhook does not count.
-        for attempt <- 2..3 do
+        for attempt <- 2..9 do
           assert {:error, _} = SubmissionIntegrations.perform(%{job | attempt: attempt})
           refute_enqueued(worker: DeliveryFailureEmail)
         end
 
-        assert {:error, _} = SubmissionIntegrations.perform(%{job | attempt: 4})
-        assert Repo.reload!(ctx.receipt).attempts == 23
+        assert {:error, _} = SubmissionIntegrations.perform(%{job | attempt: 10})
+        assert Repo.reload!(ctx.receipt).attempts == 29
         assert [warning] = all_enqueued(worker: DeliveryFailureEmail)
 
         # A delayed warning uses current membership and the latest safe reason.
@@ -357,7 +357,7 @@ defmodule FormDelegateWeb.FormWebhooksTest do
 
         Repo.delete!(ctx.membership)
         Application.put_env(:form_delegate, :webhook_test_response, {:error, :timeout})
-        assert {:error, _} = SubmissionIntegrations.perform(%{job | attempt: 5})
+        assert {:error, _} = SubmissionIntegrations.perform(%{job | attempt: 11})
         assert :ok = DeliveryFailureEmail.perform(warning)
         assert_receive {:delivered_email, email}
         assert Enum.map(email.to, &elem(&1, 1)) == [admin.email]

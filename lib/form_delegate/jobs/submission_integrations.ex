@@ -18,7 +18,7 @@ defmodule FormDelegate.Jobs.SubmissionIntegrations do
   require Logger
 
   @job_timeout_ms 120_000
-  @warning_attempt 3
+  @warning_attempt 9
 
   @impl Oban.Worker
   def timeout(_job), do: @job_timeout_ms

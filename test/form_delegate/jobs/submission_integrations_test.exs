@@ -2,6 +2,9 @@ defmodule FormDelegate.Jobs.SubmissionIntegrationsTest do
   use FormDelegate.DataCase
   use Oban.Testing, repo: FormDelegate.Repo
 
+  # Mirrors @warning_attempt in SubmissionIntegrations.
+  @warning_attempt 9
+
   import FormDelegate.Factory
 
   alias FormDelegate.{Forms, Repo, Submissions}
@@ -333,7 +336,7 @@ defmodule FormDelegate.Jobs.SubmissionIntegrationsTest do
     end)
   end
 
-  test "only the third consecutive retryable failure in a reserved batch warns", %{submission: s} do
+  test "only the ninth consecutive retryable failure in a reserved batch warns", %{submission: s} do
     held = insert(:submission, form: s.form, moderation_status: :review)
 
     Oban.Testing.with_testing_mode(:manual, fn ->
@@ -342,7 +345,7 @@ defmodule FormDelegate.Jobs.SubmissionIntegrationsTest do
 
     assert [job] = all_enqueued(worker: SubmissionIntegrations)
     assert job.args["reservation_token"]
-    assert_warns_once(job, 3)
+    assert_warns_once(job, @warning_attempt)
   end
 
   test "a resumed batch counts only failures recorded in this reservation", %{submission: s} do
@@ -364,7 +367,7 @@ defmodule FormDelegate.Jobs.SubmissionIntegrationsTest do
     assert [job] = all_enqueued(worker: SubmissionIntegrations)
     assert job.args["starting_attempts"][first.id] == receipt.attempts
     # Execution one ended before this destination recorded an attempt.
-    assert_warns_once(job, receipt.attempts + 3, 2)
+    assert_warns_once(job, receipt.attempts + @warning_attempt, 2)
   end
 
   test "a legacy job counts only failures of a destination enabled partway through", %{job: job} do
@@ -377,24 +380,26 @@ defmodule FormDelegate.Jobs.SubmissionIntegrationsTest do
       Process.delete(:fail_sender)
       Process.put(:fail_second, true)
 
-      for attempt <- 3..4 do
+      for attempt <- 3..(@warning_attempt + 1) do
         assert {:error, _} = SubmissionIntegrations.perform(%{job | attempt: attempt})
         refute_enqueued(worker: DeliveryFailureEmail)
       end
 
-      assert {:error, _} = SubmissionIntegrations.perform(%{job | attempt: 5})
+      assert {:error, _} =
+               SubmissionIntegrations.perform(%{job | attempt: @warning_attempt + 2})
+
       assert [alert] = all_enqueued(worker: DeliveryFailureEmail)
       assert alert.args["integration_id"] == second.id
       assert alert.args["state"] == "retrying"
-      assert Repo.get!(Delivery, alert.args["delivery_id"]).attempts == 3
+      assert Repo.get!(Delivery, alert.args["delivery_id"]).attempts == @warning_attempt
     end)
   end
 
-  test "a manual retry queued without a starting count still warns on its third failure", %{
+  test "a manual retry queued without a starting count still warns on its ninth failure", %{
     submission: s
   } do
     {job, receipt} = retry_job(s)
-    assert_warns_once(job, receipt.attempts + 3)
+    assert_warns_once(job, receipt.attempts + @warning_attempt)
   end
 
   test "a permanent failure on attempt three enqueues only a terminal alert", %{job: job} do
@@ -486,10 +491,12 @@ defmodule FormDelegate.Jobs.SubmissionIntegrationsTest do
     assert Repo.aggregate(Delivery, :count) == 0
   end
 
-  defp fail_twice(job, first_attempt \\ 1) do
+  defp fail_twice(job, first_attempt \\ 1), do: fail_without_alert(job, first_attempt, 2)
+
+  defp fail_without_alert(job, first_attempt, count) do
     Process.put(:fail_sender, "first@example.test")
 
-    for attempt <- first_attempt..(first_attempt + 1) do
+    for attempt <- first_attempt..(first_attempt + count - 1) do
       assert {:error, _} = SubmissionIntegrations.perform(%{job | attempt: attempt})
       refute_enqueued(worker: DeliveryFailureEmail)
     end
@@ -497,8 +504,9 @@ defmodule FormDelegate.Jobs.SubmissionIntegrationsTest do
 
   defp assert_warns_once(job, expected_attempts, first_attempt \\ 1) do
     Oban.Testing.with_testing_mode(:manual, fn ->
-      fail_twice(job, first_attempt)
-      assert {:error, _} = SubmissionIntegrations.perform(%{job | attempt: first_attempt + 2})
+      fail_without_alert(job, first_attempt, @warning_attempt - 1)
+      warning_at = first_attempt + @warning_attempt - 1
+      assert {:error, _} = SubmissionIntegrations.perform(%{job | attempt: warning_at})
       assert [alert] = all_enqueued(worker: DeliveryFailureEmail)
       assert alert.args["state"] == "retrying"
       receipt = Repo.get!(Delivery, alert.args["delivery_id"])
@@ -506,9 +514,9 @@ defmodule FormDelegate.Jobs.SubmissionIntegrationsTest do
       assert Delivery.state(receipt) == "retrying"
       assert alert.args["retry_token"] == receipt.retry_token
 
-      # Release uniqueness so an unwanted fourth alert would be visible.
+      # Release uniqueness so an unwanted repeat alert would be visible.
       Repo.update!(change(alert, state: "cancelled"))
-      assert {:error, _} = SubmissionIntegrations.perform(%{job | attempt: first_attempt + 3})
+      assert {:error, _} = SubmissionIntegrations.perform(%{job | attempt: warning_at + 1})
       refute_enqueued(worker: DeliveryFailureEmail)
     end)
   end

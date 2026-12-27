@@ -329,7 +329,10 @@ defmodule FormDelegateWeb.ResendJourneyTest do
     job = %Oban.Job{args: %{"submission_id" => submission.id}}
 
     Oban.Testing.with_testing_mode(:manual, fn ->
-      for {reason, expected} <- [{:timeout, "timeout"}, {:dns, "dns"}, {"private", "connection"}] do
+      reasons = [{:timeout, "timeout"}, {:dns, "dns"}, {"private", "connection"}]
+
+      # The warning is due on the ninth failure in a row.
+      for _ <- 1..3, {reason, expected} <- reasons do
         Process.put(:resend_response, {:error, reason})
         assert {:error, {:provider_delivery_failed, _}} = SubmissionIntegrations.perform(job)
         assert_receive {:resend, headers, _}
