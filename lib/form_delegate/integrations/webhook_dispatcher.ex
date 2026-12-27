@@ -3,13 +3,19 @@ defmodule FormDelegate.Integrations.WebhookDispatcher do
   alias FormDelegate.Integrations.Webhooks.{Bounded, HTTPClient, Target}
   @test_build Mix.env() == :test
 
+  # Request Timeout, Too Early and Too Many Requests ask the sender to try again.
+  @retryable_4xx [408, 425, 429]
+
   def deliver(integration, submission) do
     case Bounded.run(fn -> deliver_bounded(integration, submission) end, 15_000) do
       {:ok, status} when status in 200..299 ->
         {:ok, %{response_status: status}}
 
-      {:ok, status} when status in 400..499 ->
+      {:ok, status} when status in @retryable_4xx ->
         failure("http_4xx", status)
+
+      {:ok, status} when status in 400..499 ->
+        permanent("http_4xx", status)
 
       {:ok, status} when status in 500..599 ->
         failure("http_5xx", status)
@@ -24,15 +30,20 @@ defmodule FormDelegate.Integrations.WebhookDispatcher do
         failure("dns")
 
       {:error, reason} when reason in [:unsafe_destination, :invalid_url] ->
-        failure("unsafe_destination")
+        permanent("unsafe_destination")
 
       _ ->
         failure("connection")
     end
   end
 
-  # Every non-2xx result, including redirects and DNS changes, remains retryable.
+  # Server errors, timeouts, redirects and DNS or connection failures can clear
+  # on their own, so they are retried.
   defp failure(code, status \\ nil), do: {:error, {:retryable, code, status}}
+
+  # The destination refused the request or is not one we may call. Repeating
+  # it unchanged will not help; the team fixes the destination and retries.
+  defp permanent(code, status \\ nil), do: {:error, {:permanent, code, status}}
 
   defp deliver_bounded(integration, submission) do
     with {:ok, target} <- Target.validate(integration.url) do

@@ -45,14 +45,13 @@ defmodule FormDelegate.Jobs.SubmissionWebhooksTest do
     public = {:ok, [{93, 184, 215, 14}]}
 
     for {addresses, response, code, status} <- [
-          {public, {:ok, 403}, "http_4xx", 403},
+          {public, {:ok, 429}, "http_4xx", 429},
           {public, {:ok, 503}, "http_5xx", 503},
           {public, {:ok, 302}, "rejected", 302},
           {public, {:error, :timeout}, "timeout", nil},
           {public, {:error, {:closed, "private"}}, "connection", nil},
           {{:error, :nxdomain}, nil, "dns", nil},
-          {{:ok, []}, nil, "dns", nil},
-          {{:ok, [{10, 0, 0, 1}]}, nil, "unsafe_destination", nil}
+          {{:ok, []}, nil, "dns", nil}
         ] do
       Application.put_env(:form_delegate, :webhook_test_addresses, addresses)
       Application.put_env(:form_delegate, :webhook_test_response, response)
@@ -67,6 +66,54 @@ defmodule FormDelegate.Jobs.SubmissionWebhooksTest do
       assert Delivery.state(receipt) == "retrying"
       refute inspect(receipt) =~ "private"
     end
+  end
+
+  for status <- [400, 404, 410, 499] do
+    test "HTTP #{status} fails on the first attempt", %{job: job, submission: submission} do
+      status = unquote(status)
+      Application.put_env(:form_delegate, :webhook_test_response, {:ok, status})
+
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        assert :ok = SubmissionIntegrations.perform(%{job | attempt: 1})
+        assert_receive {:webhook_request, _, _, _}
+        assert_permanent_failure(submission, "http_4xx", status, 1)
+      end)
+    end
+  end
+
+  test "408, 425 and 429 keep retrying until a 403 stops delivery", %{submission: submission} do
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      assert {:ok, _} = Moderation.review(submission, :approved, submission.form.user.id)
+      assert [job] = all_enqueued(worker: SubmissionIntegrations)
+      assert is_binary(job.args["reservation_token"])
+
+      for {status, attempt} <- Enum.with_index([408, 425, 429], 1) do
+        Application.put_env(:form_delegate, :webhook_test_response, {:ok, status})
+
+        assert {:error, {:provider_delivery_failed, _}} =
+                 SubmissionIntegrations.perform(%{job | attempt: attempt})
+
+        assert_receive {:webhook_request, _, _, _}
+        receipt = Repo.get_by!(Delivery, submission_id: submission.id)
+        assert Delivery.state(receipt) == "retrying"
+        assert receipt.attempts == attempt
+        assert receipt.retry_token == job.args["reservation_token"]
+        assert receipt.error_code == "http_4xx"
+        assert receipt.response_status == status
+        refute_enqueued(worker: DeliveryFailureEmail)
+      end
+
+      Application.put_env(:form_delegate, :webhook_test_response, {:ok, 403})
+      assert :ok = SubmissionIntegrations.perform(%{job | attempt: 4})
+      assert_receive {:webhook_request, _, _, _}
+      failed = assert_permanent_failure(submission, "http_4xx", 403, 4)
+      assert is_nil(failed.retry_token)
+
+      Application.put_env(:form_delegate, :webhook_test_response, {:ok, 204})
+      assert :ok = SubmissionIntegrations.perform(%{job | attempt: 5})
+      refute_received {:webhook_request, _, _, _}
+      assert Repo.reload!(failed) == failed
+    end)
   end
 
   test "the final Oban attempt retains the status and enqueues one failure alert", %{
@@ -214,25 +261,60 @@ defmodule FormDelegate.Jobs.SubmissionWebhooksTest do
     refute_receive {:webhook_request, _, _, _}
   end
 
-  test "disabled, removed and DNS-rebound endpoints are not contacted", %{
+  test "disabled and removed endpoints are not contacted", %{
     job: job,
     integration: integration
   } do
     integration |> Ecto.Changeset.change(enabled: false) |> Repo.update!(log: false)
     assert :ok = SubmissionIntegrations.perform(job)
     refute_receive {:webhook_request, _, _, _}
-    Repo.reload!(integration) |> Ecto.Changeset.change(enabled: true) |> Repo.update!(log: false)
+    Repo.delete!(integration, log: false)
+    assert :ok = SubmissionIntegrations.perform(job)
+    refute_receive {:webhook_request, _, _, _}
+  end
 
+  test "one unsafe DNS answer fails delivery without a request", %{
+    job: job,
+    submission: submission
+  } do
     Application.put_env(
       :form_delegate,
       :webhook_test_addresses,
       {:ok, [{93, 184, 215, 14}, {169, 254, 169, 254}]}
     )
 
-    assert {:error, _} = SubmissionIntegrations.perform(job)
-    refute_receive {:webhook_request, _, _, _}
-    Repo.delete!(integration, log: false)
-    assert :ok = SubmissionIntegrations.perform(job)
-    refute_receive {:webhook_request, _, _, _}
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      assert :ok = SubmissionIntegrations.perform(%{job | attempt: 1})
+      assert_received {:resolved, "hooks.vendor.com"}
+      refute_received {:webhook_request, _, _, _}
+      failed = assert_permanent_failure(submission, "unsafe_destination", nil, 1)
+
+      Application.put_env(:form_delegate, :webhook_test_addresses, {:ok, [{93, 184, 215, 14}]})
+      assert :ok = SubmissionIntegrations.perform(%{job | attempt: 2})
+      refute_received {:resolved, _}
+      refute_received {:webhook_request, _, _, _}
+      assert Repo.reload!(failed) == failed
+    end)
+  end
+
+  defp assert_permanent_failure(submission, code, status, attempts) do
+    receipt = Repo.get_by!(Delivery, submission_id: submission.id)
+    assert Delivery.state(receipt) == "failed"
+    assert receipt.integration_type == "webhook"
+    assert receipt.attempts == attempts
+    assert receipt.last_error == "provider_permanent_failure"
+    assert receipt.error_code == code
+    assert receipt.response_status == status
+    assert receipt.last_failure_at == receipt.failed_at
+    assert receipt.last_attempt_at == receipt.failed_at
+    assert receipt.destination_label == "hooks.vendor.com"
+    refute inspect(receipt) =~ "private"
+
+    assert [alert] = all_enqueued(worker: DeliveryFailureEmail)
+    assert alert.args["state"] == "failed"
+    assert alert.args["integration_id"] == receipt.form_integration_id
+    assert alert.args["delivery_id"] == receipt.id
+    refute inspect(alert.args) =~ "private"
+    receipt
   end
 end

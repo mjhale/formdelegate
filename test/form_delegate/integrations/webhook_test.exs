@@ -39,6 +39,19 @@ defmodule FormDelegate.Integrations.WebhookTest do
     assert uri.query == "token=abc"
   end
 
+  test "an invalid webhook URL fails permanently before DNS or HTTP" do
+    integration = %WebhookIntegration{
+      url: "http://hooks.vendor.com/event",
+      signing_secret: String.duplicate("s", 32)
+    }
+
+    assert {:error, {:permanent, "unsafe_destination", nil}} =
+             WebhookDispatcher.deliver(integration, %FormDelegate.Submissions.Submission{})
+
+    refute_received {:resolved, _}
+    refute_received {:webhook_request, _, _, _}
+  end
+
   test "all DNS answers must be public including IPv6 and DNS is repeated" do
     for addresses <- [
           [{93, 184, 215, 14}, {127, 0, 0, 1}],
@@ -119,7 +132,7 @@ defmodule FormDelegate.Integrations.WebhookTest do
     Application.put_env(:form_delegate, :webhook_test_addresses, {:ok, [{10, 0, 0, 1}]})
     assert_receive {:webhook_request, _, _, _}
 
-    assert {:error, {:retryable, "unsafe_destination", nil}} =
+    assert {:error, {:permanent, "unsafe_destination", nil}} =
              WebhookDispatcher.deliver(integration, submission)
 
     refute_receive {:webhook_request, _, _, _}
