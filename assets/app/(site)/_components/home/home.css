@@ -79,167 +79,259 @@ body:has(.fd-home dialog:modal) {
   }
 }
 
-/* A single stroke under each envelope. The runner spans the available
-   gap, so the same motion works between columns and between phone rows. */
-.fd-home .rail {
-  --travel-x: 100%;
-  --travel-y: 0px;
-  position: absolute;
-  width: 40%;
-  height: 1.5px;
-  left: 80%;
-  top: calc(50% - 0.75px);
+/* One request's journey. Side by side, the steps share a clock and --at says
+   when each begins; the card that lands in a drawing starts 384 units to the
+   left, inside the one before. Stacked, each step keeps its own time and its
+   card drops in from above. Everything rests where objects.tsx draws it. */
+.fd-home .steps {
+  --at: 0s;
+  --from-x: -384px;
+  --swift: cubic-bezier(0.32, 0.72, 0, 1);
+  /* A light spring: one small overshoot, then still. */
+  --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
-@media (max-width: 719px) {
-  .fd-home .rail {
-    --travel-x: 0px;
-    --travel-y: 100%;
-    --reach: min(10.4vw, 56px);
-    width: 1.5px;
-    top: calc(50% + var(--reach) + 5px);
-    left: calc(50% - 0.75px);
-    height: calc(100% - 2 * var(--reach) + 10px);
-  }
-}
-
-/* Common clock, 25 fps. Frames 7–10 seat the key. The sheet settles on
-   frame 33, is under pressure on 34–38 and advances only after frame 42. */
-@keyframes press-key {
-  33.333%,
-  58.333% {
-    transform: translateY(11px);
-  }
-  88% {
-    transform: translateY(-1px);
+@supports (animation-timing-function: linear(0, 1)) {
+  .fd-home .steps {
+    --spring: linear(
+      0,
+      0.0088,
+      0.0347 2.8%,
+      0.1405 6%,
+      0.6085 16.2%,
+      0.8292 22%,
+      0.9882 27.9%,
+      1.0443 31.4%,
+      1.0787 35.2%,
+      1.0905 39.3%,
+      1.0823 44.6%,
+      1.0151 60.5%,
+      0.9951 69.6%,
+      0.9925 77%,
+      1
+    );
   }
 }
-@keyframes transfer {
-  0% {
-    transform: translate(0, 0);
-    opacity: 0;
+@media (width >= 960px) {
+  .fd-home .steps > :nth-child(2) {
+    --at: 1.6s;
+    --from-y: 100px;
   }
-  15%,
-  85% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate(var(--travel-x), var(--travel-y));
-    opacity: 0;
+  .fd-home .steps > :nth-child(3) {
+    --at: 3.3s;
+    --from-y: -121px;
   }
 }
-@keyframes revolve {
+@media (width < 960px) {
+  .fd-home .steps {
+    --at: 0.1s;
+    --from-x: 0px;
+    --from-y: -64px;
+  }
+}
+@keyframes type-text {
   from {
-    transform: rotate(0);
+    clip-path: inset(-4px 100% -4px 0);
   }
   to {
-    transform: rotate(360deg);
+    clip-path: inset(-4px 0);
   }
 }
-@keyframes feed {
-  0% {
-    transform: translateX(0);
-  }
-  27.2727%,
-  68.1818% {
-    transform: translateX(16px);
-  }
-  100% {
-    transform: translateX(144px);
-  }
-}
-@keyframes impress {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  33.333%,
-  66.667% {
-    transform: translateY(12px);
-  }
-}
-@keyframes imprinted {
-  0%,
-  100% {
-    opacity: 1;
-  }
-}
-@keyframes plunger {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  33.333% {
-    transform: translateY(9px);
-  }
-}
-@keyframes ring {
-  0%,
-  100% {
-    transform: rotate(0);
-  }
-  11% {
-    transform: rotate(2deg);
+@keyframes reach {
+  from {
+    opacity: 0;
+    translate: 74px 58px;
   }
   30% {
-    transform: rotate(-1.6deg);
-  }
-  48% {
-    transform: rotate(1.1deg);
-  }
-  67% {
-    transform: rotate(-0.7deg);
-  }
-  85% {
-    transform: rotate(0.3deg);
-  }
-}
-@keyframes sound-wave {
-  from {
-    transform: scale(0.94);
-  }
-  20%,
-  42% {
     opacity: 1;
   }
+}
+@keyframes press-send {
+  40% {
+    scale: 0.955;
+  }
+}
+@keyframes tap {
+  40% {
+    scale: 0.86;
+  }
+}
+@keyframes swap-out {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  8%,
+  92% {
+    opacity: 0;
+  }
+}
+@keyframes swap-in {
+  8%,
+  92% {
+    opacity: 1;
+  }
+}
+@keyframes glide {
+  from {
+    translate: var(--from-x) 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 var(--from-y);
+  }
+  22% {
+    opacity: 1;
+  }
+}
+/* A card in flight is nearer: it grows, then settles onto the page. */
+@keyframes lift {
+  from {
+    scale: 0.72;
+  }
+  55% {
+    scale: 1.05;
+  }
+}
+@keyframes make-room {
+  from {
+    translate: 0 -64px;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+  25% {
+    opacity: 1;
+  }
+}
+@keyframes turn-away {
+  from {
+    opacity: 0;
+    translate: calc(var(--from-x) * 0.6 - 60px) -30px;
+    animation-timing-function: cubic-bezier(0.3, 0.6, 0.3, 1);
+  }
+  20% {
+    opacity: 1;
+  }
+  58%,
+  66% {
+    translate: 0 -34px;
+    rotate: 3deg;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.7, 0.4);
+  }
+}
+@keyframes catch {
+  35% {
+    translate: 0 5px;
+  }
+}
+@keyframes buzz {
+  20%,
+  60% {
+    rotate: -1.4deg;
+  }
+  40%,
+  80% {
+    rotate: 1.4deg;
+  }
+}
+@keyframes draw-route {
+  from {
+    clip-path: inset(-4px 100% -4px 0);
+  }
   to {
-    transform: scale(1.2);
+    clip-path: inset(-4px 0);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .fd-home .in-motion .keycap {
-    animation: press-key 0.48s 0.12s cubic-bezier(0.4, 0, 0.26, 1);
+  /* A drawn transform already names its own center. */
+  .fd-home .steps svg g:not([transform]) {
+    transform-box: fill-box;
+    transform-origin: center;
   }
-  .fd-home .in-motion .post {
-    animation: transfer 0.76s 0.4s cubic-bezier(0.32, 0, 0.68, 1);
+
+  /* Fill in the form and send it. */
+  .fd-home .run .typed {
+    animation: type-text 0.45s calc(var(--at) + 0.15s) steps(10) backwards;
   }
-  .fd-home .in-motion .line-2 .post {
-    animation-delay: 1.92s;
+  .fd-home .run .typed-2 {
+    animation-duration: 0.35s;
+    animation-delay: calc(var(--at) + 0.62s);
   }
-  .fd-home .in-motion .flywheel {
-    animation: revolve 0.8s 1.04s cubic-bezier(0.4, 0, 0.6, 1);
+  .fd-home .run .typed-3 {
+    animation-duration: 0.28s;
+    animation-delay: calc(var(--at) + 0.97s);
   }
-  .fd-home .in-motion .print-paper {
-    animation: feed 0.88s 1.08s cubic-bezier(0.38, 0, 0.4, 1);
+  .fd-home .run .cursor {
+    animation:
+      reach 0.75s calc(var(--at) + 0.65s) var(--swift) backwards,
+      tap 0.24s calc(var(--at) + 1.42s) ease-in-out;
   }
-  .fd-home .in-motion .head {
-    animation: impress 0.48s 1.2s cubic-bezier(0.46, 0, 0.54, 1);
+  .fd-home .run .send {
+    animation: press-send 0.3s calc(var(--at) + 1.44s) ease-in-out;
   }
-  .fd-home .in-motion .ink {
-    animation: imprinted 0.56s 1.4s linear;
+  .fd-home .run .send-label {
+    animation: swap-out 1.8s calc(var(--at) + 1.6s) linear;
   }
-  .fd-home .in-motion .plunger {
-    animation: plunger 0.24s 2.68s ease-in-out;
+  .fd-home .run .sent-label {
+    animation: swap-in 1.8s calc(var(--at) + 1.6s) linear;
   }
-  .fd-home .in-motion .chime {
-    animation: ring 0.76s 2.76s ease-in-out;
+
+  /* The card flies in along the dotted route and lands. */
+  .fd-home .run .route {
+    animation: draw-route 0.7s calc(var(--at) + 0.08s) var(--swift) backwards;
   }
-  .fd-home .in-motion .ring-lines {
-    animation: sound-wave 0.52s 2.76s ease-out;
+  .fd-home .run .glide {
+    animation: glide 0.8s var(--at) cubic-bezier(0.5, 0, 0.2, 1) backwards;
+  }
+  .fd-home .run .rise {
+    animation:
+      rise 0.8s var(--at) cubic-bezier(0.65, 0, 0.25, 1) backwards,
+      lift 0.95s var(--at) ease-in-out backwards;
+  }
+
+  /* The list makes room and spam is turned away. */
+  .fd-home .run .older {
+    animation: make-room 0.75s calc(var(--at) + 0.4s) var(--spring) backwards;
+  }
+  .fd-home .run .older-2 {
+    animation-delay: calc(var(--at) + 0.46s);
+  }
+  .fd-home .run .saved {
+    animation: pop 0.55s calc(var(--at) + 0.85s) var(--spring) backwards;
+  }
+  .fd-home .run .spam {
+    animation: turn-away 0.95s calc(var(--at) + 0.75s) backwards;
+  }
+  .fd-home .run .folder {
+    animation: catch 0.36s calc(var(--at) + 1.64s) ease-out;
+  }
+
+  /* The phone buzzes, and the request goes on to other tools. */
+  .fd-home .run .phone {
+    animation: buzz 0.34s calc(var(--at) + 0.72s) linear;
+  }
+  .fd-home .run .chip {
+    animation: pop 0.65s calc(var(--at) + 1s) var(--spring) backwards;
+  }
+  .fd-home .run .chip-2 {
+    animation-delay: calc(var(--at) + 1.12s);
+  }
+  .fd-home .hold * {
+    animation-play-state: paused !important;
   }
 }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .fd-home .send-key:hover .keycap {
-    transform: translateY(2px);
+
+@media (hover: hover) {
+  .fd-home .steps .send rect {
+    transition: fill 160ms;
+  }
+  .fd-home .steps li:has(button:hover) .send rect {
+    fill: #a93a33;
   }
 }
 

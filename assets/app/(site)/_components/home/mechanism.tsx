@@ -14,7 +14,7 @@ import {
   wrapClass,
 } from './styles';
 
-import { SendKey, FilingPress, InboxBell, Rail } from './objects';
+import { PhoneAlert, RequestForm, SavedRequests } from './objects';
 
 const setupLinkClass = clsx(
   focusClass,
@@ -153,6 +153,8 @@ function CodeExample({ watchSetup }: SetupProps) {
   );
 }
 
+// Three across on wide screens. On tablets each drawing sits beside its text,
+// and on phones above it.
 function Step({
   children,
   title,
@@ -163,84 +165,115 @@ function Step({
   description: string;
 }) {
   return (
-    <article
+    <li
       className={clsx(
-        'grid grid-cols-1 content-start justify-items-center text-center',
-        'max-[720px]:min-h-[clamp(118px,28vw,140px)] max-[720px]:grid-cols-[33%_62%] max-[720px]:content-stretch max-[720px]:items-center max-[720px]:justify-between max-[720px]:text-left',
-        'max-[390px]:grid-cols-[31%_64%] max-[356px]:min-h-[132px]'
+        'text-center',
+        'max-[960px]:grid max-[960px]:grid-cols-[1.1fr_1fr] max-[960px]:items-center max-[960px]:gap-6 max-[960px]:text-left',
+        'max-[600px]:block max-[600px]:text-center'
       )}
     >
-      <div className="relative flex aspect-[2.55] w-full items-center justify-center max-[720px]:aspect-auto max-[720px]:self-stretch">
-        {children}
-      </div>
-      <div className="max-w-[345px] px-3.5 pt-5 max-[1101px]:px-4 max-[831px]:px-3 max-[720px]:w-full max-[720px]:p-0">
-        <h3
-          className={clsx(
-            'text-balance font-display text-[clamp(25px,2.02vw,30px)] leading-[1.15] font-[550] tracking-[-0.022em]',
-            'max-[976px]:text-[24px] max-[831px]:text-[22px] max-[720px]:text-[clamp(21px,4.6vw,27px)] max-[390px]:text-[20px] max-[356px]:text-[19px]'
-          )}
-        >
+      <div className="relative mx-auto w-full max-w-[420px]">{children}</div>
+      <div className="mx-auto max-w-[330px] pt-7 max-[960px]:mx-0 max-[960px]:p-0 max-[600px]:mx-auto max-[600px]:pt-4">
+        <h3 className="text-balance font-display text-2xl font-semibold">
           {title}
         </h3>
-        <p
-          className={clsx(
-            'mx-auto mt-2.5 text-[16px] leading-[1.6] text-pretty text-fd-muted max-[1101px]:max-w-[280px] max-[1101px]:text-[15px] max-[831px]:text-[14px]',
-            'max-[720px]:mx-0 max-[720px]:mt-1.5 max-[720px]:max-w-[315px] max-[720px]:text-[clamp(14.5px,3.5vw,16px)] max-[720px]:leading-[1.48]',
-            'max-[390px]:text-[14px] max-[356px]:text-[13.5px]'
-          )}
-        >
+        <p className="mt-2 text-base text-pretty text-fd-muted">
           {description}
         </p>
       </div>
-    </article>
+    </li>
   );
 }
 
+// `run` starts a step's animations and `hold` pauses them on the first frame.
+// Both start over, even if the step has already played.
+function restart(steps: Element[], ...state: string[]) {
+  steps.forEach((step) => step.classList.remove('run', 'hold'));
+  void (steps[0] as HTMLElement).offsetWidth;
+  steps.forEach((step) => step.classList.add(...state));
+}
+const play = (steps: Element[]) => restart(steps, 'run');
+const hold = (steps: Element[]) => restart(steps, 'run', 'hold');
+
 export function Mechanism({ watchSetup }: SetupProps) {
-  const stage = useRef<HTMLDivElement>(null);
-  function play() {
-    const el = stage.current;
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-      return;
-    el.classList.remove('in-motion');
-    void el.offsetWidth;
-    el.classList.add('in-motion');
+  const stage = useRef<HTMLOListElement>(null);
+  const observer = useRef<IntersectionObserver>(null);
+
+  // Side by side, the steps are one sequence. Stacked, each plays on its own
+  // as the visitor reaches it, since they rarely fit on the screen together.
+  function groups() {
+    const steps = [...stage.current!.children];
+    return window.matchMedia('(width >= 960px)').matches
+      ? [steps]
+      : steps.map((step) => [step]);
   }
-  useEffect(() => {
-    const target = stage.current!;
-    // A 320px landscape viewport can show only 69% of the stacked steps.
-    const threshold = 0.65;
+
+  function playInView(waiting: Element[][]) {
+    observer.current?.disconnect();
     const observe = new IntersectionObserver(
       (entries) => {
-        if (
-          entries.some(
-            (e) => e.isIntersecting && e.intersectionRatio >= threshold
-          )
-        ) {
-          observe.disconnect();
-          if (!target.classList.contains('in-motion')) play();
+        for (const e of entries) {
+          const group = waiting.find((steps) => steps[0] === e.target);
+          // A short landscape screen may never show 80% of a drawing.
+          if (
+            group &&
+            (e.intersectionRatio >= 0.8 ||
+              e.intersectionRect.height >= window.innerHeight * 0.7)
+          ) {
+            observe.unobserve(e.target);
+            play(group);
+          }
         }
       },
-      { threshold }
+      { threshold: Array.from({ length: 21 }, (_, i) => i / 20) }
     );
+    waiting.forEach((steps) => observe.observe(steps[0]));
+    observer.current = observe;
+  }
+
+  function replay() {
+    const [first, ...rest] = groups();
+    play(first);
+    rest.forEach(hold);
+    playInView(rest);
+  }
+
+  useEffect(() => {
+    const steps = [...stage.current!.children];
+    const wide = window.matchMedia('(width >= 960px)');
+
+    // Hold drawings that are still below the screen on their first frame, so
+    // none is seen finished before it plays.
+    groups()
+      .filter(([first]) => first.getBoundingClientRect().top > innerHeight)
+      .forEach(hold);
 
     // Tall screens can show all three steps before the visitor scrolls.
     function watchAfterScroll() {
       if (window.scrollY <= 0) return;
       window.removeEventListener('scroll', watchAfterScroll);
-      observe.observe(target);
+      // The visitor may have pressed Send or Replay before scrolling.
+      if (!observer.current) playInView(groups());
+    }
+    // The order of play depends on the layout. Finish when it changes.
+    function settle() {
+      observer.current?.disconnect();
+      observer.current = null;
+      steps.forEach((step) => step.classList.remove('run', 'hold'));
     }
 
     window.addEventListener('scroll', watchAfterScroll, { passive: true });
+    wide.addEventListener('change', settle);
     watchAfterScroll(); // The browser may have already scrolled to #how-it-works.
     return () => {
       window.removeEventListener('scroll', watchAfterScroll);
-      observe.disconnect();
+      wide.removeEventListener('change', settle);
+      settle();
     };
   }, []);
   return (
     <section
-      className="bg-fd-cream pt-[clamp(54px,5vw,80px)] pb-[clamp(68px,6.2vw,92px)] focus:outline-none max-[720px]:pt-12 max-[720px]:pb-[52px]"
+      className="overflow-hidden bg-fd-cream pt-[clamp(54px,5vw,80px)] pb-[clamp(68px,6.2vw,92px)] focus:outline-none max-[720px]:pt-12 max-[720px]:pb-[52px]"
       id="how-it-works"
       aria-labelledby="how-title"
       tabIndex={-1}
@@ -249,7 +282,7 @@ export function Mechanism({ watchSetup }: SetupProps) {
         <div
           className={clsx(
             'flex items-center justify-between gap-4',
-            'max-[720px]:relative max-[720px]:mx-auto max-[720px]:w-full max-[720px]:max-w-[540px] max-[720px]:flex-wrap max-[720px]:items-start max-[720px]:gap-2'
+            'max-[720px]:flex-wrap max-[720px]:items-start max-[720px]:gap-2'
           )}
         >
           <h2 id="how-title" className={headingClass}>
@@ -260,7 +293,7 @@ export function Mechanism({ watchSetup }: SetupProps) {
             <button
               type="button"
               className={clsx(closeClass, focusClass, 'motion-reduce:hidden')}
-              onClick={play}
+              onClick={replay}
               title="Replay animation"
               aria-label="Replay the submission animation"
             >
@@ -268,48 +301,41 @@ export function Mechanism({ watchSetup }: SetupProps) {
             </button>
           </div>
         </div>
-        <div
-          className={clsx(
-            'steps relative -mx-[18px] mt-[clamp(34px,3.5vw,55px)] grid grid-cols-3 gap-0',
-            'max-[720px]:mx-auto max-[720px]:mt-[18px] max-[720px]:max-w-[540px] max-[720px]:auto-rows-fr max-[720px]:grid-cols-1 max-[720px]:gap-5'
-          )}
+        <ol
+          role="list"
+          className="steps mt-[clamp(28px,3vw,44px)] grid grid-cols-3 max-[960px]:mx-auto max-[960px]:max-w-[760px] max-[960px]:grid-cols-1 max-[960px]:gap-12"
           ref={stage}
         >
           <Step
             title="Connect your form"
             description="Use our simple instructions to point your form to us."
           >
+            <RequestForm />
+            {/* Covers the drawn Send button, with room for a thumb. */}
             <button
               type="button"
               className={clsx(
                 focusClass,
-                'send-key block w-[54%] overflow-visible rounded-[15%] motion-reduce:hidden max-[720px]:w-full max-[720px]:max-w-[154px]'
+                'absolute top-[70.6%] left-1/4 h-[19.6%] w-1/2 rounded-xl motion-reduce:hidden'
               )}
               aria-label="Send a sample through the animation"
               title="Follow a sample submission"
-              onClick={play}
-            >
-              <SendKey />
-            </button>
-            <span className="still-key hidden w-[54%] overflow-visible motion-reduce:block max-[720px]:w-full max-[720px]:max-w-[154px]">
-              <SendKey />
-            </span>
-            <Rail order={1} />
+              onClick={replay}
+            />
           </Step>
           <Step
             title="Save each submission"
             description="We save the details in one place and set suspected spam aside."
           >
-            <FilingPress />
-            <Rail order={2} />
+            <SavedRequests />
           </Step>
           <Step
             title="Get the message"
             description="Receive the requests and integrate them into your existing systems and workflows."
           >
-            <InboxBell />
+            <PhoneAlert />
           </Step>
-        </div>
+        </ol>
       </div>
     </section>
   );

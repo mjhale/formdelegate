@@ -404,18 +404,45 @@ test('the HTML example opens the AI setup chapter and restores focus', async ({
 test('the steps wait for a page scroll even when fully visible', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1440, height: 1200 });
+  await page.setViewportSize({ width: 1440, height: 1400 });
   await openInteractiveHomepage(page);
   const steps = page.locator('#how-it-works .steps');
-  const key = steps.locator('.send-key .keycap');
+  const send = steps.locator('.send');
   await expect(steps).toBeInViewport({ ratio: 1 });
-  await expect(key).toHaveCSS('animation-name', 'none');
+  await expect(send).toHaveCSS('animation-name', 'none');
 
   await page.evaluate(() => window.scrollBy(0, 120));
-  await expect(key).toHaveCSS('animation-name', 'press-key');
+  await expect(send).toHaveCSS('animation-name', 'press-send');
 });
 
-test('the send key and replay button animate the press and bell', async ({
+test('scrolling after a manual replay does not play the steps again', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1400 });
+  await openInteractiveHomepage(page);
+  const steps = page.locator('#how-it-works .steps');
+  const active = () =>
+    steps.evaluate((el) => el.getAnimations({ subtree: true }).length);
+  await page
+    .getByRole('button', { name: 'Replay the submission animation' })
+    .click();
+  await expect.poll(active).toBeGreaterThan(0);
+  await steps.evaluate((el) =>
+    el.getAnimations({ subtree: true }).forEach((a) => a.finish())
+  );
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        window.addEventListener('scroll', () => setTimeout(resolve, 250), {
+          once: true,
+        });
+        window.scrollBy(0, 120);
+      })
+  );
+  expect(await active()).toBe(0);
+});
+
+test('the drawn Send button and replay carry the request to the phone', async ({
   page,
 }) => {
   await openInteractiveHomepage(page);
@@ -430,6 +457,8 @@ test('the send key and replay button animate the press and bell', async ({
     steps.evaluate((el) =>
       el
         .getAnimations({ subtree: true })
+        // Steps below the screen are held, not playing.
+        .filter((a) => a.playState !== 'paused')
         .map((a) => (a as CSSAnimation).animationName)
     );
   // Finish the scroll-triggered run before testing either button from idle.
@@ -437,7 +466,9 @@ test('the send key and replay button animate the press and bell', async ({
   async function expectRun() {
     await expect
       .poll(sequence)
-      .toEqual(expect.arrayContaining(['press-key', 'revolve', 'ring']));
+      .toEqual(
+        expect.arrayContaining(['press-send', 'glide', 'turn-away', 'buzz'])
+      );
     await steps.evaluate((el) =>
       el.getAnimations({ subtree: true }).forEach((a) => a.finish())
     );
@@ -451,10 +482,49 @@ test('the send key and replay button animate the press and bell', async ({
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(replay).toBeHidden();
   await expect(send).toBeHidden();
-  await expect(steps.locator('.still-key')).toBeVisible();
+  await expect(steps.locator('.send')).toBeVisible();
   await expect(
     steps.getByRole('button', { name: 'See the HTML' })
   ).toBeVisible();
+});
+
+test('on a phone each step plays when the visitor reaches it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await openInteractiveHomepage(page);
+  const steps = page.locator('#how-it-works .steps > li');
+  const states = () =>
+    steps.evaluateAll((all) =>
+      all.map((step) => {
+        const [first] = step.getAnimations({ subtree: true });
+        return first ? first.playState : 'idle';
+      })
+    );
+  // Below the screen, every step is held on its first frame.
+  await expect.poll(states).toEqual(['paused', 'paused', 'paused']);
+  await steps.nth(0).scrollIntoViewIfNeeded();
+  await expect.poll(async () => (await states())[0]).not.toBe('paused');
+  expect((await states())[2]).toBe('paused');
+
+  // The last step starts at once, not at its place in the wide sequence.
+  await steps.nth(2).scrollIntoViewIfNeeded();
+  await expect.poll(async () => (await states())[2]).not.toBe('paused');
+  await expect(steps.nth(2).locator('.glide')).toHaveCSS(
+    'animation-delay',
+    '0.1s'
+  );
+
+  // Replay takes a finished step back to its first frame until it is reached.
+  await steps
+    .nth(2)
+    .evaluate((el) =>
+      el.getAnimations({ subtree: true }).forEach((a) => a.finish())
+    );
+  await page
+    .getByRole('button', { name: 'Replay the submission animation' })
+    .click();
+  await expect.poll(async () => (await states())[2]).toBe('paused');
 });
 
 test('returning home preserves scroll until the next inquiry click', async ({
