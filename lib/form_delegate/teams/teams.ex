@@ -151,6 +151,11 @@ defmodule FormDelegate.Teams do
     |> normalize_transaction_result()
   end
 
+  @doc "Whether the user currently belongs to the team."
+  def member?(team_id, user_id) do
+    Repo.exists?(from m in Membership, where: m.team_id == ^team_id and m.user_id == ^user_id)
+  end
+
   def remove_membership(
         %User{} = current_user,
         %Team{} = team,

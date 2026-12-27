@@ -72,6 +72,31 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
              |> html_response(404) =~ "could not be found"
     end
 
+    test "a live submission reaches the form's creator only while they are on its team", %{
+      conn: conn,
+      form: %{user: creator}
+    } do
+      # The creator keeps their original team when removed from this shared team.
+      {admin, team, _} = insert_user_with_membership()
+
+      membership =
+        Repo.insert!(%FormDelegate.Memberships.Membership{user_id: creator.id, team_id: team.id})
+
+      form = insert(:form, user: creator, team: team)
+      FormDelegateWeb.Endpoint.subscribe("form_submission:#{creator.id}")
+      path = Routes.submission_path(conn, :create, form.id)
+
+      assert conn |> post(path, @valid_attrs) |> json_response(202)
+      assert_receive %Phoenix.Socket.Broadcast{event: "new_msg", payload: payload}
+      assert payload.data.form.id == form.id
+
+      assert {:ok, _} = FormDelegate.Teams.remove_membership(admin, team, membership)
+
+      assert conn |> post(path, @valid_attrs) |> json_response(202)
+      assert Repo.aggregate(Ecto.assoc(form, :submissions), :count, :id) == 2
+      refute_receive %Phoenix.Socket.Broadcast{event: "new_msg"}
+    end
+
     test "a request past SetForm rejects a stale generation before uploads and usage limits", %{
       conn: conn,
       form: form

@@ -31,6 +31,7 @@ defmodule FormDelegateWeb.SubmissionController do
   alias FormDelegate.Forms.SubmissionSourcePolicy
   alias FormDelegate.Submissions
   alias FormDelegate.Submissions.{DeliveryLog, Moderation, Submission}
+  alias FormDelegate.Teams
   alias FormDelegateWeb.Authorizer
   alias FormDelegateWeb.FormSubmissionChannel
   alias FormDelegateWeb.SubmissionView
@@ -424,14 +425,18 @@ defmodule FormDelegateWeb.SubmissionController do
     end
   end
 
+  # The topic is the creator's own. A creator removed from the team keeps a
+  # valid token and may still be joined, so check membership on every send.
   defp broadcast_submission(%Submission{} = submission) do
-    %Submission{form: %{user_id: user_id}} = submission
+    %Submission{form: %{user_id: user_id, team_id: team_id}} = submission
 
-    FormDelegateWeb.Endpoint.broadcast!(
-      FormSubmissionChannel.topic(user_id),
-      "new_msg",
-      Phoenix.View.render(SubmissionView, "show.json", submission: submission)
-    )
+    if Teams.member?(team_id, user_id) do
+      FormDelegateWeb.Endpoint.broadcast!(
+        FormSubmissionChannel.topic(user_id),
+        "new_msg",
+        Phoenix.View.render(SubmissionView, "show.json", submission: submission)
+      )
+    end
   end
 
   defp contains_upload_struct?({_key, %{__struct__: Plug.Upload}}), do: true
