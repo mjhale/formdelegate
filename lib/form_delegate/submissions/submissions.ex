@@ -10,7 +10,16 @@ defmodule FormDelegate.Submissions do
   alias FormDelegate.Forms
   alias FormDelegate.Jobs.PurgeSubmission
   alias FormDelegate.Memberships.Membership
-  alias FormDelegate.Submissions.{Attachment, Export, FlaggedType, Submission, SubmissionRead}
+
+  alias FormDelegate.Submissions.{
+    Attachment,
+    Delivery,
+    Export,
+    FlaggedType,
+    Submission,
+    SubmissionRead
+  }
+
   alias FormDelegate.Repo
   alias FormDelegate.Teams.Team
 
@@ -21,6 +30,9 @@ defmodule FormDelegate.Submissions do
       on: form.id == s.form_id,
       where: is_nil(s.deleted_at)
   end
+
+  @doc "Visible submissions eligible for delivery, including the active form binding."
+  def inbox_query, do: in_view(visible_query(), :inbox)
 
   @doc "Whether a just-accepted submission still belongs to the same active generation."
   def visible?(%Submission{} = submission) do
@@ -76,6 +88,7 @@ defmodule FormDelegate.Submissions do
         |> team_submissions_query()
         |> maybe_select_read(reader)
         |> maybe_filter_by_view(params)
+        |> maybe_filter_by_delivery(params)
         |> maybe_filter_by_forms(form_ids)
         |> maybe_filter_by_search(params)
         |> Repo.paginate(params)
@@ -142,6 +155,7 @@ defmodule FormDelegate.Submissions do
         |> team_submissions_query()
         |> exclude(:preload)
         |> maybe_filter_by_view(params)
+        |> maybe_filter_by_delivery(params)
         |> maybe_filter_by_forms(form_ids)
         |> maybe_filter_by_search(params)
 
@@ -288,8 +302,9 @@ defmodule FormDelegate.Submissions do
       order_by: [desc: s.inserted_at, desc: s.id],
       preload: [
         :attachments,
+        :deliveries,
         :flagged_type,
-        form: {form, [:webhook_integrations, email_integrations: [:email_integration_recipients]]}
+        form: {form, [:webhook_integrations, :email_integrations]}
       ]
   end
 
@@ -370,7 +385,8 @@ defmodule FormDelegate.Submissions do
       |> select(^read())
       |> Repo.one!()
 
-    %{submission | read: read?}
+    # Moderation returns a freshly locked submission without its delivery log.
+    Repo.preload(%{submission | read: read?}, :deliveries)
   end
 
   defp maybe_select_read(query, nil), do: query
@@ -427,6 +443,18 @@ defmodule FormDelegate.Submissions do
   defp in_view(query, :spam) do
     where(query, [s], s.moderation_status == :spam or not is_nil(s.flagged_at))
   end
+
+  # Match the rollup without multiplying submissions that have several failures.
+  defp maybe_filter_by_delivery(query, %{"delivery" => "failed"}) do
+    failures =
+      from d in Delivery,
+        where: not is_nil(d.failed_at) and is_nil(d.delivered_at),
+        select: d.submission_id
+
+    query |> in_view(:inbox) |> where([s], s.id in subquery(failures))
+  end
+
+  defp maybe_filter_by_delivery(query, _params), do: query
 
   defp maybe_filter_by_forms(query, []), do: query
 
@@ -559,6 +587,7 @@ defmodule FormDelegate.Submissions do
         where: s.id == ^id,
         preload: [
           :attachments,
+          :deliveries,
           :flagged_type,
           form:
             {form,

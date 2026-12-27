@@ -4,8 +4,35 @@ defmodule FormDelegate.Integrations.WebhookDispatcher do
   @test_build Mix.env() == :test
 
   def deliver(integration, submission) do
-    Bounded.run(fn -> deliver_bounded(integration, submission) end, 15_000)
+    case Bounded.run(fn -> deliver_bounded(integration, submission) end, 15_000) do
+      {:ok, status} when status in 200..299 ->
+        {:ok, %{response_status: status}}
+
+      {:ok, status} when status in 400..499 ->
+        failure("http_4xx", status)
+
+      {:ok, status} when status in 500..599 ->
+        failure("http_5xx", status)
+
+      {:ok, status} when status in 100..399 ->
+        failure("rejected", status)
+
+      {:error, :timeout} ->
+        failure("timeout")
+
+      {:error, :dns_failed} ->
+        failure("dns")
+
+      {:error, reason} when reason in [:unsafe_destination, :invalid_url] ->
+        failure("unsafe_destination")
+
+      _ ->
+        failure("connection")
+    end
   end
+
+  # Every non-2xx result, including redirects and DNS changes, remains retryable.
+  defp failure(code, status \\ nil), do: {:error, {:retryable, code, status}}
 
   defp deliver_bounded(integration, submission) do
     with {:ok, target} <- Target.validate(integration.url) do
@@ -13,10 +40,7 @@ defmodule FormDelegate.Integrations.WebhookDispatcher do
       timestamp = Integer.to_string(System.system_time(:second))
       headers = headers(submission.id, timestamp, body, integration.signing_secret)
 
-      case client().post(target, headers, body) do
-        {:ok, status} when status in 200..299 -> :ok
-        _ -> {:error, :webhook_delivery_failed}
-      end
+      client().post(target, headers, body)
     end
   end
 

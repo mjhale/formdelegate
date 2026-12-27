@@ -1,9 +1,9 @@
 defmodule FormDelegateWeb.SubmissionView do
   use FormDelegateWeb, :view
 
+  alias FormDelegate.Submissions.DeliveryLog
   alias FormDelegateWeb.AttachmentView
   alias FormDelegateWeb.FlaggedTypeView
-  alias FormDelegateWeb.FormView
   alias FormDelegateWeb.SubmissionView
 
   def render("index.json", %{submissions: submissions}) do
@@ -38,6 +38,7 @@ defmodule FormDelegateWeb.SubmissionView do
       end)
 
     text_field_map = submission.fields || %{}
+    deliveries = DeliveryLog.entries(submission)
 
     %{
       body: submission.body,
@@ -47,6 +48,8 @@ defmodule FormDelegateWeb.SubmissionView do
       reviewed_by_id: submission.reviewed_by_id,
       read: submission.read,
       data: Map.merge(attachment_field_map, text_field_map),
+      deliveries: deliveries,
+      delivery_state: DeliveryLog.rollup(deliveries),
       flagged_at: submission.flagged_at,
       flagged_type:
         render_one(
@@ -54,12 +57,7 @@ defmodule FormDelegateWeb.SubmissionView do
           FlaggedTypeView,
           "flagged_type.json"
         ),
-      form:
-        render_one(
-          submission.form,
-          FormView,
-          "form.json"
-        ),
+      form: Map.take(submission.form, [:id, :name]),
       id: submission.id,
       sender: submission.sender,
       sender_ip: submission.sender_ip,

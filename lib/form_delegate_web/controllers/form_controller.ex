@@ -5,6 +5,7 @@ defmodule FormDelegateWeb.FormController do
 
   alias FormDelegate.BillingCounts
   alias FormDelegate.{Forms, Forms.Form}
+  alias FormDelegate.Submissions.DeliveryLog
   alias FormDelegateWeb.Authorizer
 
   action_fallback FormDelegateWeb.FallbackController
@@ -54,7 +55,7 @@ defmodule FormDelegateWeb.FormController do
     with %Form{} = form <- Forms.get_form!(id),
          :ok <-
            Authorizer.authorize(:show_form, current_user, current_team, current_membership, form) do
-      render(conn, "show.json", form: form)
+      render(conn, "show.json", form: form, delivery_summary: DeliveryLog.summary(form))
     end
   end
 

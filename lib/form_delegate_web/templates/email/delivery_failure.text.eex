@@ -1,0 +1,8 @@
+<%= if @retrying do %>Form Delegate saved a submission for <%= @form_name %>. Delivery to <%= @destination %> is failing (<%= @error_code %>).
+
+Form Delegate will keep retrying automatically for several days. Please check the destination.
+<% else %>Form Delegate saved a submission for <%= @form_name %> but could not deliver it to <%= @destination %> (<%= @error_code %>).
+
+Check the destination, then open your inbox. You can retry failed deliveries only if the destination is enabled.
+<% end %>
+<%= @url %>

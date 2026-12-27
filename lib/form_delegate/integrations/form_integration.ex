@@ -10,6 +10,7 @@ defmodule FormDelegate.Integrations.FormIntegration do
 
   schema "form_integrations" do
     field :enabled, :boolean, default: false
+    field :delivery_alerted_at, :utc_datetime_usec
 
     field :email_provider, Ecto.Enum, values: [:smtp, :postmark, :sendgrid, :resend]
     field :email_provider_config, :map

@@ -4,7 +4,14 @@ defmodule FormDelegate.Submissions.Submission do
   import Ecto.Changeset
 
   alias FormDelegate.Forms.Form
-  alias FormDelegate.Submissions.{Attachment, AttachmentStorage, FlaggedType, Submission}
+
+  alias FormDelegate.Submissions.{
+    Attachment,
+    AttachmentStorage,
+    Delivery,
+    FlaggedType,
+    Submission
+  }
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @timestamps_opts [type: :utc_datetime_usec]
@@ -37,6 +44,7 @@ defmodule FormDelegate.Submissions.Submission do
 
     field :fields, {:map, :string}
     has_many :attachments, Attachment
+    has_many :deliveries, Delivery, preload_order: [asc: :id]
 
     belongs_to :form, Form, type: Ecto.UUID
     belongs_to :flagged_type, FlaggedType, on_replace: :update

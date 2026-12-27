@@ -266,14 +266,20 @@ defmodule FormDelegateWeb.ModerationFlowTest do
   } do
     Oban.Testing.with_testing_mode(:manual, fn ->
       s = submit(form, "Normal queue message")
-      assert [_] = all_enqueued(worker: SubmissionIntegrations)
+      assert [original] = all_enqueued(worker: SubmissionIntegrations)
       {:ok, s} = Moderation.review(s, :spam, user.id)
-      assert :ok = perform_job(SubmissionIntegrations, %{submission_id: s.id})
+      assert :ok = SubmissionIntegrations.perform(original)
       refute_receive {:local_delivery, _}
       {:ok, _} = Moderation.review(s, :approved, user.id)
-      assert [_, _] = all_enqueued(worker: SubmissionIntegrations)
-      assert :ok = perform_job(SubmissionIntegrations, %{submission_id: s.id})
+
+      assert [resumed] =
+               Enum.reject(all_enqueued(worker: SubmissionIntegrations), &(&1.id == original.id))
+
+      assert :ok = SubmissionIntegrations.perform(original)
+      refute_received {:local_delivery, _}
+      assert :ok = SubmissionIntegrations.perform(resumed)
       assert_receive {:local_delivery, _}
+      refute_received {:local_delivery, _}
     end)
   end
 

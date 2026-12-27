@@ -14,6 +14,12 @@ defmodule FormDelegate.Services.ResendHTTP do
       {:ok, %Tesla.Env{status: status, body: body, headers: response_headers}} ->
         {:ok, status, body, response_headers}
 
+      {:error, reason} when reason in [:timeout, :connect_timeout, :recv_timeout] ->
+        {:error, :timeout}
+
+      {:error, reason} when reason in [:nxdomain, :nodata] ->
+        {:error, :dns}
+
       {:error, _} ->
         {:error, :connection_failed}
     end

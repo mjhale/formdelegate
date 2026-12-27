@@ -1,9 +1,10 @@
 defmodule FormDelegate.Jobs.SubmissionWebhooksTest do
   use FormDelegate.DataCase
+  use Oban.Testing, repo: FormDelegate.Repo
   import FormDelegate.Factory
   alias FormDelegate.Forms
   alias FormDelegate.Integrations.WebhookIntegration
-  alias FormDelegate.Jobs.SubmissionIntegrations
+  alias FormDelegate.Jobs.{DeliveryFailureEmail, SubmissionIntegrations}
   alias FormDelegate.Submissions.{Delivery, Moderation}
 
   defmodule EmailHTTP do
@@ -23,7 +24,7 @@ defmodule FormDelegate.Jobs.SubmissionWebhooksTest do
           form_id: form.id,
           integration_type: :webhook,
           enabled: true,
-          url: "https://hooks.vendor.com/event",
+          url: "https://hooks.vendor.com/event?token=private",
           signing_secret: String.duplicate("s", 32)
         },
         log: false
@@ -35,6 +36,76 @@ defmodule FormDelegate.Jobs.SubmissionWebhooksTest do
      integration: integration,
      submission: submission,
      job: %Oban.Job{args: %{"submission_id" => submission.id}}}
+  end
+
+  test "records only the latest safe webhook category, HTTP status and host", %{
+    job: job,
+    submission: submission
+  } do
+    public = {:ok, [{93, 184, 215, 14}]}
+
+    for {addresses, response, code, status} <- [
+          {public, {:ok, 403}, "http_4xx", 403},
+          {public, {:ok, 503}, "http_5xx", 503},
+          {public, {:ok, 302}, "rejected", 302},
+          {public, {:error, :timeout}, "timeout", nil},
+          {public, {:error, {:closed, "private"}}, "connection", nil},
+          {{:error, :nxdomain}, nil, "dns", nil},
+          {{:ok, []}, nil, "dns", nil},
+          {{:ok, [{10, 0, 0, 1}]}, nil, "unsafe_destination", nil}
+        ] do
+      Application.put_env(:form_delegate, :webhook_test_addresses, addresses)
+      Application.put_env(:form_delegate, :webhook_test_response, response)
+      assert {:error, {:provider_delivery_failed, _}} = SubmissionIntegrations.perform(job)
+      receipt = Repo.get_by!(Delivery, submission_id: submission.id)
+      assert receipt.integration_type == "webhook"
+      assert receipt.destination_label == "hooks.vendor.com"
+      assert receipt.error_code == code
+      assert receipt.response_status == status
+      assert receipt.last_attempt_at
+      assert is_nil(receipt.last_failure_at)
+      assert Delivery.state(receipt) == "retrying"
+      refute inspect(receipt) =~ "private"
+    end
+  end
+
+  test "the final Oban attempt retains the status and enqueues one failure alert", %{
+    job: job,
+    submission: submission,
+    integration: integration
+  } do
+    assert SubmissionIntegrations.__opts__()[:max_attempts] == 20
+    Application.put_env(:form_delegate, :webhook_test_response, {:ok, 502})
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      assert {:error, _} = SubmissionIntegrations.perform(%{job | attempt: 19})
+      assert_receive {:webhook_request, _, _, _}
+      refute_enqueued(worker: DeliveryFailureEmail)
+      last = %{job | attempt: 20}
+      assert {:error, _} = SubmissionIntegrations.perform(last)
+      assert_receive {:webhook_request, _, _, _}
+      failed = Repo.get_by!(Delivery, submission_id: submission.id)
+      assert Delivery.state(failed) == "failed"
+      assert failed.error_code == "retries_exhausted"
+      assert failed.response_status == 502
+      assert failed.last_failure_at == failed.failed_at
+      assert failed.last_attempt_at == failed.failed_at
+      assert failed.attempts == 2
+
+      assert :ok = SubmissionIntegrations.perform(last)
+      refute_received {:webhook_request, _, _, _}
+      assert Repo.reload!(failed) == failed
+      assert [alert] = all_enqueued(worker: DeliveryFailureEmail)
+      assert alert.args["integration_id"] == integration.id
+      assert alert.args["delivery_id"] == failed.id
+      assert alert.args["deletion_generation"] == 0
+
+      Repo.delete!(integration, log: false)
+      retained = Repo.reload!(failed)
+      assert is_nil(retained.form_integration_id)
+      assert retained.destination_label == "hooks.vendor.com"
+      assert Delivery.state(retained) == "failed"
+    end)
   end
 
   test "an outstanding webhook retry cannot resume after a delete and restore", %{
@@ -77,6 +148,9 @@ defmodule FormDelegate.Jobs.SubmissionWebhooksTest do
     receipt = Repo.reload!(receipt)
     assert receipt.attempts == 2 and not is_nil(receipt.delivered_at)
     assert receipt.last_error == nil
+    assert receipt.response_status == 204
+    assert receipt.last_attempt_at == receipt.delivered_at
+    assert is_nil(receipt.error_code)
   end
 
   test "email continues alongside a failing webhook and its success is not replayed", %{

@@ -41,11 +41,13 @@ defmodule FormDelegate.Integrations.Webhooks.Target do
   end
 
   defp resolve(uri) do
-    with {:ok, addresses} <- resolver().resolve(uri.host),
-         true <- addresses != [] and Enum.all?(addresses, &public_address?/1) do
-      {:ok, %{uri: uri, address: hd(addresses)}}
+    with {:ok, [address | _] = addresses} <- resolver().resolve(uri.host),
+         true <- Enum.all?(addresses, &public_address?/1) do
+      {:ok, %{uri: uri, address: address}}
     else
-      _ -> {:error, :unsafe_destination}
+      false -> {:error, :unsafe_destination}
+      {:error, :timeout} -> {:error, :timeout}
+      _ -> {:error, :dns_failed}
     end
   end
 

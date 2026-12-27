@@ -205,6 +205,7 @@ defmodule FormDelegateWeb.ResendJourneyTest do
     Process.put(:resend_response, {:ok, 429, %{}, [{"retry-after", "700"}]})
     assert {:error, {:provider_delivery_failed, _}} = SubmissionIntegrations.perform(job)
     assert_receive {:resend, headers, original_body}
+    assert Repo.get_by!(Delivery, submission_id: submission.id).error_code == "rejected"
 
     form |> Ecto.Changeset.change(name: "Changed form") |> Repo.update!()
 
@@ -213,7 +214,10 @@ defmodule FormDelegateWeb.ResendJourneyTest do
       {:ok, 409, %{"name" => "invalid_idempotent_request", "message" => "customer-only-key"}, []}
     )
 
-    assert :ok = SubmissionIntegrations.perform(job)
+    # Keep the platform alert queued separately from customer-provider sends.
+    assert :ok =
+             Oban.Testing.with_testing_mode(:manual, fn -> SubmissionIntegrations.perform(job) end)
+
     assert_receive {:resend, ^headers, changed_body}
     refute changed_body == original_body
     assert changed_body["text"] =~ "Changed form"
@@ -221,6 +225,10 @@ defmodule FormDelegateWeb.ResendJourneyTest do
     assert receipt.failed_at
     assert receipt.attempts == 2
     assert receipt.last_error == "provider_permanent_failure"
+    assert receipt.error_code == "rejected"
+    assert receipt.last_failure_at == receipt.failed_at
+    assert is_nil(receipt.response_status)
+    refute inspect(receipt) =~ "customer-only-key"
     assert :ok = SubmissionIntegrations.perform(job)
     refute_receive {:resend, _, _}
   end
@@ -266,18 +274,30 @@ defmodule FormDelegateWeb.ResendJourneyTest do
 
     Process.put(:resend_response, fn body ->
       if body["from"] == "terminal@example.test",
-        do: {:ok, 409, %{"name" => "invalid_idempotent_request"}, []},
+        do: {:ok, 401, %{"message" => "private"}, []},
         else: {:ok, 503, %{}, []}
     end)
 
     assert {:error, {:provider_delivery_failed, integration_id}} =
-             SubmissionIntegrations.perform(job)
+             Oban.Testing.with_testing_mode(:manual, fn -> SubmissionIntegrations.perform(job) end)
 
     assert integration_id == retryable.id
     assert_receive {:resend, _, %{"from" => "terminal@example.test"}}
     assert_receive {:resend, retry_headers, %{"from" => "retry@example.test"}}
 
-    assert Repo.get_by!(Delivery, submission_id: submission.id, form_integration_id: terminal.id).failed_at
+    failed =
+      Repo.get_by!(Delivery, submission_id: submission.id, form_integration_id: terminal.id)
+
+    assert failed.failed_at
+    assert failed.error_code == "auth"
+    assert is_nil(failed.response_status)
+
+    unavailable =
+      Repo.get_by!(Delivery, submission_id: submission.id, form_integration_id: retryable.id)
+
+    assert unavailable.error_code == "http_5xx"
+    assert is_nil(unavailable.response_status)
+    assert is_nil(unavailable.failed_at)
 
     Process.delete(:resend_response)
     assert :ok = SubmissionIntegrations.perform(job)
@@ -292,6 +312,47 @@ defmodule FormDelegateWeb.ResendJourneyTest do
     assert accepted.provider_message_id == "synthetic-email-id"
     assert :ok = SubmissionIntegrations.perform(job)
     refute_receive {:resend, _, _}
+  end
+
+  test "Resend transport failures keep safe categories and warn through platform mail" do
+    {user, team, _} = insert_user_with_membership()
+
+    assert {:ok, form} =
+             Forms.create_form(
+               %{"name" => "Transport", "email_integrations" => [integration_attrs()]},
+               user,
+               team
+             )
+
+    assert_receive {:resend, _, _}
+    submission = insert(:submission, form: form, moderation_status: :accepted)
+    job = %Oban.Job{args: %{"submission_id" => submission.id}}
+
+    Oban.Testing.with_testing_mode(:manual, fn ->
+      for {reason, expected} <- [{:timeout, "timeout"}, {:dns, "dns"}, {"private", "connection"}] do
+        Process.put(:resend_response, {:error, reason})
+        assert {:error, {:provider_delivery_failed, _}} = SubmissionIntegrations.perform(job)
+        assert_receive {:resend, headers, _}
+        assert {"authorization", "Bearer customer-only-key"} in headers
+        receipt = Repo.get_by!(Delivery, submission_id: submission.id)
+        assert receipt.error_code == expected
+        assert is_nil(receipt.response_status)
+        assert is_nil(receipt.failed_at)
+        refute inspect(receipt) =~ "private"
+      end
+
+      Process.delete(:resend_response)
+      assert %{success: 1, failure: 0} = Oban.drain_queue(queue: :mailer)
+      assert_receive {:resend, headers, warning}
+      assert {"authorization", "Bearer platform-only-key"} in headers
+      assert warning["to"] == [user.email]
+
+      for body <- [warning["html"], warning["text"]] do
+        assert body =~ "is failing (connection)"
+        refute body =~ "private"
+        refute body =~ submission.body
+      end
+    end)
   end
 
   test "uses the default rendered HTML/text and customer key with to/cc/bcc, ignoring old template config" do

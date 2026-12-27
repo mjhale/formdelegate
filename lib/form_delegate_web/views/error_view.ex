@@ -118,6 +118,18 @@ defmodule FormDelegateWeb.ErrorView do
 
         "FORM_LIMIT_EXCEEDED" ->
           "Restoring this form would exceed your team's form limit. Delete another form or upgrade your plan before restoring it."
+
+        "DELIVERY_NOT_FAILED" ->
+          "Only failed deliveries can be retried. Refresh the submission to see its current status."
+
+        "SUBMISSION_HELD" ->
+          "Approve this submission before retrying a delivery."
+
+        "INTEGRATION_REMOVED" ->
+          "This destination has been removed. The delivery cannot be retried."
+
+        "INTEGRATION_DISABLED" ->
+          "Enable this destination in the form settings before retrying."
       end
 
     %{error: %{code: 409, type: type, message: message}}
@@ -130,6 +142,10 @@ defmodule FormDelegateWeb.ErrorView do
         type: "INTERNAL_SERVER_ERROR"
       }
     }
+  end
+
+  def render("503.json", %{type: "DELIVERY_RETRY_UNAVAILABLE" = type}) do
+    %{error: %{code: 503, type: type, message: "The retry could not be queued. Try again later."}}
   end
 
   def render("503.json", %{type: type}) do

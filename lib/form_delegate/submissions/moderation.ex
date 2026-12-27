@@ -5,7 +5,7 @@ defmodule FormDelegate.Submissions.Moderation do
   alias FormDelegate.Forms.Form
   alias FormDelegate.Jobs.SubmissionIntegrations
   alias FormDelegate.{Repo, Submissions}
-  alias FormDelegate.Submissions.{SpamClassifier, Submission}
+  alias FormDelegate.Submissions.{Delivery, SpamClassifier, Submission}
 
   def classify(%Submission{} = submission) do
     Repo.transaction(fn ->
@@ -44,7 +44,7 @@ defmodule FormDelegate.Submissions.Moderation do
 
       current
       |> persist(verdict, %{reviewed_at: DateTime.utc_now(), reviewed_by_id: reviewer_id})
-      |> enqueue_if_allowed()
+      |> enqueue_if_allowed(not delivery_allowed?(current))
     end)
   end
 
@@ -72,6 +72,19 @@ defmodule FormDelegate.Submissions.Moderation do
   def delivery_allowed?(submission) do
     is_nil(submission.flagged_at) and
       submission.moderation_status in [:accepted, :approved, :unclassified]
+  end
+
+  # Re-enabling a destination must not make a skipped job look active again.
+  # The caller holds the submission lock and checked the current generation.
+  def interrupt_disabled(%Delivery{delivered_at: nil, failed_at: nil} = receipt) do
+    # Only a manual retry has a terminal failure to restore.
+    changes =
+      if receipt.last_failure_at,
+        do: [failed_at: receipt.last_failure_at, retry_token: nil],
+        else: [interrupted: true, retry_token: nil]
+
+    receipt |> Changeset.change(changes) |> Repo.update!()
+    :ok
   end
 
   defp lock_current!(submission) do
@@ -121,27 +134,91 @@ defmodule FormDelegate.Submissions.Moderation do
     |> Repo.update!()
   end
 
-  defp enqueue_if_allowed(submission) do
-    if delivery_allowed?(submission) and is_nil(submission.integrations_enqueued_at) do
-      args = %{
-        submission_id: submission.id,
-        form_id: submission.form_id,
-        deletion_generation: submission.form.deletion_generation
-      }
-
-      case args |> SubmissionIntegrations.new() |> Oban.insert() do
-        {:ok, _job} ->
-          submission
-          |> Changeset.change(integrations_enqueued_at: DateTime.utc_now())
-          |> Repo.update!()
-
-        {:error, reason} ->
-          Repo.rollback(reason)
-      end
+  defp enqueue_if_allowed(submission, was_held? \\ false) do
+    if delivery_allowed?(submission) and
+         (is_nil(submission.integrations_enqueued_at) or was_held?) do
+      # An older batch can still be retrying another destination. Its attempt
+      # count must not apply to a receipt resumed by a fresh approval.
+      token = Ecto.UUID.generate()
+      enqueue_reserved(submission, reserve_deliveries(submission, token), token)
     else
       submission
     end
   end
+
+  defp enqueue_reserved(%{integrations_enqueued_at: at} = submission, [], _) when not is_nil(at),
+    do: submission
+
+  defp enqueue_reserved(submission, receipts, token) do
+    args = %{
+      submission_id: submission.id,
+      form_id: submission.form_id,
+      deletion_generation: submission.form.deletion_generation,
+      integration_ids: Enum.map(receipts, & &1.form_integration_id),
+      starting_attempts: Map.new(receipts, &{&1.form_integration_id, &1.attempts}),
+      reservation_token: token
+    }
+
+    case args |> SubmissionIntegrations.new() |> Oban.insert() do
+      {:ok, _job} ->
+        submission
+        |> Changeset.change(integrations_enqueued_at: DateTime.utc_now())
+        |> Repo.update!()
+
+      {:error, reason} ->
+        Repo.rollback(reason)
+    end
+  end
+
+  # The submission and form are still locked. Persist the same destinations
+  # that the job can attempt, even if someone edits the form before it runs.
+  defp reserve_deliveries(%Submission{form: form} = submission, token) do
+    receipts =
+      from(d in Delivery, where: d.submission_id == ^submission.id)
+      |> Repo.all()
+      |> Map.new(&{&1.form_integration_id, &1})
+
+    # If a previous reservation still stands, a fresh approval can resume
+    # only interrupted rows. Active siblings retain their original job.
+    for integration <- form.email_integrations ++ form.webhook_integrations,
+        is_nil(submission.integrations_enqueued_at) or
+          match?(%Delivery{interrupted: true}, receipts[integration.id]),
+        receipt = reserve_delivery(receipts[integration.id], integration, submission, token) do
+      receipt
+    end
+  end
+
+  defp reserve_delivery(nil, %{enabled: true} = integration, submission, token) do
+    %Delivery{
+      submission_id: submission.id,
+      form_integration_id: integration.id,
+      deletion_generation: submission.form.deletion_generation,
+      retry_token: token
+    }
+    |> Changeset.change(Delivery.snapshot(integration))
+    |> Repo.insert!()
+  end
+
+  # A job interrupted by moderation has already relinquished its reservation.
+  # Approval can resume unfinished work, never a success or terminal failure.
+  defp reserve_delivery(
+         %Delivery{delivered_at: nil, failed_at: nil} = receipt,
+         integration,
+         submission,
+         token
+       )
+       when receipt.deletion_generation == submission.form.deletion_generation do
+    if integration.enabled do
+      receipt
+      |> Changeset.change(interrupted: false, retry_token: token)
+      |> Repo.update!()
+    else
+      interrupt_disabled(receipt)
+      nil
+    end
+  end
+
+  defp reserve_delivery(_, _, _, _), do: nil
 
   defp signals(submission, fingerprint) do
     since = DateTime.add(DateTime.utc_now(), -600, :second)

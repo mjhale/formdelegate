@@ -116,6 +116,9 @@ defmodule FormDelegateWeb.Router do
       get "/recent_activity", SubmissionController, :recent_activity,
         as: :team_submission_recent_activity
 
+      post "/:id/deliveries/:delivery_id/retry", SubmissionController, :retry_delivery,
+        as: :team_submission_delivery_retry
+
       get "/export", SubmissionController, :export, as: :team_submission_export
       post "/bulk-delete", SubmissionController, :bulk_delete, as: :team_submission_bulk_delete
       put "/read", SubmissionController, :read, as: :team_submission_read

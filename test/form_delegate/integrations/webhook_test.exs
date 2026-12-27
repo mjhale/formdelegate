@@ -84,7 +84,7 @@ defmodule FormDelegate.Integrations.WebhookTest do
       signing_secret: secret
     }
 
-    assert :ok = WebhookDispatcher.deliver(integration, submission)
+    assert {:ok, %{response_status: 204}} = WebhookDispatcher.deliver(integration, submission)
 
     assert_receive {:webhook_request,
                     %{uri: %{host: "hooks.vendor.com"}, address: {93, 184, 215, 14}}, headers,
@@ -112,10 +112,16 @@ defmodule FormDelegate.Integrations.WebhookTest do
     assert id == submission.id and form_id == submission.form_id
     refute String.contains?(raw, secret)
     Application.put_env(:form_delegate, :webhook_test_response, {:ok, 302})
-    assert {:error, _} = WebhookDispatcher.deliver(integration, submission)
+
+    assert {:error, {:retryable, "rejected", 302}} =
+             WebhookDispatcher.deliver(integration, submission)
+
     Application.put_env(:form_delegate, :webhook_test_addresses, {:ok, [{10, 0, 0, 1}]})
     assert_receive {:webhook_request, _, _, _}
-    assert {:error, _} = WebhookDispatcher.deliver(integration, submission)
+
+    assert {:error, {:retryable, "unsafe_destination", nil}} =
+             WebhookDispatcher.deliver(integration, submission)
+
     refute_receive {:webhook_request, _, _, _}
   end
 

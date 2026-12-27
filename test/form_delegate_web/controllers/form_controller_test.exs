@@ -344,6 +344,7 @@ defmodule FormDelegateWeb.FormControllerTest do
         "data" => %{
           "callback_success_includes_data" => false,
           "callback_success_url" => nil,
+          "delivery_summary" => [],
           "email_integrations" => [],
           "webhook_integrations" => [],
           "hosts" => nil,
@@ -768,6 +769,7 @@ defmodule FormDelegateWeb.FormControllerTest do
         "data" => %{
           "callback_success_includes_data" => false,
           "callback_success_url" => nil,
+          "delivery_summary" => [],
           "email_integrations" => [],
           "webhook_integrations" => [],
           "hosts" => nil,

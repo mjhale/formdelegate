@@ -1,10 +1,13 @@
 defmodule FormDelegateWeb.SubmissionController do
   use FormDelegateWeb, :controller
 
+  plug :validate_retry_path when action == :retry_delivery
+
   plug FormDelegateWeb.Plugs.LoadCurrentTeam
        when action in [
               :index,
               :show,
+              :retry_delivery,
               :ham,
               :spam,
               :read,
@@ -27,7 +30,7 @@ defmodule FormDelegateWeb.SubmissionController do
   alias FormDelegate.Forms.Form
   alias FormDelegate.Forms.SubmissionSourcePolicy
   alias FormDelegate.Submissions
-  alias FormDelegate.Submissions.{Moderation, Submission}
+  alias FormDelegate.Submissions.{DeliveryLog, Moderation, Submission}
   alias FormDelegateWeb.Authorizer
   alias FormDelegateWeb.FormSubmissionChannel
   alias FormDelegateWeb.SubmissionView
@@ -272,6 +275,37 @@ defmodule FormDelegateWeb.SubmissionController do
   defp export_filename(format) do
     extension = if format == :csv, do: "csv", else: "ndjson"
     "submissions-#{Date.utc_today()}.#{extension}"
+  end
+
+  # Validate before LoadCurrentTeam casts the team ID in its query.
+  defp validate_retry_path(%{path_params: params} = conn, _opts) do
+    with {:ok, _} <- Ecto.UUID.dump(params["team_id"]),
+         {:ok, _} <- Ecto.UUID.dump(params["id"]),
+         {id, ""} when id in 1..9_223_372_036_854_775_807 <- Integer.parse(params["delivery_id"]) do
+      assign(conn, :delivery_id, id)
+    else
+      _ -> conn |> FormDelegateWeb.FallbackController.call({:error, :not_found}) |> halt()
+    end
+  end
+
+  def retry_delivery(conn, %{"id" => id}, current_user) do
+    team = conn.assigns.current_team
+
+    with %Submission{} = submission <- DeliveryLog.get_submission(team, id),
+         :ok <-
+           Authorizer.authorize(
+             :update_submission_state,
+             current_user,
+             team,
+             conn.assigns.current_membership,
+             submission
+           ),
+         {:ok, _job} <- DeliveryLog.retry(team, submission, conn.assigns.delivery_id) do
+      send_resp(conn, :accepted, "")
+    else
+      nil -> {:error, :not_found}
+      error -> error
+    end
   end
 
   def ham(conn, %{"id" => id}, current_user) do

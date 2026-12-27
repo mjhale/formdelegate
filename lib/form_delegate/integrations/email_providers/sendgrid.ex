@@ -28,7 +28,7 @@ defmodule FormDelegate.Integrations.EmailProviders.SendGrid do
   def verify_credentials(_config, _secrets), do: {:error, "provider configuration is invalid"}
 
   @spec deliver_submission_email(%EmailIntegration{}, %Email{}) ::
-          {:ok, map()} | {:error, String.t()}
+          {:ok, map()} | {:error, String.t() | atom() | {:http_status, integer()}}
   def deliver_submission_email(%EmailIntegration{} = email_integration, %Email{} = email) do
     config = email_integration.email_provider_config || %{}
     secrets = email_integration.email_provider_secrets || %{}
@@ -37,7 +37,7 @@ defmodule FormDelegate.Integrations.EmailProviders.SendGrid do
          :ok <- validate_present(secrets, "api_key"),
          api_key <- map_value(secrets, "api_key"),
          body <- build_delivery_body(email, config),
-         {:ok, status, response_body} <-
+         {:ok, status, _body} <-
            http_client().post(
              "https://api.sendgrid.com/v3/mail/send",
              [
@@ -49,10 +49,10 @@ defmodule FormDelegate.Integrations.EmailProviders.SendGrid do
            ) do
       case status do
         code when code in 200..299 ->
-          {:ok, %{provider: :sendgrid, status: status, response: response_body}}
+          {:ok, %{provider: :sendgrid}}
 
         _ ->
-          {:error, "sendgrid delivery failed with status #{status}"}
+          {:error, {:http_status, status}}
       end
     end
   end

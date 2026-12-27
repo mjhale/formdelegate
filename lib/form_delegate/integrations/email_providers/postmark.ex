@@ -27,7 +27,7 @@ defmodule FormDelegate.Integrations.EmailProviders.Postmark do
   def verify_credentials(_config, _secrets), do: {:error, "provider configuration is invalid"}
 
   @spec deliver_submission_email(%EmailIntegration{}, %Email{}) ::
-          {:ok, map()} | {:error, String.t()}
+          {:ok, map()} | {:error, String.t() | atom() | {:http_status, integer()}}
   def deliver_submission_email(%EmailIntegration{} = email_integration, %Email{} = email) do
     config = email_integration.email_provider_config || %{}
     secrets = email_integration.email_provider_secrets || %{}
@@ -36,7 +36,7 @@ defmodule FormDelegate.Integrations.EmailProviders.Postmark do
          :ok <- validate_present(secrets, "server_token"),
          token <- map_value(secrets, "server_token"),
          body <- build_delivery_body(email, config),
-         {:ok, status, response_body} <-
+         {:ok, status, _body} <-
            http_client().post(
              "https://api.postmarkapp.com/email",
              [
@@ -48,10 +48,10 @@ defmodule FormDelegate.Integrations.EmailProviders.Postmark do
            ) do
       case status do
         code when code in 200..299 ->
-          {:ok, %{provider: :postmark, status: status, response: response_body}}
+          {:ok, %{provider: :postmark}}
 
         _ ->
-          {:error, "postmark delivery failed with status #{status}"}
+          {:error, {:http_status, status}}
       end
     end
   end

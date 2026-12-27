@@ -9,7 +9,7 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
   alias FormDelegate.Jobs.PurgeForm
   alias FormDelegate.Repo
   alias FormDelegate.Submissions
-  alias FormDelegate.Submissions.{Attachment, Submission}
+  alias FormDelegate.Submissions.{Attachment, Delivery, Submission}
   alias FormDelegateWeb.Router.Helpers, as: Routes
 
   defmodule AkismetProbe do
@@ -614,23 +614,11 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
             "reviewed_by_id" => nil,
             "read" => false,
             "data" => %{"message" => "Content submission body"},
+            "deliveries" => [],
+            "delivery_state" => nil,
             "flagged_at" => nil,
             "flagged_type" => nil,
-            "form" => %{
-              "callback_success_includes_data" => false,
-              "callback_success_url" => nil,
-              "email_integrations" => [],
-              "webhook_integrations" => [],
-              "hosts" => nil,
-              "id" => form.id,
-              "inserted_at" => DateTime.to_iso8601(form.inserted_at),
-              "name" => form.name,
-              "submission_source_policy" => "unrestricted",
-              "spam_filter_mode" => "balanced",
-              "submission_count" => 0,
-              "updated_at" => DateTime.to_iso8601(form.updated_at),
-              "verified" => false
-            },
+            "form" => %{"id" => form.id, "name" => form.name},
             "id" => submission.id,
             "inserted_at" => DateTime.to_iso8601(submission.inserted_at),
             "sender" => submission.sender,
@@ -780,6 +768,84 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
 
       assert mark.(%{ids: "all", read: true}) |> json_response(400)
       assert mark.(%{ids: [first]}) |> json_response(400)
+    end
+
+    @tag :as_inserted_user
+    test "failed deliveries intersect inbox, form and search in both list and export", %{
+      conn: conn,
+      jwt: jwt,
+      user: user,
+      team: team
+    } do
+      form = insert(:form, user: user, team: team)
+      other = insert(:form, user: user, team: team)
+      deleted = mark_form_deleted(insert(:form, user: user, team: team))
+      now = DateTime.utc_now()
+
+      # Two removed destinations can both have failed for one submission.
+      failure = fn submission ->
+        Repo.insert!(%Delivery{
+          submission_id: submission.id,
+          integration_type: "webhook",
+          destination_label: "old.vendor.com",
+          attempts: 1,
+          failed_at: now
+        })
+      end
+
+      match = insert(:submission, form: form, sender: "Jane", moderation_status: :approved)
+      failure.(match)
+      failure.(match)
+      insert(:submission, form: form, sender: "Jane", moderation_status: :accepted)
+
+      for attrs <- [
+            [form: other],
+            [form: insert(:form)],
+            [form: deleted],
+            [sender: "Sam"],
+            [moderation_status: :review],
+            [moderation_status: :pending],
+            [moderation_status: :spam],
+            [flagged_at: ~N[2026-01-01 00:00:00]],
+            [deleted_at: now]
+          ] do
+        defaults = [form: form, sender: "Jane", moderation_status: :accepted]
+        failure.(insert(:submission, Keyword.merge(defaults, attrs)))
+      end
+
+      conn = authorize(conn, jwt)
+      path = Routes.team_submission_path(conn, :index, team.id)
+
+      filters = %{
+        "view" => "inbox",
+        "delivery" => "failed",
+        "form" => [form.id],
+        "query" => "jane"
+      }
+
+      page = get(conn, path, filters)
+      assert get_resp_header(page, "total") == ["1"]
+      assert %{"data" => [%{"delivery_state" => "failed"} = row]} = json_response(page, 200)
+      assert row["id"] == match.id
+      assert length(row["deliveries"]) == 2
+      assert Enum.all?(row["deliveries"], &(&1["can_retry"] == false))
+
+      for view <- ~w(review spam) do
+        assert %{"data" => []} =
+                 get(conn, path, %{filters | "view" => view}) |> json_response(200)
+      end
+
+      assert [id] =
+               get(conn, path, Map.delete(filters, "view"))
+               |> json_response(200)
+               |> submission_ids()
+
+      assert id == match.id
+
+      export = Routes.team_submission_export_path(conn, :export, team.id)
+      body = get(conn, export, Map.put(filters, "format", "json")) |> response(200)
+      assert [line] = String.split(body, "\n", trim: true)
+      assert Jason.decode!(line)["id"] == match.id
     end
 
     @tag :as_inserted_user
@@ -1028,9 +1094,11 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
           "reviewed_by_id" => nil,
           "read" => false,
           "data" => %{"message" => "Content submission body"},
+          "deliveries" => [],
+          "delivery_state" => nil,
           "flagged_at" => nil,
           "flagged_type" => nil,
-          "form" => response["data"]["form"],
+          "form" => %{"id" => form.id, "name" => form.name},
           "id" => submission.id,
           "inserted_at" => DateTime.to_iso8601(submission.inserted_at),
           "sender" => submission.sender,
@@ -1895,6 +1963,16 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
           get(conn, Routes.submission_path(conn, :show, "1")),
           get(conn, Routes.team_submission_path(conn, :index, team_id), %{summary: "counts"}),
           get(conn, Routes.team_submission_export_path(conn, :export, team_id)),
+          post(
+            conn,
+            Routes.team_submission_delivery_retry_path(
+              conn,
+              :retry_delivery,
+              team_id,
+              Ecto.UUID.generate(),
+              1
+            )
+          ),
           delete(conn, Routes.team_submission_path(conn, :delete, team_id, Ecto.UUID.generate())),
           post(conn, Routes.team_submission_bulk_delete_path(conn, :bulk_delete, team_id), %{
             ids: [Ecto.UUID.generate()]
