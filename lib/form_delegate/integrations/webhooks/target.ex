@@ -109,18 +109,28 @@ defmodule FormDelegate.Integrations.Webhooks.Target do
   defmodule DNS do
     @moduledoc false
     def resolve(host) do
-      results = Enum.map([:inet, :inet6], &:inet.getaddrs(String.to_charlist(host), &1))
+      [:inet, :inet6]
+      |> Enum.map(&:inet.getaddrs(String.to_charlist(host), &1))
+      |> combine()
+    end
 
-      if Enum.all?(results, fn result ->
-           match?({:ok, _}, result) or result in [{:error, :nxdomain}, {:error, :nodata}]
-         end) do
-        {:ok,
-         Enum.flat_map(results, fn
-           {:ok, ips} -> ips
-           _ -> []
-         end)}
-      else
-        {:error, :dns_failed}
+    @doc "Merges the IPv4 and IPv6 lookups. A missing record type is not a failure."
+    def combine(results) do
+      cond do
+        {:error, :timeout} in results ->
+          {:error, :timeout}
+
+        Enum.all?(results, fn result ->
+          match?({:ok, _}, result) or result in [{:error, :nxdomain}, {:error, :nodata}]
+        end) ->
+          {:ok,
+           Enum.flat_map(results, fn
+             {:ok, ips} -> ips
+             _ -> []
+           end)}
+
+        true ->
+          {:error, :dns_failed}
       end
     end
   end

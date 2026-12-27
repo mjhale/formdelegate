@@ -63,7 +63,21 @@ defmodule FormDelegate.Integrations.WebhookTest do
     end
 
     Application.put_env(:form_delegate, :webhook_test_addresses, {:error, :timeout})
-    assert {:error, _} = Target.validate("https://hooks.vendor.com")
+    assert {:error, :timeout} = Target.validate("https://hooks.vendor.com")
+  end
+
+  test "the resolver reports a timeout apart from other DNS failures" do
+    v4 = {93, 184, 215, 14}
+    v6 = {0x2606, 0x2800, 0x21F, 0xCB07, 0x6820, 0x80DA, 0xAF6B, 0x8B2C}
+
+    assert {:ok, [^v4, ^v6]} = Target.DNS.combine([{:ok, [v4]}, {:ok, [v6]}])
+    assert {:ok, [^v4]} = Target.DNS.combine([{:ok, [v4]}, {:error, :nodata}])
+    assert {:ok, []} = Target.DNS.combine([{:error, :nxdomain}, {:error, :nxdomain}])
+
+    # One slow lookup is a timeout even when the other record type answered.
+    assert {:error, :timeout} = Target.DNS.combine([{:ok, [v4]}, {:error, :timeout}])
+    assert {:error, :timeout} = Target.DNS.combine([{:error, :timeout}, {:error, :servfail}])
+    assert {:error, :dns_failed} = Target.DNS.combine([{:ok, [v4]}, {:error, :servfail}])
   end
 
   test "special IP ranges cannot be destinations" do

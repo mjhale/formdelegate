@@ -50,12 +50,20 @@ defmodule FormDelegate.Jobs.SubmissionWebhooksTest do
           {public, {:ok, 302}, "rejected", 302},
           {public, {:error, :timeout}, "timeout", nil},
           {public, {:error, {:closed, "private"}}, "connection", nil},
+          {{:error, :timeout}, nil, "timeout", nil},
           {{:error, :nxdomain}, nil, "dns", nil},
           {{:ok, []}, nil, "dns", nil}
         ] do
       Application.put_env(:form_delegate, :webhook_test_addresses, addresses)
       Application.put_env(:form_delegate, :webhook_test_response, response)
       assert {:error, {:provider_delivery_failed, _}} = SubmissionIntegrations.perform(job)
+
+      if is_nil(response) do
+        refute_received {:webhook_request, _, _, _}
+      else
+        assert_received {:webhook_request, _, _, _}
+      end
+
       receipt = Repo.get_by!(Delivery, submission_id: submission.id)
       assert receipt.integration_type == "webhook"
       assert receipt.destination_label == "hooks.vendor.com"
