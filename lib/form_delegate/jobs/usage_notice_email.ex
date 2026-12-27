@@ -11,9 +11,11 @@ defmodule FormDelegate.Jobs.UsageNoticeEmail do
     recipients = Teams.list_billing_admin_emails(team_id)
 
     if recipients != [] and current_period?(args) do
+      notice = notice(args)
+
       recipients
-      |> UsageNoticeMailer.usage_notice_email(notice(args))
-      |> MailService.deliver_job(job)
+      |> MailService.deliver_job_to_each(job, &UsageNoticeMailer.usage_notice_email(&1, notice))
+      |> retry_partial()
     else
       :ok
     end
@@ -37,4 +39,8 @@ defmodule FormDelegate.Jobs.UsageNoticeEmail do
       grace_limit: args["grace_limit"]
     }
   end
+
+  # The retry repeats each recipient's key, so an accepted copy is not resent.
+  defp retry_partial({:partial, reason}), do: {:error, reason}
+  defp retry_partial(result), do: result
 end

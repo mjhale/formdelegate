@@ -24,8 +24,12 @@ defmodule FormDelegate.Jobs.PaymentFailedEmail do
 
       recipients ->
         recipients
-        |> PaymentFailedMailer.payment_failed_email()
-        |> MailService.deliver_job(job)
+        |> MailService.deliver_job_to_each(job, &PaymentFailedMailer.payment_failed_email/1)
+        |> retry_partial()
     end
   end
+
+  # The retry repeats each recipient's key, so an accepted copy is not resent.
+  defp retry_partial({:partial, reason}), do: {:error, reason}
+  defp retry_partial(result), do: result
 end

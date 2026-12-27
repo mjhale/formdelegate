@@ -2,9 +2,9 @@ defmodule FormDelegateWeb.Mailers.UsageNoticeMailer do
   use Bamboo.Phoenix, view: FormDelegateWeb.EmailView
   import FormDelegateWeb.Mailers.BaseEmail, only: [base_email: 0]
 
-  def usage_notice_email(recipients, %{resource: resource, threshold: threshold} = notice) do
+  def usage_notice_email(recipient, %{resource: resource, threshold: threshold} = notice) do
     base_email()
-    |> to(recipients)
+    |> to(recipient)
     |> subject(subject_line(resource, threshold))
     |> assign(:resource, resource)
     |> assign(:threshold, threshold)

@@ -19,6 +19,13 @@ defmodule FormDelegate.Jobs.DeliveryFailureEmail do
   alias FormDelegateWeb.MailService
   alias FormDelegateWeb.Mailers.DeliveryFailureMailer
 
+  # Each recipient can take a full provider timeout. As in SubmissionIntegrations,
+  # stop the worker before the connection expires and releases the row locks.
+  @job_timeout_ms 120_000
+
+  @impl Oban.Worker
+  def timeout(_job), do: @job_timeout_ms
+
   def enqueue!(%Delivery{} = receipt) do
     state = Delivery.state(receipt)
 
@@ -47,7 +54,7 @@ defmodule FormDelegate.Jobs.DeliveryFailureEmail do
     Repo.transaction(
       fn ->
         with {submission_id, form, delivery_id} <- lock_submission(job),
-             %Delivery{} = receipt <- lock_destination(args, submission_id, form.id, delivery_id),
+             %Delivery{} = receipt <- lock_destination(job, submission_id, form.id, delivery_id),
              ^state <- Delivery.state(receipt, receipt.interrupted),
              true <- receipt.retry_token == args["retry_token"],
              [_ | _] = recipients <- recipients(form) do
@@ -57,7 +64,7 @@ defmodule FormDelegate.Jobs.DeliveryFailureEmail do
           _ -> {:cancel, :no_delivery_alert_due}
         end
       end,
-      timeout: 30_000
+      timeout: @job_timeout_ms + 30_000
     )
     |> case do
       {:ok, result} -> result
@@ -98,8 +105,18 @@ defmodule FormDelegate.Jobs.DeliveryFailureEmail do
   end
 
   # Oban deduplicates by enqueue time. Delayed jobs can still run back to back.
-  defp lock_destination(args, submission_id, form_id, delivery_id) do
+  defp lock_destination(%Oban.Job{args: args, meta: meta}, submission_id, form_id, delivery_id) do
     cutoff = DateTime.add(DateTime.utc_now(), -3_600, :second)
+    due = dynamic([i], is_nil(i.delivery_alerted_at) or i.delivery_alerted_at <= ^cutoff)
+
+    # Only the job that partially sent this alert may finish it within the hour.
+    due =
+      if timestamp = meta["partial_alert_at"] do
+        partial_at = DateTime.from_unix!(timestamp, :microsecond)
+        dynamic([i], ^due or i.delivery_alerted_at == ^partial_at)
+      else
+        due
+      end
 
     Repo.one(
       from i in FormIntegration,
@@ -109,7 +126,7 @@ defmodule FormDelegate.Jobs.DeliveryFailureEmail do
         where: d.id == ^delivery_id and d.submission_id == ^submission_id,
         where: d.deletion_generation == ^args["deletion_generation"],
         where: i.enabled or not is_nil(d.failed_at),
-        where: is_nil(i.delivery_alerted_at) or i.delivery_alerted_at <= ^cutoff,
+        where: ^due,
         lock: fragment("FOR UPDATE OF ?", i),
         select:
           struct(d, [
@@ -140,13 +157,30 @@ defmodule FormDelegate.Jobs.DeliveryFailureEmail do
   end
 
   defp deliver(job, recipients, form, receipt) do
-    email = DeliveryFailureMailer.delivery_failure_email(recipients, form, receipt)
+    build = &DeliveryFailureMailer.delivery_failure_email(&1, form, receipt)
 
-    with :ok <- MailService.deliver_job(email, job) do
-      from(i in FormIntegration, where: i.id == ^receipt.form_integration_id)
-      |> Repo.update_all(set: [delivery_alerted_at: DateTime.utc_now()])
+    case MailService.deliver_job_to_each(recipients, job, build) do
+      :ok ->
+        record_alert(receipt)
+        :ok
 
-      :ok
+      {:partial, reason} ->
+        alerted_at = record_alert(receipt)
+        meta = Map.put(job.meta, "partial_alert_at", DateTime.to_unix(alerted_at, :microsecond))
+        {:ok, _} = Oban.update_job(job, %{meta: meta})
+        {:error, reason}
+
+      failure ->
+        failure
     end
+  end
+
+  defp record_alert(receipt) do
+    now = DateTime.utc_now()
+
+    from(i in FormIntegration, where: i.id == ^receipt.form_integration_id)
+    |> Repo.update_all(set: [delivery_alerted_at: now])
+
+    now
   end
 end

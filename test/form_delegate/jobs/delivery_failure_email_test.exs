@@ -34,11 +34,9 @@ defmodule FormDelegate.Jobs.DeliveryFailureEmailTest do
       admins = for _ <- 1..2, do: add_member(ctx.form.team_id, true)
       add_member(ctx.form.team_id, false)
       assert :ok = DeliveryFailureEmail.perform(ctx.job)
-      assert_receive {:delivered_email, email}
+      [email | _] = emails = each_alone([ctx.form.user.email | admins])
       assert email.subject == "Form Delegate is retrying delivery of a submission"
-
-      assert Enum.sort(Enum.map(email.to, &elem(&1, 1))) ==
-               Enum.sort([ctx.form.user.email | admins])
+      assert Enum.uniq_by(emails, &{&1.subject, &1.text_body, &1.html_body}) == [email]
 
       base = String.trim_trailing(Application.fetch_env!(:form_delegate, :frontend_url), "/")
       link = "#{base}/submissions/#{ctx.form.team_id}/#{ctx.submission.id}"
@@ -183,10 +181,12 @@ defmodule FormDelegate.Jobs.DeliveryFailureEmailTest do
 
     Repo.update!(change(integration, url: "https://changed.vendor.com/private-value"))
     assert :ok = DeliveryFailureEmail.perform(%{job | args: args})
-    assert_receive {:delivered_email, email}
+    [email | _] = emails = each_alone([form.user.email | admins])
     assert email.from == {"Form Delegate", "hello@formdelegate.com"}
-    assert email.private[:resend_key] == "platform/#{job.worker}/#{job.id}"
-    assert Enum.sort(Enum.map(email.to, &elem(&1, 1))) == Enum.sort([form.user.email | admins])
+    keys = Enum.map(emails, & &1.private[:resend_key])
+    assert Enum.all?(keys, &String.starts_with?(&1, "platform/#{job.worker}/#{job.id}/"))
+    assert Enum.uniq(keys) == keys
+
     assert email.text_body =~ form.name
     assert email.html_body =~ "Contact &amp; quotes"
 
@@ -394,6 +394,132 @@ defmodule FormDelegate.Jobs.DeliveryFailureEmailTest do
     Application.put_env(:form_delegate, MailService, adapter: UnavailableMailer)
     assert {:error, :unavailable} = DeliveryFailureEmail.perform(ctx.job)
     assert is_nil(Repo.get!(FormIntegration, ctx.integration.id).delivery_alerted_at)
+  end
+
+  defmodule ResendTransport do
+    def post(_url, headers, %{"to" => [address]} = body) do
+      send(self(), {:resend, headers, body})
+
+      case Process.get({:refuse, address}) do
+        nil -> {:ok, 200, %{"id" => "accepted"}, []}
+        status -> {:ok, status, %{}, []}
+      end
+    end
+  end
+
+  describe "per-recipient Resend requests" do
+    setup ctx do
+      keys = [MailService, :resend_http_client]
+      previous = Enum.map(keys, &{&1, Application.fetch_env(:form_delegate, &1)})
+
+      on_exit(fn ->
+        for {key, value} <- previous do
+          case value do
+            {:ok, config} -> Application.put_env(:form_delegate, key, config)
+            :error -> Application.delete_env(:form_delegate, key)
+          end
+        end
+      end)
+
+      Application.put_env(:form_delegate, :resend_http_client, ResendTransport)
+
+      Application.put_env(:form_delegate, MailService,
+        adapter: FormDelegateWeb.ResendAdapter,
+        api_key: "synthetic-key",
+        from: "Form Delegate <hello@mail.example.test>"
+      )
+
+      %{admin: add_member(ctx.form.team_id, true), owner: ctx.form.user.email}
+    end
+
+    @tag :warning
+    test "a partial send blocks another alert but lets the same job retry with stable keys",
+         ctx do
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        Process.put({:refuse, ctx.admin}, 429)
+        assert %{failure: 1, success: 0} = Oban.drain_queue(queue: :mailer)
+        first = resend_keys(ctx.job, [ctx.admin, ctx.owner])
+        assert Repo.get!(FormIntegration, ctx.integration.id).delivery_alerted_at
+
+        other = insert(:submission, form: ctx.form, moderation_status: :accepted)
+        warning = failure(other, ctx.integration, true) |> DeliveryFailureEmail.enqueue!()
+        refute warning.conflict?
+        assert %{cancelled: 1} = Oban.drain_queue(queue: :mailer)
+        refute_received {:resend, _, _}
+
+        # Adding an admin moves the owner to a different position in the list.
+        new_admin = add_member(ctx.form.team_id, true)
+        Process.delete({:refuse, ctx.admin})
+        assert %{success: 1} = Oban.drain_queue(queue: :mailer, with_scheduled: true)
+        retry = resend_keys(ctx.job, [ctx.admin, new_admin, ctx.owner])
+        assert Map.take(retry, [ctx.admin, ctx.owner]) == first
+
+        # The old partial-send timestamp cannot bypass the completed send.
+        assert :ok = Oban.retry_job(ctx.job)
+        assert %{cancelled: 1} = Oban.drain_queue(queue: :mailer)
+        refute_received {:resend, _, _}
+      end)
+    end
+
+    test "a permanent refusal does not hold back an accepted copy", ctx do
+      Process.put({:refuse, ctx.admin}, 422)
+      assert :ok = DeliveryFailureEmail.perform(ctx.job)
+      resend_keys(ctx.job, [ctx.admin, ctx.owner])
+      assert Repo.get!(FormIntegration, ctx.integration.id).delivery_alerted_at
+    end
+
+    test "when nobody accepts, retry only if at least one refusal is transient", ctx do
+      Process.put({:refuse, ctx.admin}, 422)
+      Process.put({:refuse, ctx.owner}, 429)
+      assert {:error, :resend_unavailable} = DeliveryFailureEmail.perform(ctx.job)
+      first = resend_keys(ctx.job, [ctx.admin, ctx.owner])
+      assert is_nil(Repo.get!(FormIntegration, ctx.integration.id).delivery_alerted_at)
+
+      Process.put({:refuse, ctx.owner}, 422)
+      assert {:cancel, "resend_http_422"} = DeliveryFailureEmail.perform(ctx.job)
+      assert resend_keys(ctx.job, [ctx.admin, ctx.owner]) == first
+      assert is_nil(Repo.get!(FormIntegration, ctx.integration.id).delivery_alerted_at)
+    end
+  end
+
+  defp resend_keys(job, addresses) do
+    keys =
+      for _ <- addresses, into: %{} do
+        assert_received {:resend, headers, %{"to" => [address]} = body}
+        refute Map.has_key?(body, "cc")
+        refute Map.has_key?(body, "bcc")
+        {"idempotency-key", key} = List.keyfind(headers, "idempotency-key", 0)
+        assert String.starts_with?(key, "platform/#{job.worker}/#{job.id}/")
+
+        for recipient <- addresses do
+          refute key =~ recipient
+          refute body["html"] =~ recipient
+          refute body["text"] =~ recipient
+        end
+
+        {address, key}
+      end
+
+    refute_received {:resend, _, _}
+    assert Enum.sort(Map.keys(keys)) == Enum.sort(addresses)
+    assert length(Enum.uniq(Map.values(keys))) == length(addresses)
+    keys
+  end
+
+  # Every recipient gets a copy addressed to them alone.
+  defp each_alone(addresses) do
+    emails =
+      for _ <- addresses do
+        assert_receive {:delivered_email, email}
+        email
+      end
+
+    assert Enum.sort(Enum.map(emails, fn %{to: [{_, address}]} -> address end)) ==
+             Enum.sort(addresses)
+
+    assert Enum.all?(emails, &(&1.cc in [nil, []] and &1.bcc in [nil, []]))
+    assert_no_emails_delivered()
+    emails
   end
 
   defp add_member(team_id, admin?) do

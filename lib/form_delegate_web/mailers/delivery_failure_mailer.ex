@@ -2,7 +2,7 @@ defmodule FormDelegateWeb.Mailers.DeliveryFailureMailer do
   use Bamboo.Phoenix, view: FormDelegateWeb.EmailView
   import FormDelegateWeb.Mailers.BaseEmail, only: [base_email: 0]
 
-  def delivery_failure_email(recipients, form, receipt) do
+  def delivery_failure_email(recipient, form, receipt) do
     retrying = is_nil(receipt.failed_at)
     base = String.trim_trailing(Application.fetch_env!(:form_delegate, :frontend_url), "/")
 
@@ -16,7 +16,7 @@ defmodule FormDelegateWeb.Mailers.DeliveryFailureMailer do
       end
 
     base_email()
-    |> to(recipients)
+    |> to(recipient)
     |> subject(subject_line)
     |> assign(:form_name, form.name)
     |> assign(:destination, receipt.destination_label)
