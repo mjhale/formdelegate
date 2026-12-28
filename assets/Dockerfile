@@ -5,7 +5,7 @@
 # IMPORTANT: Node.js Version Maintenance
 # Keep the frontend image aligned with .tool-versions and frontend validation CI.
 # To ensure security and compatibility, regularly update the NODE_VERSION ARG to the latest LTS version.
-ARG NODE_VERSION=24.22.1-slim
+ARG NODE_VERSION=24.24.0-slim
 ARG PNPM_VERSION=12.3.4
 ARG INTERNAL_API_HOST=http://formdelegate-api-1:4000
 
