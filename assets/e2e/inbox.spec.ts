@@ -101,11 +101,18 @@ test('an edited destination uses its current label and retry feedback survives t
   await expect(
     log.getByText(/Retry uses the current settings for updated.example.test/)
   ).toBeVisible();
-  await log
-    .getByRole('button', {
-      name: 'Retry delivery using current settings for updated.example.test',
-    })
-    .click();
+  // This page has nothing to auto-read, so wait for the button's handler.
+  const retry = log.getByRole('button', {
+    name: 'Retry delivery using current settings for updated.example.test',
+  });
+  await expect
+    .poll(() =>
+      retry.evaluate((el) =>
+        Object.keys(el).some((key) => key.startsWith('__reactProps'))
+      )
+    )
+    .toBe(true);
+  await retry.click();
   await expect(page).toHaveURL(
     (url) =>
       !url.searchParams.has('page') &&
@@ -126,6 +133,12 @@ test('a retry notice stays in its workspace during an immediate team switch', as
   // Keep the notice inside its five-second redirect window on slow runs.
   await page.clock.setFixedTime(Date.now());
   await page.goto('/submissions?delivery=failed');
+  // Wait for auto-read to settle so the click reaches a hydrated button.
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Sections' })
+      .getByRole('link', { name: 'Inbox', exact: true })
+  ).toBeVisible();
   await page.getByRole('button', { name: /Retry delivery/ }).click();
   const notice = page.getByText(
     'Retry queued using current integration settings.'
@@ -220,6 +233,12 @@ test('a queue outage keeps the failure visible and retry available', async ({
   await page.goto('/submissions');
   const log = page.getByRole('region', { name: 'Delivery', exact: true });
   const retry = log.getByRole('button', { name: /Retry delivery/ });
+  // Wait for auto-read to settle so the click reaches a hydrated button.
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Sections' })
+      .getByRole('link', { name: 'Inbox', exact: true })
+  ).toBeVisible();
   await retry.click();
   await expect(log.getByRole('alert')).toHaveText(
     'We couldn’t queue the retry. Try again later.'
