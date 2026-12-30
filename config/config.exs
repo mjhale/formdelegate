@@ -27,9 +27,7 @@ config :form_delegate, FormDelegateWeb.Endpoint,
   render_errors: [view: FormDelegateWeb.ErrorView, accepts: ~w(json)],
   pubsub_server: FormDelegate.PubSub
 
-config :form_delegate,
-  akismet_api_key: System.get_env("AKISMET_API_KEY"),
-  hcaptcha_secret_api_key: System.get_env("HCAPTCHA_SECRET_API_KEY")
+config :form_delegate, hcaptcha_secret_api_key: System.get_env("HCAPTCHA_SECRET_API_KEY")
 
 # Configures Elixir's Logger
 config :logger, :console,

@@ -1,9 +1,8 @@
 defmodule FormDelegate.Integrations.FormIntegration do
   use Ecto.Schema
-  import Ecto.Changeset
 
   alias FormDelegate.Forms.Form
-  alias FormDelegate.Integrations.{EmailIntegrationRecipient, FormIntegration}
+  alias FormDelegate.Integrations.EmailIntegrationRecipient
 
   @primary_key {:id, :binary_id, autogenerate: true}
   @timestamps_opts [type: :utc_datetime_usec]
@@ -29,12 +28,5 @@ defmodule FormDelegate.Integrations.FormIntegration do
     belongs_to :form, Form, type: Ecto.UUID
 
     timestamps()
-  end
-
-  def changeset(%FormIntegration{} = form_integration, attrs) do
-    form_integration
-    |> cast(attrs, [:enabled, :form_id, :integration_type])
-    |> validate_required([:enabled, :form_id, :integration_type])
-    |> assoc_constraint(:form)
   end
 end

@@ -34,16 +34,4 @@ defmodule FormDelegate.Teams.Team do
     team
     |> cast(attrs, [:name])
   end
-
-  @doc """
-  Builds a registration changeset based on the `struct` and `params`.
-  """
-  def registration_changeset(%Team{} = team, attrs) do
-    team
-    |> cast(attrs, [:name])
-    |> cast_assoc(:billing_count,
-      with: &FormDelegate.BillingCounts.BillingCount.create_changeset/2,
-      required: true
-    )
-  end
 end

@@ -15,7 +15,7 @@ export function proxy(req: NextRequest) {
   const isProtectedRoute =
     path !== '/submissions/success' &&
     protectedRoutes.some((route) => path.startsWith(route));
-  const isPublicRoute = publicRoutes.find((route) => path.startsWith(route));
+  const isPublicRoute = publicRoutes.some((route) => path.startsWith(route));
 
   const accessToken = req.cookies.get('access_token')?.value;
   const userId = req.cookies.get('user_id')?.value;

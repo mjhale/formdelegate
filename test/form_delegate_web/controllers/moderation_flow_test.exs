@@ -16,34 +16,16 @@ defmodule FormDelegateWeb.ModerationFlowTest do
     end
   end
 
-  defmodule NoExternalFilter do
-    @behaviour FormDelegate.Services.Akismet
-    @impl true
-    def is_spam?(_, _), do: raise("external filtering must not run")
-    @impl true
-    def submit_ham(_, _), do: raise("external feedback must not run")
-    @impl true
-    def submit_spam(_, _), do: raise("external feedback must not run")
-    @impl true
-    def verify_key(_), do: raise("external key verification must not run")
-  end
-
   @moduletag :as_inserted_user
   setup %{user: user, team: team} do
-    previous =
-      for key <- [:email_provider_http_client, :akismet_api],
-          into: %{},
-          do: {key, Application.get_env(:form_delegate, key)}
-
+    previous = Application.fetch_env(:form_delegate, :email_provider_http_client)
     Application.put_env(:form_delegate, :email_provider_http_client, LocalDelivery)
-    Application.put_env(:form_delegate, :akismet_api, NoExternalFilter)
 
     on_exit(fn ->
-      Enum.each(previous, fn {k, v} ->
-        if v,
-          do: Application.put_env(:form_delegate, k, v),
-          else: Application.delete_env(:form_delegate, k)
-      end)
+      case previous do
+        {:ok, client} -> Application.put_env(:form_delegate, :email_provider_http_client, client)
+        :error -> Application.delete_env(:form_delegate, :email_provider_http_client)
+      end
     end)
 
     user = user |> Ecto.Changeset.change(confirmed_at: DateTime.utc_now()) |> Repo.update!()

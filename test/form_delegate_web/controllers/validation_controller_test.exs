@@ -3,7 +3,7 @@ defmodule FormDelegateWeb.ValidationControllerTest do
 
   alias FormDelegateWeb.Router.Helpers, as: Routes
 
-  describe "email/3" do
+  describe "email/2" do
     test "returns 'is_valid' value of true when given unique email address", %{conn: conn} do
       response =
         conn

@@ -75,8 +75,6 @@ defmodule FormDelegateWeb.StripeHandler do
   # Return HTTP 200 for unhandled events
   @impl true
   def handle_event(_event) do
-    # IO.inspect(event.type)
-
     :ok
   end
 

@@ -101,17 +101,7 @@ export function PageHeaderSkeleton() {
     </div>
   );
 }
-export function NavBarSkeleton() {
-  return (
-    <div
-      role="status"
-      aria-label="Loading navigation"
-      className="fixed inset-x-0 top-0 z-10 h-[62px] bg-brand lg:bottom-0 lg:right-auto lg:h-auto lg:w-64"
-    >
-      <span className="sr-only">Loading navigation…</span>
-    </div>
-  );
-}
+
 // An open submission: its time, sender, message and actions.
 function ReaderLines() {
   return (

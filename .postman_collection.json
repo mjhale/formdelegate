@@ -2,1075 +2,1297 @@
 	"info": {
 		"_postman_id": "11182b87-32c5-4dd2-a0f7-9b9361af63dd",
 		"name": "Form Delegate API",
-		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"description": "Select a private Postman environment and set email and password locally. Send Register or Log in, then Get my profile. Confirm the owner email before submitting. Send requests individually against a disposable instance. The collection includes destructive actions, provider verification, and Stripe requests."
 	},
 	"item": [
 		{
-			"name": "Forms (Authenticated)",
+			"name": "Getting started",
 			"item": [
 				{
-					"name": "Create",
+					"name": "Register",
 					"request": {
 						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"form\": {\n        \"callback_success_includes_data\": false,\n        \"callback_success_url\": null,\n        \"email_integrations\": [{\n            \"enabled\": true,\n            \"email_api_key\": \"123-456\",\n            \"email_integration_recipients\": [{\n                \"email\": \"admin@admin.com\",\n                \"name\": \"Michael\",\n                \"type\": \"cc\"\n            }],\n            \"integration_id\": 1\n        }],\n        \"name\": \"{{$randomDepartment}}\"\n    }\n}"
-						},
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/forms",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"forms"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Delete",
-					"request": {
-						"method": "DELETE",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/forms/6b7bed67-adc5-44cb-ac9d-e37aa1943735",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"forms",
-								"6b7bed67-adc5-44cb-ac9d-e37aa1943735"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Index",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/forms",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"forms"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Show",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/forms/6b7bed67-adc5-44cb-ac9d-e37aa1943735",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"forms",
-								"6b7bed67-adc5-44cb-ac9d-e37aa1943735"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Update",
-					"request": {
-						"method": "PUT",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"form\": {\n        \"callback_success_includes_data\": true,\n        \"callback_success_url\": \"https://www.google.com\",\n        \"email_integrations\": [\n            {\n                \"email_api_key\": \"\",\n                \"email_from_address\": null,\n                \"email_integration_recipients\": [\n                    {\n                        \"email\": \"michaelh@formdelegate.com\",\n                        \"name\": \"Michael\",\n                        \"type\": \"to\"\n                    },\n                    {\n                        \"email\": \"jessicaf@formdelegate.com\",\n                        \"name\": \"Jessica\",\n                        \"type\": \"to\"\n                    }\n                ],\n                \"enabled\": true,\n                \"integration_id\": 1\n            }\n        ],\n        \"name\": \"New Contact Form Example\"\n    }\n}"
-						},
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/forms/f6a07065-5ad6-4164-bda2-99047ca84116",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"forms",
-								"f6a07065-5ad6-4164-bda2-99047ca84116"
-							]
-						}
-					},
-					"response": []
-				}
-			],
-			"event": [
-				{
-					"listen": "prerequest",
-					"script": {
-						"id": "a15ce447-8165-47e5-83fa-5d69e012ee25",
-						"type": "text/javascript",
-						"exec": [
-							""
-						]
-					}
-				},
-				{
-					"listen": "test",
-					"script": {
-						"id": "b616b72b-ea4c-41ef-ba9a-74a30af37e4b",
-						"type": "text/javascript",
-						"exec": [
-							""
-						]
-					}
-				}
-			],
-			"protocolProfileBehavior": {}
-		},
-		{
-			"name": "Integrations (Authenticated)",
-			"item": [
-				{
-					"name": "Index",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/integrations",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"integrations"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Show",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/integrations/1",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"integrations",
-								"1"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Update",
-					"request": {
-						"method": "PUT",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"integration\": {\n        \"name\": \"Email (Sendgrid)\"\n    }\n}"
-						},
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/integrations/1",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"integrations",
-								"1"
-							]
-						}
-					},
-					"response": []
-				}
-			],
-			"event": [
-				{
-					"listen": "prerequest",
-					"script": {
-						"id": "48cf81ba-28b8-40b7-8fbb-f6e8fb3ea44b",
-						"type": "text/javascript",
-						"exec": [
-							""
-						]
-					}
-				},
-				{
-					"listen": "test",
-					"script": {
-						"id": "cf210e17-2490-46b1-a61d-874cbf0c9f8f",
-						"type": "text/javascript",
-						"exec": [
-							""
-						]
-					}
-				}
-			],
-			"protocolProfileBehavior": {}
-		},
-		{
-			"name": "Session",
-			"item": [
-				{
-					"name": "Create",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"session\": {\n        \"email\": \"admin@admin.com\",\n        \"password\": \"admin\"\n    }\n}"
-						},
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/sessions",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"sessions"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Delete",
-					"request": {
+						"url": "{{base_url}}/users",
 						"auth": {
-							"type": "bearer",
-							"bearer": [
-								{
-									"key": "token",
-									"value": "eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJmb3JtX2RlbGVnYXRlX3dlYiIsImV4cCI6MTU5MjE1NTA2MiwiaWF0IjoxNTkwOTQ1NDYyLCJpc3MiOiJmb3JtX2RlbGVnYXRlX3dlYiIsImp0aSI6ImYzODY2MjRhLTdhMDgtNGEwNy1iOTBlLThjYWU2ZjE0MmZlZSIsIm5iZiI6MTU5MDk0NTQ2MSwic3ViIjoiVXNlcjoxIiwidHlwIjoiYWNjZXNzIn0._66Jycsj4sC6zY2W8msQ-GRKfNAJ2Mdd6oDVYsE3z0mwPruvfVA1qX63O6Ton4GvdhugXK2CWChpZV7KRzjjFw",
-									"type": "string"
-								}
-							]
+							"type": "noauth"
 						},
-						"method": "DELETE",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"captcha\": \"{{captcha}}\",\n  \"user\": {\n    \"email\": \"{{email}}\",\n    \"name\": \"Example User\",\n    \"password\": \"{{password}}\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
 						"header": [
 							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
+								"key": "Accept",
+								"value": "application/json"
 							},
 							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
+								"key": "Content-Type",
+								"value": "application/json"
 							}
 						],
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/sessions",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"sessions"
-							]
-						}
+						"description": "Use a new address and at least 8 password characters. The default captcha is for development only. A successful registration queues a welcome email and signs you in."
 					},
-					"response": []
-				}
-			],
-			"event": [
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.environment.unset('access_token');",
+									"pm.environment.unset('user_id');",
+									"pm.environment.unset('team_id');",
+									"pm.environment.unset('form_id');",
+									"pm.environment.unset('submission_id');",
+									"if (pm.response.code === 200 || pm.response.code === 201) {",
+									"  const { id, token } = pm.response.json().data;",
+									"  pm.environment.set('access_token', token);",
+									"  pm.environment.set('user_id', id);",
+									"}"
+								]
+							}
+						}
+					]
+				},
 				{
-					"listen": "prerequest",
-					"script": {
-						"id": "ec3ea9f5-f7f8-4c36-8b85-32a11cc09dfa",
-						"type": "text/javascript",
-						"exec": [
-							""
+					"name": "Log in",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/sessions",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"session\": {\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"description": "Stores data.token and data.id in the selected environment. Run Get my profile next."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.environment.unset('access_token');",
+									"pm.environment.unset('user_id');",
+									"pm.environment.unset('team_id');",
+									"pm.environment.unset('form_id');",
+									"pm.environment.unset('submission_id');",
+									"if (pm.response.code === 200 || pm.response.code === 201) {",
+									"  const { id, token } = pm.response.json().data;",
+									"  pm.environment.set('access_token', token);",
+									"  pm.environment.set('user_id', id);",
+									"}"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Get my profile",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/users/{{user_id}}",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"description": "Saves the default team ID. To select a different team, copy a team.id from data.memberships into team_id."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"  pm.environment.set('team_id', pm.response.json().data.current_team.id);",
+									"}"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Confirm email",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/users/confirm?token={{confirmation_token}}",
+						"auth": {
+							"type": "noauth"
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"description": "Set confirmation_token from the emailed link. In development, check /sent_emails on the API host."
+					}
+				},
+				{
+					"name": "Resend confirmation",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/users/confirm",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"description": "Uses the signed-in account. Expect 202 for sent or already_queued, 200 for already_verified, or 429 with Retry-After when throttled."
+					}
+				}
+			]
+		},
+		{
+			"name": "Team forms",
+			"item": [
+				{
+					"name": "Create form",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/teams/{{team_id}}/forms",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"form\": {\n    \"name\": \"Website contact\",\n    \"submission_source_policy\": \"unrestricted\",\n    \"spam_filter_mode\": \"balanced\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						]
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"  pm.environment.set('form_id', pm.response.json().data.id);",
+									"  pm.environment.unset('submission_id');",
+									"}"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "List forms",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/teams/{{team_id}}/forms",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
 						]
 					}
 				},
 				{
-					"listen": "test",
-					"script": {
-						"id": "dc4da35d-8bef-4636-abac-a253f749d722",
-						"type": "text/javascript",
-						"exec": [
-							""
-						]
-					}
-				}
-			],
-			"protocolProfileBehavior": {}
-		},
-		{
-			"name": "Submissions",
-			"item": [
-				{
-					"name": "Create",
+					"name": "Get form",
 					"request": {
-						"method": "POST",
+						"method": "GET",
+						"url": "{{base_url}}/teams/{{team_id}}/forms/{{form_id}}",
 						"header": [
 							{
 								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
+								"value": "application/json"
+							}
+						]
+					}
+				},
+				{
+					"name": "Restrict submission hosts",
+					"request": {
+						"method": "PATCH",
+						"url": "{{base_url}}/teams/{{team_id}}/forms/{{form_id}}",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"form\": {\n    \"hosts\": [\n      \"example.com\",\n      \"*.example.com\"\n    ],\n    \"submission_source_policy\": \"restricted\",\n    \"spam_filter_mode\": \"balanced\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
 							}
 						],
+						"description": "The public submission examples send an Origin that matches these rules. Use unrestricted to disable host checks."
+					}
+				},
+				{
+					"name": "Create form with Resend email",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/teams/{{team_id}}/forms",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"form\": {\n    \"name\": \"Email notifications\",\n    \"email_integrations\": [\n      {\n        \"enabled\": true,\n        \"email_provider\": \"resend\",\n        \"email_provider_status\": \"pending_verification\",\n        \"verify_provider\": true,\n        \"email_provider_config\": {\n          \"from_address\": \"{{from_address}}\"\n        },\n        \"email_provider_secrets\": {\n          \"api_key\": \"{{resend_api_key}}\"\n        },\n        \"email_integration_recipients\": [\n          {\n            \"email\": \"{{recipient_email}}\",\n            \"type\": \"to\"\n          }\n        ]\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"description": "Contacts Resend to verify credentials. Use a sender on your verified domain and a test recipient. Success selects this new form."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"  const form = pm.response.json().data;",
+									"  pm.environment.set('form_id', form.id);",
+									"  pm.environment.set('email_integration_id', form.email_integrations[0].id);",
+									"  pm.environment.unset('submission_id');",
+									"}"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Verify email provider",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/teams/{{team_id}}/forms/{{form_id}}/email_integrations/{{email_integration_id}}/verify",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"description": "Contacts the provider with the stored credentials. Use an ID from this form’s email_integrations."
+					}
+				},
+				{
+					"name": "Create form with webhook",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/teams/{{team_id}}/forms",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"form\": {\n    \"name\": \"Signed notifications\",\n    \"webhook_integrations\": [\n      {\n        \"enabled\": true,\n        \"url\": \"{{webhook_url}}\",\n        \"signing_secret\": \"{{webhook_secret}}\"\n      }\n    ]\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"description": "Use your own public HTTPS receiver and a random 32–1024 character signing secret. Success selects this new form. Subsequent accepted submissions trigger delivery."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"  pm.environment.set('form_id', pm.response.json().data.id);",
+									"  pm.environment.unset('submission_id');",
+									"}"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "List deleted forms",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/teams/{{team_id}}/forms/deleted",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"description": "Find the form ID, deletion_generation and restore_deadline. A deleted form can be restored for seven days."
+					}
+				},
+				{
+					"name": "Restore form",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/teams/{{team_id}}/forms/{{form_id}}/restore",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"description": "Set form_id and replace 1 with the current deletion_generation from List deleted forms. Send it as an integer. A successful restore returns 204.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"deletion_generation\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Public intake and team inbox",
+			"item": [
+				{
+					"name": "Submit JSON",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/submissions/{{form_id}}",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Example Visitor\",\n  \"email\": \"visitor@example.com\",\n  \"message\": \"Could you send me a brochure?\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Origin",
+								"value": "{{origin}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"description": "The form owner must have a confirmed email. Successful JSON responses return 202 even for held submissions or a custom success page. Use List submissions to find the stored ID."
+					}
+				},
+				{
+					"name": "Submit multipart form",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/submissions/{{form_id}}",
+						"auth": {
+							"type": "noauth"
+						},
 						"body": {
 							"mode": "formdata",
 							"formdata": [
 								{
 									"key": "name",
-									"value": "{{$randomFullName}}",
+									"value": "Example Visitor",
 									"type": "text"
 								},
 								{
 									"key": "email",
-									"value": "{{$randomEmail}}",
+									"value": "visitor@example.com",
 									"type": "text"
 								},
 								{
 									"key": "message",
-									"value": "{{$randomLoremParagraphs}}",
+									"value": "Could you send me a brochure?",
 									"type": "text"
 								}
 							]
 						},
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/submissions/6b7bed67-adc5-44cb-ac9d-e37aa1943735",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"submissions",
-								"6b7bed67-adc5-44cb-ac9d-e37aa1943735"
-							]
-						}
-					},
-					"response": []
-				}
-			],
-			"protocolProfileBehavior": {}
-		},
-		{
-			"name": "Submissions (Authenticated)",
-			"item": [
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Origin",
+								"value": "{{origin}}"
+							}
+						],
+						"description": "The form owner must have a confirmed email. Successful JSON responses return 202 even for held submissions or a custom success page. Use List submissions to find the stored ID."
+					}
+				},
 				{
-					"name": "Index",
+					"name": "List submissions",
 					"request": {
 						"method": "GET",
+						"url": "{{base_url}}/teams/{{team_id}}/submissions?page=1&page_size=20",
 						"header": [
 							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
 								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
+								"value": "application/json"
 							}
 						],
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/submissions",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"submissions"
-							]
-						}
-					},
-					"response": []
+						"description": "Copy a data[].id to submission_id before reviewing or moderating that submission."
+					}
 				},
 				{
-					"name": "Ham",
-					"request": {
-						"method": "PUT",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/submissions/2f63f562-51bd-41f8-a66c-b998927b25b3/ham",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"submissions",
-								"2f63f562-51bd-41f8-a66c-b998927b25b3",
-								"ham"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Recent Activity",
+					"name": "Search by form and text",
 					"request": {
 						"method": "GET",
+						"url": "{{base_url}}/teams/{{team_id}}/submissions?form={{form_id}}&query=brochure&page=1",
 						"header": [
 							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
 								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
+								"value": "application/json"
 							}
 						],
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/submissions/recent_activity",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"submissions",
-								"recent_activity"
-							]
-						}
-					},
-					"response": []
+						"description": "For several forms, repeat form[] with one UUID per entry instead of using form."
+					}
 				},
 				{
-					"name": "Show",
+					"name": "Count inbox items",
 					"request": {
 						"method": "GET",
+						"url": "{{base_url}}/teams/{{team_id}}/submissions?summary=counts",
 						"header": [
 							{
-								"key": "Content-Type",
-								"type": "text",
-								"value": "application/json"
-							},
-							{
 								"key": "Accept",
-								"type": "text",
 								"value": "application/json"
 							}
 						],
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/submissions/3",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"submissions",
-								"3"
-							]
-						}
-					},
-					"response": []
+						"description": "Returns review, spam and unread counts, including unread totals by form for the signed-in member."
+					}
 				},
 				{
-					"name": "Spam",
+					"name": "List failed deliveries",
 					"request": {
-						"method": "PUT",
+						"method": "GET",
+						"url": "{{base_url}}/teams/{{team_id}}/submissions?view=inbox&delivery=failed",
 						"header": [
 							{
-								"key": "Content-Type",
-								"type": "text",
-								"value": "application/json"
-							},
-							{
 								"key": "Accept",
-								"type": "text",
 								"value": "application/json"
 							}
 						],
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/submissions/2f63f562-51bd-41f8-a66c-b998927b25b3/spam",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"submissions",
-								"2f63f562-51bd-41f8-a66c-b998927b25b3",
-								"spam"
-							]
-						}
-					},
-					"response": []
-				}
-			],
-			"event": [
+						"description": "Use inbox, review or spam for view. Omit view to include all submissions with a failed delivery."
+					}
+				},
 				{
-					"listen": "prerequest",
-					"script": {
-						"id": "a2c9465e-365d-4c1b-9d9d-0ea2f49cfcb2",
-						"type": "text/javascript",
-						"exec": [
-							""
+					"name": "Export submissions",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/teams/{{team_id}}/submissions/export?form={{form_id}}&format=csv",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"description": "Download matching submissions across all pages. Change format to json for newline-delimited JSON. Remove form to export across the team."
+					}
+				},
+				{
+					"name": "Recent activity",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/teams/{{team_id}}/submissions/recent_activity",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
 						]
 					}
 				},
 				{
-					"listen": "test",
-					"script": {
-						"id": "7a608e71-0546-4934-ac6a-c0f2821060ae",
-						"type": "text/javascript",
-						"exec": [
-							""
+					"name": "Get submission",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/teams/{{team_id}}/submissions/{{submission_id}}",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						]
+					}
+				},
+				{
+					"name": "Mark as spam",
+					"request": {
+						"method": "PATCH",
+						"url": "{{base_url}}/teams/{{team_id}}/submissions/{{submission_id}}/spam",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						]
+					}
+				},
+				{
+					"name": "Approve as ham",
+					"request": {
+						"method": "PATCH",
+						"url": "{{base_url}}/teams/{{team_id}}/submissions/{{submission_id}}/ham",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"description": "Approving a held submission can trigger email and webhook delivery."
+					}
+				},
+				{
+					"name": "Mark as read",
+					"request": {
+						"method": "PUT",
+						"url": "{{base_url}}/teams/{{team_id}}/submissions/read",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"description": "Set read to false to mark unread. This changes only the signed-in member’s read status.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"ids\": [\n    \"{{submission_id}}\"\n  ],\n  \"read\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Retry failed delivery",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/teams/{{team_id}}/submissions/{{submission_id}}/deliveries/{{delivery_id}}/retry",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"description": "From Get submission, set delivery_id to a data.deliveries[].id with can_retry true. Check the current destination before sending. A 202 queues another attempt using the current integration settings."
+					}
+				}
+			]
+		},
+		{
+			"name": "Team administration",
+			"item": [
+				{
+					"name": "Rename team",
+					"request": {
+						"method": "PATCH",
+						"url": "{{base_url}}/teams/{{team_id}}",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"team\": {\n    \"name\": \"Example team\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						]
+					}
+				},
+				{
+					"name": "List memberships",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/teams/{{team_id}}/memberships",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						]
+					}
+				},
+				{
+					"name": "Grant billing access",
+					"request": {
+						"method": "PATCH",
+						"url": "{{base_url}}/teams/{{team_id}}/memberships/{{membership_id}}",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"membership\": {\n    \"is_billing_account\": true\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"description": "Grants team administration privileges. Select the intended membership from List memberships."
+					}
+				},
+				{
+					"name": "List invitations",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/teams/{{team_id}}/invitations",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						]
+					}
+				},
+				{
+					"name": "Invite teammate",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/teams/{{team_id}}/invitations",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"invitation\": {\n    \"email\": \"{{invitee_email}}\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"description": "Sends an invitation email. Set invitation_id from the response to cancel it."
+					}
+				},
+				{
+					"name": "Accept invitation",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/team-invitations/{{invitation_token}}/accept",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"description": "Log in as the invited user and use the token from their invitation link."
+					}
+				}
+			]
+		},
+		{
+			"name": "Account",
+			"item": [
+				{
+					"name": "Check email availability",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/validations/email",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"{{email}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						]
+					}
+				},
+				{
+					"name": "Update my profile",
+					"request": {
+						"method": "PATCH",
+						"url": "{{base_url}}/users/{{user_id}}",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"user\": {\n    \"name\": \"Updated Example\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						]
+					}
+				},
+				{
+					"name": "Change password",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/users/{{user_id}}/change-password",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"user\": {\n    \"current_password\": \"{{password}}\",\n    \"password\": \"{{new_password}}\",\n    \"password_confirmation\": \"{{new_password}}\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"description": "Replaces the access token. Update your local password variable for the next login."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"  pm.environment.set('access_token', pm.response.json().data.token);",
+									"}"
+								]
+							}
+						}
+					]
+				},
+				{
+					"name": "Request password reset",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/users/reset-password",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"user\": {\n    \"email\": \"{{email}}\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						]
+					}
+				},
+				{
+					"name": "Reset password",
+					"request": {
+						"method": "PUT",
+						"url": "{{base_url}}/users/reset-password",
+						"auth": {
+							"type": "noauth"
+						},
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"user\": {\n    \"password\": \"{{new_password}}\",\n    \"reset_password_token\": \"{{reset_password_token}}\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"description": "Use the token from the reset email. Update password and log in again after success."
+					},
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"if (pm.response.code === 200) pm.environment.unset('access_token');"
+								]
+							}
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Plans and team billing",
+			"item": [
+				{
+					"name": "List plans",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/plans",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						]
+					}
+				},
+				{
+					"name": "Get plan",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/plans/{{plan_id}}",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						]
+					}
+				},
+				{
+					"name": "Usage and limits",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/teams/{{team_id}}/billing/usage",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						]
+					}
+				},
+				{
+					"name": "List subscriptions",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/teams/{{team_id}}/subscriptions",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						]
+					}
+				},
+				{
+					"name": "Create Stripe checkout session",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/teams/{{team_id}}/stripe/checkout-sessions",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"priceId\": \"{{stripe_price_id}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"description": "Use Stripe test mode and the stripe_price_id of a configured plan."
+					}
+				},
+				{
+					"name": "Create billing portal session",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/teams/{{team_id}}/stripe/portal",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"description": "Creates a Stripe portal session for this team. Use Stripe test mode."
+					}
+				},
+				{
+					"name": "Get Stripe subscription",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/teams/{{team_id}}/stripe/subscriptions/{{stripe_subscription_id}}",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"description": "Use stripe_subscription_id from List subscriptions."
+					}
+				},
+				{
+					"name": "Change subscription price",
+					"request": {
+						"method": "PATCH",
+						"url": "{{base_url}}/teams/{{team_id}}/stripe/subscriptions/{{stripe_subscription_id}}/price_id",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"subscription\": {\n    \"price_id\": \"{{stripe_price_id}}\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"description": "Changes billing in Stripe. Only use a test subscription and test price."
+					}
+				}
+			]
+		},
+		{
+			"name": "Site administration",
+			"item": [
+				{
+					"name": "List users",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/users",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						]
+					}
+				},
+				{
+					"name": "Create plan",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/plans",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"plan\": {\n    \"name\": \"Example plan\",\n    \"limit_forms\": 10,\n    \"limit_submissions\": 500,\n    \"limit_storage\": 10000000,\n    \"stripe_price_id\": \"{{stripe_price_id}}\",\n    \"stripe_product_id\": \"{{stripe_product_id}}\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						]
+					}
+				},
+				{
+					"name": "Update plan",
+					"request": {
+						"method": "PATCH",
+						"url": "{{base_url}}/plans/{{plan_id}}",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"plan\": {\n    \"limit_submissions\": 600\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
 						]
 					}
 				}
-			],
-			"protocolProfileBehavior": {}
+			]
 		},
 		{
-			"name": "User (Authenticated)",
+			"name": "Destructive actions — disposable data only",
 			"item": [
 				{
-					"name": "Delete",
+					"name": "Cancel invitation",
 					"request": {
 						"method": "DELETE",
+						"url": "{{base_url}}/teams/{{team_id}}/invitations/{{invitation_id}}",
 						"header": [
 							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
 								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
+								"value": "application/json"
 							}
-						],
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/users/1",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"users",
-								"1"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Index",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/users",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"users"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Show",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/users/3",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"users",
-								"3"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Update",
-					"request": {
-						"method": "PUT",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"user\": {\n        \"name\": \"{{$randomFullName}}\"\n    }\n}"
-						},
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/users/3",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"users",
-								"3"
-							]
-						}
-					},
-					"response": []
-				}
-			],
-			"event": [
-				{
-					"listen": "prerequest",
-					"script": {
-						"id": "02b8f4da-2112-4073-aa49-00e1c23981a3",
-						"type": "text/javascript",
-						"exec": [
-							""
 						]
 					}
 				},
 				{
-					"listen": "test",
-					"script": {
-						"id": "cb5ba09c-c748-4424-905c-3c50a17db608",
-						"type": "text/javascript",
-						"exec": [
-							""
+					"name": "Remove team member",
+					"request": {
+						"method": "DELETE",
+						"url": "{{base_url}}/teams/{{team_id}}/memberships/{{membership_id}}",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
 						]
 					}
-				}
-			],
-			"protocolProfileBehavior": {}
-		},
-		{
-			"name": "User Confirmation",
-			"item": [
+				},
 				{
-					"name": "Create",
-					"protocolProfileBehavior": {
-						"disabledSystemHeaders": {}
-					},
+					"name": "Move form to deleted forms",
+					"request": {
+						"method": "DELETE",
+						"url": "{{base_url}}/teams/{{team_id}}/forms/{{form_id}}",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"description": "Hides the form and its submissions for seven days before permanent cleanup. The 204 response includes X-Deletion-Generation."
+					}
+				},
+				{
+					"name": "Purge deleted form",
 					"request": {
 						"method": "POST",
+						"url": "{{base_url}}/teams/{{team_id}}/forms/{{form_id}}/purge",
 						"header": [
-							{
-								"warning": "This is a duplicate header and will be overridden by the Content-Type header generated by Postman.",
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
 							{
 								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"user\": {\n        \"email\": \"user@example.com\"\n    }\n}"
-						},
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/users/confirm",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"users",
-								"confirm"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Confirm (Show)",
-					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
+								"value": "application/json"
 							},
 							{
 								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
+								"value": "application/json"
 							}
 						],
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/users/confirm?token=9b2W0Rb7I1G3TGpVfrmPGIlI1ndzGNlr2AxG6Gc5FCPhsON1m0urXgAK6qCsjw8cCXVj53vYSlFx1PlugdjXLw",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"users",
-								"confirm"
-							],
-							"query": [
-								{
-									"key": "token",
-									"value": "9b2W0Rb7I1G3TGpVfrmPGIlI1ndzGNlr2AxG6Gc5FCPhsON1m0urXgAK6qCsjw8cCXVj53vYSlFx1PlugdjXLw"
+						"description": "Irreversible. Team admins only. Check form_id and replace 1 with the current deletion_generation from List deleted forms. A 202 ends the restore window and queues permanent cleanup.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"deletion_generation\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
 								}
-							]
+							}
 						}
-					},
-					"response": []
-				}
-			],
-			"event": [
+					}
+				},
 				{
-					"listen": "prerequest",
-					"script": {
-						"id": "22e4baa3-956f-4995-8334-369495c5ef50",
-						"type": "text/javascript",
-						"exec": [
-							""
+					"name": "Delete submission",
+					"request": {
+						"method": "DELETE",
+						"url": "{{base_url}}/teams/{{team_id}}/submissions/{{submission_id}}",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"description": "Check submission_id before sending. Submission deletion has no restore endpoint."
+					}
+				},
+				{
+					"name": "Bulk delete submissions",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/teams/{{team_id}}/submissions/bulk-delete",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"description": "Supply up to 100 submission IDs for the selected team. This cannot be undone. The response reports the number deleted.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"ids\": [\n    \"{{submission_id}}\"\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Delete plan as administrator",
+					"request": {
+						"method": "DELETE",
+						"url": "{{base_url}}/plans/{{plan_id}}",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
 						]
 					}
 				},
 				{
-					"listen": "test",
-					"script": {
-						"id": "063b5501-61ae-43d5-8cb3-ed2d79d3cd09",
-						"type": "text/javascript",
-						"exec": [
-							""
-						]
+					"name": "Delete user",
+					"request": {
+						"method": "DELETE",
+						"url": "{{base_url}}/users/{{delete_user_id}}",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"description": "Set delete_user_id explicitly. Requires the account owner or a site administrator. Last-member and last-admin protections apply."
 					}
 				}
-			],
-			"protocolProfileBehavior": {}
-		},
-		{
-			"name": "User Registration",
-			"item": [
-				{
-					"name": "Create",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"captcha\": \"10000000-aaaa-bbbb-cccc-000000000001\",\n    \"user\": {\n        \"email\": \"{{$randomExampleEmail}}\",\n        \"name\": \"{{$randomFullName}}\",\n        \"password\": \"{{$randomPassword}}\"\n    }\n}"
-						},
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/users",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"users"
-							]
-						}
-					},
-					"response": []
-				}
-			],
-			"protocolProfileBehavior": {}
-		},
-		{
-			"name": "User Reset Password",
-			"item": [
-				{
-					"name": "Create",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"user\": {\n        \"email\": \"user@example.com\"\n    }\n}"
-						},
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/users/reset-password",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"users",
-								"reset-password"
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Update",
-					"request": {
-						"method": "PUT",
-						"header": [
-							{
-								"key": "Content-Type",
-								"type": "text",
-								"value": "application/json"
-							},
-							{
-								"key": "Accept",
-								"type": "text",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"user\": {\n    \t\"password\": \"a new valid password\",\n        \"reset_password_token\": \"sAKPYko3-ya_IVPZsZay1BXVfMzt87p4AeX7vaSaKm0\"\n    }\n}"
-						},
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/users/reset-password",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"users",
-								"reset-password"
-							]
-						}
-					},
-					"response": []
-				}
-			],
-			"protocolProfileBehavior": {}
-		},
-		{
-			"name": "Validations",
-			"item": [
-				{
-					"name": "Unique Email",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Content-Type",
-								"value": "application/json",
-								"type": "text"
-							},
-							{
-								"key": "Accept",
-								"value": "application/json",
-								"type": "text"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"email\": \"{{$randomExampleEmail}}\"\n}"
-						},
-						"url": {
-							"raw": "{{protocol}}{{host}}:{{port}}/{{version}}/validations/email",
-							"host": [
-								"{{protocol}}{{host}}"
-							],
-							"port": "{{port}}",
-							"path": [
-								"{{version}}",
-								"validations",
-								"email"
-							]
-						}
-					},
-					"response": []
-				}
-			],
-			"protocolProfileBehavior": {}
+			]
 		}
 	],
 	"auth": {
@@ -1078,54 +1300,156 @@
 		"bearer": [
 			{
 				"key": "token",
-				"value": "eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJmb3JtX2RlbGVnYXRlX3dlYiIsImV4cCI6MTU5NjkwOTk0NSwiaWF0IjoxNTk1NzAwMzQ1LCJpc3MiOiJmb3JtX2RlbGVnYXRlX3dlYiIsImp0aSI6ImU0ZjQyMTVkLWRiN2ItNGRmYy1iZDdiLWU3NDQ4ZTVmZjNhNCIsIm5iZiI6MTU5NTcwMDM0NCwic3ViIjoiVXNlcjoxIiwidHlwIjoiYWNjZXNzIn0.xnUTxUqrhxDVbeis5x1ZinMRiEJ1I_woipFSovqmDFbTN6IyQ7hXILiY65Q-l7y9T-zHziHc779YHxn4guNfhg",
+				"value": "{{access_token}}",
 				"type": "string"
 			}
 		]
 	},
-	"event": [
-		{
-			"listen": "prerequest",
-			"script": {
-				"id": "c6721448-4948-4773-a0af-e2fa04ce5801",
-				"type": "text/javascript",
-				"exec": [
-					""
-				]
-			}
-		},
-		{
-			"listen": "test",
-			"script": {
-				"id": "698dc080-98f6-4d8e-aed2-bc282a8ef186",
-				"type": "text/javascript",
-				"exec": [
-					""
-				]
-			}
-		}
-	],
 	"variable": [
 		{
-			"id": "e76c095d-8efc-4049-9725-b67a35985292",
-			"key": "protocol",
-			"value": "http://"
+			"key": "base_url",
+			"value": "http://localhost:4000/v1",
+			"type": "string"
 		},
 		{
-			"id": "39b2c62c-16fc-477a-8a86-79e1e6dae12a",
-			"key": "host",
-			"value": "localhost"
+			"key": "captcha",
+			"value": "10000000-aaaa-bbbb-cccc-000000000001",
+			"type": "string"
 		},
 		{
-			"id": "a3a0b0f0-074a-4b94-87f4-179c8c38a507",
-			"key": "port",
-			"value": "4000"
+			"key": "email",
+			"value": "developer@example.com",
+			"type": "string"
 		},
 		{
-			"id": "bd610777-3276-40dc-9bbe-1b22a9a10347",
-			"key": "version",
-			"value": "v1"
+			"key": "password",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "user_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "confirmation_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "team_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "form_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "from_address",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "resend_api_key",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "recipient_email",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "email_integration_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "webhook_url",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "webhook_secret",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "origin",
+			"value": "https://example.com",
+			"type": "string"
+		},
+		{
+			"key": "submission_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "delivery_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "membership_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "invitee_email",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "invitation_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "new_password",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "reset_password_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "plan_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "stripe_price_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "stripe_subscription_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "stripe_product_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "invitation_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "delete_user_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "access_token",
+			"value": "",
+			"type": "string"
 		}
-	],
-	"protocolProfileBehavior": {}
+	]
 }

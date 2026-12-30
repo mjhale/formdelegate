@@ -37,7 +37,7 @@ function formatApiErrors(errors) {
   );
 }
 
-export async function fetchCheckoutSession(userEmail, planPriceId) {
+export async function fetchCheckoutSession(planPriceId: string) {
   const { accessToken, selectedTeam } = await getProfileContext();
 
   const checkoutSessionRequest = await fetch(
@@ -49,10 +49,7 @@ export async function fetchCheckoutSession(userEmail, planPriceId) {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${accessToken}`,
       },
-      body: JSON.stringify({
-        priceId: planPriceId,
-        customerEmail: userEmail,
-      }),
+      body: JSON.stringify({ priceId: planPriceId }),
     }
   );
 

@@ -297,19 +297,6 @@ defmodule FormDelegate.Forms do
     end
   end
 
-  @doc """
-  Returns an `%Ecto.Changeset{}` for tracking form changes.
-
-  ## Examples
-
-      iex> change_form(form)
-      %Ecto.Changeset{source: %Form{}}
-
-  """
-  def change_form(%Form{} = form) do
-    Form.changeset(form, %{})
-  end
-
   defp cast_webhooks(changeset) do
     params = Map.get(changeset.params || %{}, "webhook_integrations", [])
 

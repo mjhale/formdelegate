@@ -41,13 +41,11 @@ defmodule FormDelegateWeb.Router do
     post "/submissions/:form_id", SubmissionController, :create, as: :submission
   end
 
-  # Unathenticated routes
+  # Unauthenticated routes
   scope "/v1", FormDelegateWeb do
     pipe_through :api
 
-    resources "/sessions", SessionController,
-      only: [:create, :delete],
-      singleton: true
+    resources "/sessions", SessionController, only: [:create], singleton: true
 
     resources "/users", UserController, only: [:create]
 
@@ -151,7 +149,7 @@ defmodule FormDelegateWeb.Router do
     post "/forms/:form_id/email_integrations/:id/verify", FormEmailIntegrationController, :verify,
       as: :form_email_integration
 
-    resources "/subscriptions", SubscriptionController, only: [:index, :show]
+    resources "/subscriptions", SubscriptionController, only: [:index]
 
     post "/team-invitations/:token/accept", TeamInvitationController, :accept,
       as: :team_invitation_acceptance

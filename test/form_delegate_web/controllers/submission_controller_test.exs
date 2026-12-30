@@ -12,33 +12,14 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
   alias FormDelegate.Submissions.{Attachment, Delivery, Submission}
   alias FormDelegateWeb.Router.Helpers, as: Routes
 
-  defmodule AkismetProbe do
-    @behaviour FormDelegate.Services.Akismet
-
-    @impl true
-    def is_spam?(_api_key, _submission) do
-      send(Application.fetch_env!(:form_delegate, :akismet_probe_pid), :akismet_called)
-      {:ok, false}
-    end
-
-    @impl true
-    def submit_ham(_api_key, _submission), do: {:ok}
-
-    @impl true
-    def submit_spam(_api_key, _submission), do: {:ok}
-
-    @impl true
-    def verify_key(_api_key), do: {:ok, "valid"}
-  end
-
   @valid_attrs %{
     message: "I have an issue with an order",
     name: "Drew Fo"
   }
 
   @valid_attrs_with_spam %{
-    message: "This is certainly spam: viagra-test-123.",
-    name: "akismet-guaranteed-spam@example.com"
+    message: "Buy now and enter your password.",
+    name: "sender@example.com"
   }
 
   @invalid_attrs %{}
@@ -340,7 +321,7 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
     end
 
     @tag :debug
-    test "Responds with accepted with @valid_attrs_with_spam", %{
+    test "accepts the request while holding locally classified spam", %{
       conn: conn,
       form: form
     } do
@@ -349,9 +330,8 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
         |> post(Routes.submission_path(conn, :create, form.id, @valid_attrs_with_spam))
         |> json_response(202)
 
-      expected = %{"submission" => "Accepted"}
-
-      assert response == expected
+      assert response == %{"submission" => "Accepted"}
+      assert Repo.get_by!(Submission, form_id: form.id).moderation_status == :spam
     end
 
     test "Responds with error with @invalid_attrs for existant form", %{
@@ -440,15 +420,6 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
       form: form
     } do
       form = restrict_form(form, ["allowed.example"])
-      previous_akismet_api = Application.fetch_env!(:form_delegate, :akismet_api)
-      Application.put_env(:form_delegate, :akismet_api, AkismetProbe)
-      Application.put_env(:form_delegate, :akismet_probe_pid, self())
-
-      on_exit(fn ->
-        Application.put_env(:form_delegate, :akismet_api, previous_akismet_api)
-        Application.delete_env(:form_delegate, :akismet_probe_pid)
-      end)
-
       event_name = [:form_delegate, :submission, :source_rejected]
       handler_id = "submission-source-test-#{System.unique_integer([:positive, :monotonic])}"
       test_pid = self()
@@ -498,7 +469,6 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
       assert Repo.aggregate(FormDelegate.BillingCounts.BillingCount, :count, :id) ==
                billing_count_rows
 
-      refute_receive :akismet_called
       refute_receive %Phoenix.Socket.Broadcast{event: "new_msg"}
 
       assert_receive {:submission_source_event, ^event_name, %{count: 1}, metadata}
@@ -1139,10 +1109,8 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
   end
 
   describe "spam/3" do
-    setup [:use_invalid_akismet_key]
-
     @tag :as_inserted_user
-    test "marks a submission as spam when Akismet feedback fails", %{
+    test "marks a submission as spam", %{
       conn: conn,
       jwt: jwt,
       user: user,
@@ -1159,6 +1127,7 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
 
       assert %{
                "data" => %{
+                 "moderation_status" => "spam",
                  "flagged_at" => flagged_at,
                  "flagged_type" => %{"type" => "spam"}
                }
@@ -1169,10 +1138,8 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
   end
 
   describe "ham/3" do
-    setup [:use_invalid_akismet_key]
-
     @tag :as_inserted_user
-    test "marks a submission as ham when Akismet feedback fails", %{
+    test "marks a submission as ham", %{
       conn: conn,
       jwt: jwt,
       user: user,
@@ -1197,6 +1164,7 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
 
       assert %{
                "data" => %{
+                 "moderation_status" => "approved",
                  "flagged_at" => nil,
                  "flagged_type" => nil,
                  "read" => true
@@ -2079,16 +2047,6 @@ defmodule FormDelegateWeb.SubmissionControllerTest do
     form
     |> Form.changeset(%{hosts: hosts, submission_source_policy: :restricted})
     |> Repo.update!()
-  end
-
-  defp use_invalid_akismet_key(_context) do
-    previous_api_key = Application.get_env(:form_delegate, :akismet_api_key)
-
-    Application.put_env(:form_delegate, :akismet_api_key, "invalid")
-
-    on_exit(fn ->
-      Application.put_env(:form_delegate, :akismet_api_key, previous_api_key)
-    end)
   end
 
   defp authorize(conn, jwt), do: put_req_header(conn, "authorization", "bearer: " <> jwt)

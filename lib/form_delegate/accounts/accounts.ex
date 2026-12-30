@@ -62,25 +62,6 @@ defmodule FormDelegate.Accounts do
   @doc """
   Gets a single user by their email address.
 
-  Raises `Ecto.NoResultsError` if the User does not exist.
-
-  ## Examples
-
-      iex> get_user_by_email!("me@domain.com")
-      %User{}
-
-      iex> get_user_by_email!("123@domain.com")
-      ** (Ecto.NoResultsError)
-
-  """
-  def get_user_by_email!(email, preload \\ []) do
-    Repo.get_by!(User, email: email)
-    |> Repo.preload(preload)
-  end
-
-  @doc """
-  Gets a single user by their email address.
-
   ## Examples
 
       iex> get_user_by_email("me@domain.com")
@@ -130,24 +111,6 @@ defmodule FormDelegate.Accounts do
   end
 
   @doc """
-  Creates a user.
-
-  ## Examples
-
-      iex> create_user(%{field: value})
-      {:ok, %User{}}
-
-      iex> create_user(%{field: bad_value})
-      {:error, %Ecto.Changeset{}}
-
-  """
-  def create_user(attrs \\ %{}) do
-    %User{}
-    |> User.changeset(attrs)
-    |> Repo.insert()
-  end
-
-  @doc """
   Updates a user.
 
   ## Examples
@@ -185,24 +148,6 @@ defmodule FormDelegate.Accounts do
          {:ok, %User{} = user} <- Repo.update(User.confirmed_changeset(user)) do
       {:ok, user}
     end
-  end
-
-  @doc """
-  Resets a user's confirmation token.
-
-  ## Examples
-
-      iex> reset_user_confirmation(user)
-      {:ok, %User{}}
-
-      iex> reset_user_confirmation(user)
-      {:error, %Ecto.Changeset{}}
-
-  """
-  def reset_user_confirmation(%User{} = user) do
-    user
-    |> User.reset_confirmation_changeset()
-    |> Repo.update()
   end
 
   @doc """
@@ -251,10 +196,10 @@ defmodule FormDelegate.Accounts do
 
   ## Examples
 
-      iex> reset_user_confirmation(user)
+      iex> create_reset_password_token(user)
       {:ok, %User{}}
 
-      iex> reset_user_confirmation(user)
+      iex> create_reset_password_token(user)
       {:error, %Ecto.Changeset{}}
 
   """
@@ -358,7 +303,7 @@ defmodule FormDelegate.Accounts do
       {:ok, %User{}}
 
       iex> authenticate_user(%{email: "me@domain.com", password: "invalid"})
-      {:error, :unauthorized}
+      {:error, :invalid_credentials}
 
   """
   def authenticate_user(%{email: email, password: password}) do

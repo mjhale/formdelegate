@@ -72,7 +72,7 @@ export default async function BillingPage() {
 }
 
 async function BillingContent() {
-  const { accessToken, profile, selectedTeam } = await getProfileContext();
+  const { accessToken, selectedTeam } = await getProfileContext();
   const [plans, billingUsage] = await Promise.all([
     fetchPlans(),
     fetchBillingUsage(accessToken, selectedTeam.id),
@@ -174,7 +174,6 @@ async function BillingContent() {
                     <PlanSubscribeButton
                       currentSubscriptionPlanId={currentSubscriptionPlanId}
                       plan={plan}
-                      user={profile.user}
                     />
                   </div>
                 ) : null}

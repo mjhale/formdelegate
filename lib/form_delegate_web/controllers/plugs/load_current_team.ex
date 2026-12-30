@@ -17,18 +17,7 @@ defmodule FormDelegateWeb.Plugs.LoadCurrentTeam do
       |> assign(:current_team, team)
       |> assign(:current_membership, membership)
     else
-      {:error, :missing_team} ->
-        render_not_found(conn)
-
-      {:error, :not_found} ->
-        render_not_found(conn)
-
-      nil ->
-        conn
-        |> put_status(:forbidden)
-        |> put_view(FormDelegateWeb.ErrorView)
-        |> render(:"403")
-        |> halt()
+      {:error, :not_found} -> render_not_found(conn)
     end
   end
 
@@ -72,7 +61,7 @@ defmodule FormDelegateWeb.Plugs.LoadCurrentTeam do
 
     case membership do
       %Membership{} = membership -> {:ok, membership}
-      nil -> {:error, :missing_team}
+      nil -> {:error, :not_found}
     end
   end
 end

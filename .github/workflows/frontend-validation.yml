@@ -23,7 +23,6 @@ jobs:
       NEXT_PUBLIC_SUPPORT_TICKET_ENDPOINT: https://support.example.invalid
       NEXT_PUBLIC_CONTACT_FORM_ENDPOINT: https://contact.example.invalid
       NEXT_PUBLIC_CAPTCHA_SITE_KEY: test-site-key
-      NEXT_PUBLIC_DEPLOYMENT_ENV: test
     defaults:
       run:
         working-directory: assets

@@ -23,7 +23,6 @@ if config_env() == :prod do
 
   config :form_delegate,
     frontend_url: "https://" <> host,
-    akismet_api: FormDelegate.Services.Akismet.InMemory,
     hcaptcha_api: FormDelegate.Services.Hcaptcha.InMemory
 
   config :form_delegate, FormDelegateWeb.MailService, adapter: Bamboo.LocalAdapter

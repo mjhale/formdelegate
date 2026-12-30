@@ -1,4 +1,3 @@
-import type { WebhookIntegrationInput } from 'types/form';
 import { useState } from 'react';
 import { useFieldArray, useWatch } from 'react-hook-form';
 
@@ -26,8 +25,6 @@ export default function WebhookIntegrations({
   });
   const [notice, setNotice] = useState('');
   const integrations = useWatch({ control, name: 'webhook_integrations' });
-  const enabled =
-    integrations?.filter((item: WebhookIntegrationInput) => item.enabled) ?? [];
   const buttonClass = editorButton;
 
   function generateSecret(index: number) {

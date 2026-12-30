@@ -8,17 +8,13 @@ import { Button as ActionButton } from '../../_components/button';
 
 export default function PlanSubscribeButton({
   plan,
-  user,
   currentSubscriptionPlanId,
 }) {
   const [isRedirecting, setIsRedirecting] = useState(false);
 
-  async function handleSubscribe(userEmail, stripePriceId) {
+  async function handleSubscribe() {
     setIsRedirecting(true);
-    const checkoutSession = await fetchCheckoutSession(
-      userEmail,
-      stripePriceId
-    );
+    const checkoutSession = await fetchCheckoutSession(plan.stripe_price_id);
 
     if (checkoutSession.statusCode === 500 || !checkoutSession.url) {
       setIsRedirecting(false);
@@ -44,7 +40,7 @@ export default function PlanSubscribeButton({
     <ActionButton
       className="w-full"
       disabled={isRedirecting || plan.id === currentSubscriptionPlanId}
-      onClick={() => handleSubscribe(user.email, plan.stripe_price_id)}
+      onClick={handleSubscribe}
       type="button"
     >
       {isRedirecting

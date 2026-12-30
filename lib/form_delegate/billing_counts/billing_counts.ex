@@ -205,7 +205,6 @@ defmodule FormDelegate.BillingCounts do
   end
 
   def grace_multiplier, do: @grace_multiplier
-  def warning_threshold, do: @warning_threshold
 
   defp track_usage_delta(team_id, %Plan{} = plan, delta, fun, opts \\ []) do
     now = DateTime.utc_now()

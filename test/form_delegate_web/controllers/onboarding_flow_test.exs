@@ -36,8 +36,6 @@ defmodule FormDelegateWeb.OnboardingFlowTest do
       email_provider_smtp_client: SMTPReceiver,
       email_provider_smtp_delivery_client: SMTPReceiver,
       onboarding_receiver: self(),
-      akismet_api: FormDelegate.Services.Akismet.InMemory,
-      akismet_api_key: nil,
       frontend_url: "http://127.0.0.1:3308"
     ]
 
