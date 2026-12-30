@@ -339,10 +339,6 @@ function validateSubmissionSources(
   }
 }
 
-export const formSchema = formObjectSchema.superRefine(
-  validateSubmissionSources
-);
-
 export const createFormSchema = formObjectSchema
   .omit({ id: true })
   .superRefine(validateSubmissionSources);

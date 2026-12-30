@@ -9,46 +9,7 @@ export type EmailProviderWritableStatus = 'pending_verification';
 
 export type EmailIntegrationRecipientType = 'to' | 'cc' | 'bcc';
 
-export interface SMTPEmailProviderConfig {
-  from_address: string;
-  host: string;
-  port: number;
-  use_ssl?: boolean;
-  username: string;
-}
-
-export interface PostmarkEmailProviderConfig {
-  from_address: string;
-  message_stream?: string;
-}
-
-export interface SendGridEmailProviderConfig {
-  from_address: string;
-}
-
-export interface ResendEmailProviderConfig {
-  from_address: string;
-}
-
-export type EmailProviderConfigShape =
-  | SMTPEmailProviderConfig
-  | PostmarkEmailProviderConfig
-  | SendGridEmailProviderConfig
-  | ResendEmailProviderConfig;
-
 export type EmailProviderConfig = Record<string, unknown>;
-
-export interface SMTPEmailProviderSecretsInput {
-  password: string;
-}
-
-export interface PostmarkEmailProviderSecretsInput {
-  server_token: string;
-}
-
-export interface SendGridEmailProviderSecretsInput {
-  api_key: string;
-}
 
 export type EmailProviderSecretsInput = Record<string, unknown>;
 

@@ -55,10 +55,3 @@ export function CardDescription({
     />
   );
 }
-
-export function CardBody({
-  className,
-  ...props
-}: ComponentPropsWithoutRef<'div'>) {
-  return <div className={clsx('p-5', className)} {...props} />;
-}
