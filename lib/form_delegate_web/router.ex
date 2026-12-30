@@ -97,6 +97,10 @@ defmodule FormDelegateWeb.Router do
       only: [:index],
       as: :team_subscription
 
+    get "/teams/:team_id/forms/deleted", FormController, :deleted, as: :team_form
+    post "/teams/:team_id/forms/:id/restore", FormController, :restore, as: :team_form
+    post "/teams/:team_id/forms/:id/purge", FormController, :purge, as: :team_form
+
     resources "/teams/:team_id/forms", FormController,
       except: [:edit, :new],
       as: :team_form
@@ -110,6 +114,12 @@ defmodule FormDelegateWeb.Router do
       get "/recent_activity", SubmissionController, :recent_activity,
         as: :team_submission_recent_activity
 
+      post "/:id/deliveries/:delivery_id/retry", SubmissionController, :retry_delivery,
+        as: :team_submission_delivery_retry
+
+      get "/export", SubmissionController, :export, as: :team_submission_export
+      post "/bulk-delete", SubmissionController, :bulk_delete, as: :team_submission_bulk_delete
+      put "/read", SubmissionController, :read, as: :team_submission_read
       patch "/:id/ham", SubmissionController, :ham, as: :team_submission_ham
       put "/:id/ham", SubmissionController, :ham, as: :team_submission_ham
       patch "/:id/spam", SubmissionController, :spam, as: :team_submission_spam
@@ -117,7 +127,7 @@ defmodule FormDelegateWeb.Router do
     end
 
     resources "/teams/:team_id/submissions", SubmissionController,
-      only: [:index, :show],
+      only: [:index, :show, :delete],
       as: :team_submission
 
     post "/stripe/checkout-sessions", StripeController, :create_checkout_session,

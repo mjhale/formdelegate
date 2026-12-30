@@ -77,7 +77,7 @@ RUN mix release
 FROM ${RUNNER_IMAGE}
 LABEL org.opencontainers.image.source="https://github.com/mjhale/formdelegate"
 
-RUN apt-get update -y && apt-get install -y libstdc++6 openssl libncurses5 locales \
+RUN apt-get update -y && apt-get install -y ca-certificates libstdc++6 openssl libncurses5 locales \
   && apt-get clean && rm -f /var/lib/apt/lists/*_*
 
 # Set the locale

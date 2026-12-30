@@ -79,6 +79,20 @@ defmodule FormDelegate.Teams do
 
   def team_admin?(_, _), do: false
 
+  @doc """
+  Email addresses of the team's billing admins, for billing and usage notices.
+  """
+  def list_billing_admin_emails(team_id) do
+    Repo.all(
+      from m in Membership,
+        join: u in User,
+        on: u.id == m.user_id,
+        where: m.team_id == ^team_id and m.is_billing_account == true,
+        order_by: [asc: m.inserted_at, asc: m.id],
+        select: u.email
+    )
+  end
+
   def list_memberships(%User{} = current_user, %Team{} = team) do
     with :ok <- authorize_team_admin(current_user, team) do
       {:ok,
@@ -111,6 +125,11 @@ defmodule FormDelegate.Teams do
       end
     end)
     |> normalize_transaction_result()
+  end
+
+  @doc "Whether the user currently belongs to the team."
+  def member?(team_id, user_id) do
+    Repo.exists?(from m in Membership, where: m.team_id == ^team_id and m.user_id == ^user_id)
   end
 
   def remove_membership(

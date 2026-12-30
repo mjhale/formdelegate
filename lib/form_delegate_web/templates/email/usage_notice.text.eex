@@ -1,0 +1,13 @@
+Hello,
+
+<%= case @threshold do %><% "warning" -> %>Your team has used <%= @used %> of the <%= @limit %> included in its plan for this billing period.
+
+Nothing is being rejected. Once you pass the included amount, Form Delegate keeps accepting up to <%= @grace_limit %> and rejects anything beyond that.<% "over_limit" -> %>Your team has used <%= @used %>, which is more than the <%= @limit %> included in its plan for this billing period.
+
+Nothing is being rejected yet. Form Delegate keeps accepting up to <%= @grace_limit %> and rejects anything beyond that.<% "blocked" -> %>Your team has reached <%= @grace_limit %>, the most Form Delegate accepts on its plan in one billing period. The plan includes <%= @limit %>.
+
+<%= if @resource == "storage" do %>New submissions with file uploads are being rejected and are not stored.<% else %>New submissions are being rejected and are not stored.<% end %> This continues until you change plans or the billing period ends.<% end %>
+
+Review usage and plans:
+
+<%= @billing_url %>

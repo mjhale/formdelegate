@@ -16,11 +16,6 @@ Use `enctype="multipart/form-data"` for file uploads. Next.js proxies `/f/:form_
 Phoenix route `POST /v1/submissions/:form_id`. Send form fields at the top level. An unconfirmed
 form owner causes a `403` before storage, usage accounting, or delivery.
 
-Without a custom success URL, HTML submissions redirect to `/submissions/success` and requests
-with `Accept: application/json` receive `202` and `{"submission":"Accepted"}`. Setting
-`callback_success_url` redirects both formats. A successful response acknowledges intake.
-Check the team inbox for the submission ID and moderation result.
-
 ## Moderation and delivery
 
 The built-in classifier runs locally. Set `spam_filter_mode` on each form to control delivery.
@@ -33,6 +28,19 @@ Accepted and approved submissions can trigger [email notifications](#email-provi
 and [signed outbound webhooks](docs/outbound-webhooks.md). Configure up to three webhooks per form
 with a public HTTPS URL and a separate signing secret for each receiver. Oban handles delivery
 and retries. Recipients should deduplicate webhook events by submission ID.
+
+## Submission responses
+
+In the form editor, leave **Success page URL** blank to send visitors to the
+public Form Delegate confirmation page. Enter an absolute HTTP or HTTPS URL to
+send them to your own page. The optional checkbox adds submitted fields and
+attachment links to that URL. Existing destination query parameters take
+precedence and fragments are preserved.
+
+Clients requesting `Accept: application/json` receive HTTP 202 with
+`{"submission":"Accepted"}` after successful intake, including when a custom page
+is configured. Acceptance records the submission. Email delivery depends on
+moderation and the form’s enabled, verified integrations.
 
 ## Inbox Reply Feature Flag
 
@@ -155,7 +163,7 @@ Successful response returns the updated integration with:
 
 Install PostgreSQL separately. From the repository root, run `asdf install` with the Erlang,
 Elixir and Node.js plugins to use the versions pinned in [`.tool-versions`](.tool-versions).
-The project uses Erlang 28.5, Elixir 1.19.5 for OTP 28, and Node.js 24.22.1. Run
+The project uses Erlang 28.5, Elixir 1.19.5 for OTP 28, and Node.js 24.24.0. Run
 `npm install --global pnpm@12.3.4` to match [`assets/package.json`](assets/package.json).
 
 ### Phoenix API
@@ -286,6 +294,11 @@ Pass these public values to the Next.js image build.
 - `NEXT_PUBLIC_FORM_ORIGIN` for copied form links. Set this to your public frontend origin.
   If omitted or blank, it defaults to `https://www.formdelegate.com`.
 
+Server-side frontend requests use `INTERNAL_API_HOST` at runtime. The web image
+defaults to `http://formdelegate-api-1:4000` on the production Docker network.
+Override it when the API has a different internal address. Outside the image,
+the frontend falls back to `NEXT_PUBLIC_API_HOST`.
+
 ### First Run
 
 These commands assume your own Compose stack with an `api` service, a `db` service and a
@@ -324,9 +337,10 @@ alias FormDelegate.{Accounts.User, Repo}
 user |> Ecto.Changeset.change(is_admin: true) |> Repo.update!()
 ```
 
-The API uses a fallback Free plan when no database row named `Free` exists. Use the administrator
-plan requests to configure limits and Stripe product and price IDs. Team administrators can
-manage subscriptions and view usage under **Account → Billing**.
+If there is no plan named `Free`, the API defaults to 100 submissions, unlimited forms
+(`limit_forms: 0`), and 1,000,000,000 bytes of storage. Use the administrator plan requests
+to configure limits and Stripe product and price IDs. Team administrators can manage
+subscriptions and view usage under **Account → Billing**.
 
 ### Deployment Checklist
 

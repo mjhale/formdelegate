@@ -309,6 +309,20 @@ const webhookIntegrationSchema = z
 const formObjectSchema = z.object({
   id: nullableUuid,
   name: z.string().trim().min(1, 'Enter a form name.'),
+  callback_success_includes_data: z.boolean().optional(),
+  callback_success_url: z
+    .union([
+      z.literal(''),
+      z
+        .url({
+          protocol: /^https?$/,
+          error: 'Enter an absolute HTTP or HTTPS URL.',
+        })
+        .max(255),
+    ])
+    .nullable()
+    .optional()
+    .transform((url) => (url === '' ? null : url)),
   hosts: hostsSchema,
   submission_source_policy: submissionSourcePolicySchema,
   spam_filter_mode: z.enum(['balanced', 'review_all', 'off']).optional(),

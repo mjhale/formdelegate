@@ -18,15 +18,13 @@ export default function ErrorState({
   return (
     <section
       role="alert"
-      className={`rounded-xl border border-[#ded8cb] bg-white ${compact ? 'p-5' : 'mx-auto w-full max-w-2xl px-6 py-10 sm:p-12'}`}
+      className={`rounded-[18px] border border-fd-sand bg-white ${compact ? 'p-5' : 'mx-auto w-full max-w-2xl px-6 py-10 sm:p-12'}`}
     >
-      <div className="mb-5 inline-flex rounded-xl bg-[#fbefeb] p-3 text-brand-deep">
+      <div className="mb-5 inline-flex rounded-full bg-fd-cream p-3 text-brand">
         <CircleAlert size={24} aria-hidden="true" />
       </div>
-      <h2 className="text-xl font-semibold tracking-tight text-[#303137]">
-        {title}
-      </h2>
-      <p className="mt-3 max-w-lg text-sm leading-6 text-muted">
+      <h2 className="text-xl font-semibold text-fd-navy">{title}</h2>
+      <p className="mt-3 max-w-lg text-sm leading-relaxed text-fd-slate">
         Try loading it again. If the problem continues, contact support for
         help.
       </p>
@@ -40,9 +38,7 @@ export default function ErrorState({
           <RefreshCw size={16} aria-hidden="true" />
           {pending ? 'Trying again…' : 'Try again'}
         </ActionButton>
-        {!compact && (
-          <ButtonLink href="/dashboard">Back to dashboard</ButtonLink>
-        )}
+        {!compact && <ButtonLink href="/submissions">Back to inbox</ButtonLink>}
         <ButtonLink href="/support">Contact support</ButtonLink>
       </div>
     </section>

@@ -1,0 +1,29 @@
+<tr>
+  <td align="center" valign="top">
+    <table role="presentation" border="0" cellpadding="10" cellspacing="0" width="100%" id="emailBody">
+      <tr>
+        <td align="left" valign="top" style="word-wrap: break-word; overflow-wrap: anywhere;">
+          <%= if @retrying do %>
+            Form Delegate saved a submission for <strong><%= @form_name %></strong>. Delivery to <strong><%= @destination %></strong> is failing (<%= @error_code %>).
+          <% else %>
+            Form Delegate saved a submission for <strong><%= @form_name %></strong> but could not deliver it to <strong><%= @destination %></strong> (<%= @error_code %>).
+          <% end %>
+        </td>
+      </tr>
+      <tr>
+        <td align="left" valign="top">
+          <%= if @retrying do %>
+            Form Delegate will keep retrying automatically for several days. Please check the destination.
+          <% else %>
+            Check the destination, then open your inbox. You can retry failed deliveries only if the destination is enabled.
+          <% end %>
+        </td>
+      </tr>
+      <tr>
+        <td align="left" valign="top">
+          <a href="<%= @url %>" target="_blank" rel="noopener"><%= if @retrying, do: "View submission", else: "Review failed deliveries" %></a>
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>

@@ -66,9 +66,29 @@ export interface WebhookIntegration {
   has_signing_secret: boolean;
 }
 
+export interface DeliveryDestination {
+  integration_type: 'email' | 'webhook';
+  destination_label: string;
+}
+
+export interface DeliverySummary extends DeliveryDestination {
+  form_integration_id: string;
+  last_success_at: string | null;
+  last_failure_at: string | null;
+}
+
+export interface DeletedForm {
+  id: string;
+  name: string;
+  deleted_at: string;
+  restore_deadline: string;
+  deletion_generation: number;
+}
+
 export default interface Form {
   callback_success_includes_data: boolean;
   callback_success_url: string | null;
+  delivery_summary?: DeliverySummary[];
   email_integrations: Array<EmailIntegration>;
   webhook_integrations?: Array<WebhookIntegration>;
   hosts: Array<string> | null;

@@ -12,23 +12,22 @@ describe('shared Tailwind button variants', () => {
     const primary = buttonClasses({ variant: 'primary' }).split(' ');
     const danger = buttonClasses({ variant: 'danger' }).split(' ');
 
-    assert.ok(primary.includes('bg-brand'));
-    assert.ok(!primary.includes('bg-surface'));
-    assert.ok(!primary.includes('bg-brand-soft'));
-    assert.ok(danger.includes('bg-brand-soft'));
-    assert.ok(!danger.includes('bg-brand'));
-    assert.ok(!danger.some((token) => token.includes('fd-')));
+    assert.ok(primary.includes('bg-fd-navy'));
+    assert.ok(!primary.includes('bg-white'));
+    assert.ok(danger.includes('bg-white'));
+    assert.ok(danger.includes('text-[#8d302b]'));
+    assert.ok(!danger.includes('bg-fd-navy'));
   });
 
   it('does not mix default padding into small or icon buttons', () => {
     const small = buttonClasses({ size: 'small' }).split(' ');
     const icon = buttonClasses({ size: 'icon' }).split(' ');
 
-    assert.ok(small.includes('px-2.5'));
-    assert.ok(!small.includes('px-[13px]'));
+    assert.ok(small.includes('px-3.5'));
+    assert.ok(!small.includes('px-[18px]'));
     assert.ok(icon.includes('p-0'));
-    assert.ok(!icon.includes('px-2.5'));
-    assert.ok(!icon.includes('px-[13px]'));
+    assert.ok(!icon.includes('px-3.5'));
+    assert.ok(!icon.includes('px-[18px]'));
   });
 
   it('forwards native form and accessibility props', () => {
@@ -87,8 +86,8 @@ describe('shared Tailwind input variants', () => {
     const classes = textarea[1].split(' ');
     assert.ok(classes.includes('min-h-[132px]'));
     assert.ok(classes.includes('resize-y'));
-    assert.ok(!classes.includes('min-h-10'));
-    assert.ok(classes.includes('focus:ring-brand/[0.14]'));
+    assert.ok(!classes.includes('min-h-11'));
+    assert.ok(classes.includes('focus:ring-fd-coral/60'));
   });
 
   it('uses explicit search padding and compact height', () => {
@@ -105,8 +104,8 @@ describe('shared Tailwind input variants', () => {
 
     assert.ok(markup.includes('pl-[38px]'));
     assert.ok(markup.includes('min-h-9'));
-    assert.ok(!markup.includes('min-h-10'));
-    assert.ok(!markup.includes('px-3'));
+    assert.ok(!markup.includes('min-h-11'));
+    assert.ok(!markup.includes('px-3.5'));
     assert.ok(markup.includes('aria-label="Search forms"'));
     assert.ok(markup.includes('value="Contact"'));
     assert.ok(!markup.includes('compact='));

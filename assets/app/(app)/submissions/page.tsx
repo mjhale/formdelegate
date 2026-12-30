@@ -1,15 +1,18 @@
 import type { SubmissionsSearchParams } from './filterParams';
-import type { FormFilterMetadata } from './formFilterSummary';
 import type { Metadata } from 'next';
 import type { ProfileContext } from 'utils/profile';
 
-import { cacheLife, cacheTag } from 'next/cache';
+import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { Suspense } from 'react';
 
 import {
   buildSubmissionApiSearchParams,
+  paginateSubmissionParams,
   parseSubmissionFormIds,
+  parseSubmissionView,
+  setSubmissionView,
+  submissionsHref,
 } from './filterParams';
 import { formFilterSummary } from './formFilterSummary';
 import {
@@ -18,22 +21,25 @@ import {
   submissionApiErrorType,
   submissionFilterRecoveryHref,
 } from './submissionResponse';
-import { formsCacheTag } from 'utils/cacheTags';
+import { getFormNames, getViewCounts } from './mailbox';
 import { getProfileContext } from 'utils/profile';
+import { serverApiHost } from 'utils/serverApiHost';
 
+import { textLinkClass } from '../../(site)/_components/formStyles';
+import { selectTeam } from '../actions';
+import { Button } from '../_components/button';
 import { SubmissionsSkeleton } from '../_components/skeletons';
+import UsageBanner from '../_components/usageBanner';
+
 import Submissions from './submissions';
 
 async function fetchSubmissions(
   profileContext: ProfileContext,
-  page: number,
-  query: string,
-  formIds: string[]
+  params: URLSearchParams
 ) {
   const { accessToken, selectedTeam } = profileContext;
-  const params = buildSubmissionApiSearchParams({ page, query, formIds });
   const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_HOST}/v1/teams/${selectedTeam.id}/submissions?${params.toString()}`,
+    `${serverApiHost}/v1/teams/${selectedTeam.id}/submissions?${params.toString()}`,
     {
       cache: 'no-store',
       headers: {
@@ -51,30 +57,9 @@ async function fetchSubmissions(
   }
   const limit = numericPaginationHeader(res.headers.get('per-page'));
   const total = numericPaginationHeader(res.headers.get('total'));
-  const offset = (page - 1) * (limit + 1);
-  const { data } = payload;
-  return { data, pagination: { limit, total, offset } };
-}
 
-async function fetchTeamForms(): Promise<FormFilterMetadata[]> {
-  'use cache: private';
-  cacheLife({ stale: 60 * 5 });
-  const { accessToken, selectedTeam } = await getProfileContext();
-  cacheTag(formsCacheTag(selectedTeam.id));
-  const res = await fetch(
-    `${process.env.NEXT_PUBLIC_API_HOST}/v1/teams/${selectedTeam.id}/forms`,
-    {
-      cache: 'no-store',
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${accessToken}`,
-      },
-    }
-  );
-  if (!res.ok)
-    throw new Error(`Unable to load team forms (HTTP ${res.status})`);
-  const { data } = await res.json();
-  return data;
+  const { data } = payload;
+  return { data, pagination: { limit, total } };
 }
 
 export default function SubmissionsPage({
@@ -83,23 +68,9 @@ export default function SubmissionsPage({
   searchParams?: Promise<SubmissionsSearchParams>;
 }) {
   return (
-    <>
-      <header className="mb-[25px] flex items-start justify-between gap-6 max-lg:flex-col max-lg:items-stretch max-lg:gap-[15px] [&_h1]:mb-[7px] [&_h1]:ml-0 [&_h1]:mr-0 [&_h1]:mt-0 [&_h1]:text-[clamp(27px,_2.3vw,_34px)] [&_h1]:font-bold [&_h1]:leading-[1.15] [&_h1]:tracking-[-0.035em] [&_h1]:text-[#202126]">
-        <div className="min-w-0">
-          <p className="mb-1.5 ml-0 mr-0 mt-0 text-[11px] font-extrabold uppercase tracking-[0.09em] text-[#a33a34]">
-            Incoming messages
-          </p>
-          <h1>Submissions</h1>
-          <p className="m-0 max-w-[660px] text-sm leading-[1.45] text-muted">
-            Review, search, filter, and classify submissions without leaving the
-            main workspace.
-          </p>
-        </div>
-      </header>
-      <Suspense fallback={<SubmissionsSkeleton />}>
-        <SubmissionsContent searchParams={searchParams} />
-      </Suspense>
-    </>
+    <Suspense fallback={<SubmissionsSkeleton />}>
+      <SubmissionsContent searchParams={searchParams} />
+    </Suspense>
   );
 }
 
@@ -110,32 +81,104 @@ async function SubmissionsContent({
 }) {
   const resolvedSearchParams = await searchParams;
   const query = resolvedSearchParams?.query || '';
-  const currentPage = Number(resolvedSearchParams?.page) || 1;
+  const page = Number(resolvedSearchParams?.page);
+  const currentPage = Number.isSafeInteger(page) && page > 0 ? page : 1;
+  const view = parseSubmissionView(resolvedSearchParams);
   const selectedForms = parseSubmissionFormIds(resolvedSearchParams);
-  const profileContext = await getProfileContext();
-  const formsPromise = fetchTeamForms().catch(() => {
-    console.error('Unable to load submission filter form metadata.');
-    return undefined;
+  const params = buildSubmissionApiSearchParams({
+    page: currentPage,
+    query,
+    formIds: selectedForms,
+    view,
+    delivery: resolvedSearchParams?.delivery,
   });
-  const [result, forms] = await Promise.all([
-    fetchSubmissions(profileContext, currentPage, query, selectedForms),
-    formsPromise,
+  const failedOnly = params.has('delivery');
+  const profileContext = await getProfileContext();
+  // An alert can name a different workspace. Confirm before switching so
+  // the sidebar, results and their actions all refer to the same team.
+  const alertTeam = failedOnly && resolvedSearchParams?.teamId;
+  if (alertTeam && alertTeam !== profileContext.selectedTeam.id) {
+    const membership = profileContext.profile.memberships.find(
+      ({ team }) => team.id === alertTeam
+    );
+    if (!membership) notFound();
+    return (
+      <section className="mx-auto max-w-lg px-5 py-10">
+        <h1 className="font-display text-3xl font-semibold">
+          Failed deliveries
+        </h1>
+        <p className="my-4 [overflow-wrap:anywhere]">
+          Switch to {membership.team.name} to view this alert.
+        </p>
+        <form action={selectTeam} className="flex flex-wrap items-center gap-4">
+          <input type="hidden" name="team_id" value={membership.team.id} />
+          <Button variant="primary" type="submit">
+            Switch workspace
+          </Button>
+          <Link className={textLinkClass} href="/submissions">
+            Stay in this inbox
+          </Link>
+        </form>
+      </section>
+    );
+  }
+  const [result, forms, counts] = await Promise.all([
+    fetchSubmissions(profileContext, params),
+    getFormNames(),
+    getViewCounts(),
   ]);
   if ('errorType' in result) {
     return (
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-900">
-        <p>The form filter in this URL is invalid.</p>
-        <Link
-          className="mt-2 inline-block font-medium underline"
-          href={submissionFilterRecoveryHref(query)}
-        >
-          View all submissions
-        </Link>
+      <div className="mx-auto max-w-[1080px] px-[clamp(16px,3vw,40px)] py-7">
+        <h1 className="font-display text-3xl font-semibold">Inbox</h1>
+        <div className="mt-6 rounded-xl border border-[#f6d6ca] bg-[#fff6f2] p-4">
+          <p>The form filter in this URL is invalid.</p>
+          <Link
+            className={`mt-2 inline-block ${textLinkClass}`}
+            href={submissionFilterRecoveryHref(query)}
+          >
+            Open inbox
+          </Link>
+        </div>
       </div>
     );
   }
+  // Reviewing the last item on a page can remove that page.
+  const { limit, total } = result.pagination;
+  if (!result.data.length && currentPage > 1 && limit > 0) {
+    const lastPage = Math.max(1, Math.ceil(total / limit));
+    if (lastPage < currentPage) {
+      if (alertTeam) params.set('teamId', alertTeam);
+      redirect(
+        submissionsHref(
+          paginateSubmissionParams(setSubmissionView(params, view), lastPage)
+        )
+      );
+    }
+  }
   return (
     <Submissions
+      key={JSON.stringify([
+        profileContext.selectedTeam.id,
+        profileContext.profile.user.id,
+        view,
+        selectedForms,
+        failedOnly,
+      ])}
+      notice={
+        <Suspense fallback={null}>
+          <UsageBanner className="mb-4 max-md:mx-3 max-md:mt-3" />
+        </Suspense>
+      }
+      unverified={!profileContext.profile.user.confirmed_at}
+      teamId={profileContext.selectedTeam.id}
+      reviewCount={counts?.review}
+      unreadCount={counts?.unread}
+      currentPage={currentPage}
+      currentUserId={profileContext.profile.user.id}
+      view={view}
+      failedOnly={failedOnly}
+      positionOffset={(currentPage - 1) * result.pagination.limit}
       repliesEnabled={process.env.FORMDELEGATE_ENABLE_INBOX_REPLIES === 'true'}
       submissions={result.data}
       pagination={result.pagination}
@@ -146,6 +189,6 @@ async function SubmissionsContent({
 }
 
 export const metadata: Metadata = {
-  title: 'Submissions - Form Delegate',
+  title: 'Inbox - Form Delegate',
   description: 'View and manage your form submissions.',
 };

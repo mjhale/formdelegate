@@ -1,21 +1,33 @@
 import type { Metadata } from 'next';
-import { connection } from 'next/server';
+import { getProfileContext } from 'utils/profile';
+import EmailVerificationWarning from '../../_components/emailVerificationWarning';
+import { Suspense } from 'react';
 
 import { createForm } from '../actions';
 
-import EditorHeader from '../editorHeader';
+import { FormEditorSkeleton } from '../../_components/skeletons';
 import Form from '../form';
 
-export default async function NewFormPage() {
-  // Prerendering otherwise leaves this action-backed editor empty.
-  await connection();
-
+export default function NewFormPage() {
   return (
-    <>
-      <EditorHeader />
+    <Suspense fallback={<FormEditorSkeleton />}>
+      <NewForm />
+    </Suspense>
+  );
+}
 
-      <Form form={null} saveFormAction={createForm} />
-    </>
+async function NewForm() {
+  const { profile } = await getProfileContext();
+  return (
+    <Form
+      form={null}
+      overview={
+        !profile.user.confirmed_at ? (
+          <EmailVerificationWarning className="mb-6" />
+        ) : null
+      }
+      saveFormAction={createForm}
+    />
   );
 }
 

@@ -1,5 +1,6 @@
 defmodule FormDelegateWeb.ModerationFlowTest do
   use FormDelegateWeb.ConnCase
+  require Phoenix.ChannelTest
   use Oban.Testing, repo: FormDelegate.Repo
   import Ecto.Query
   alias FormDelegate.Integrations.EmailIntegration
@@ -57,7 +58,13 @@ defmodule FormDelegateWeb.ModerationFlowTest do
     token: token,
     user: user
   } do
-    FormDelegateWeb.Endpoint.subscribe("user_form_submissions:#{user.id}")
+    assert {:ok, socket} =
+             Phoenix.ChannelTest.connect(FormDelegateWeb.UserSocket, %{"jwt" => token})
+
+    assert {:error, %{reason: "Not authorized"}} =
+             Phoenix.ChannelTest.join(socket, "form_submission:other")
+
+    assert {:ok, _, _} = Phoenix.ChannelTest.join(socket, "form_submission:#{user.id}")
     accepted = submit(form, "こんにちは、注文の相談です https://example.test/order")
     assert accepted.moderation_status == :accepted
     assert_receive {:local_delivery, delivered}
@@ -67,7 +74,7 @@ defmodule FormDelegateWeb.ModerationFlowTest do
     assert held.moderation_status == :review
     held_id = held.id
 
-    assert_receive %Phoenix.Socket.Broadcast{
+    assert_receive %Phoenix.Socket.Message{
       event: "new_msg",
       payload: %{data: %{id: ^held_id, moderation_status: :review}}
     }
@@ -241,14 +248,20 @@ defmodule FormDelegateWeb.ModerationFlowTest do
   } do
     Oban.Testing.with_testing_mode(:manual, fn ->
       s = submit(form, "Normal queue message")
-      assert [_] = all_enqueued(worker: SubmissionIntegrations)
+      assert [original] = all_enqueued(worker: SubmissionIntegrations)
       {:ok, s} = Moderation.review(s, :spam, user.id)
-      assert :ok = perform_job(SubmissionIntegrations, %{submission_id: s.id})
+      assert :ok = SubmissionIntegrations.perform(original)
       refute_receive {:local_delivery, _}
       {:ok, _} = Moderation.review(s, :approved, user.id)
-      assert [_, _] = all_enqueued(worker: SubmissionIntegrations)
-      assert :ok = perform_job(SubmissionIntegrations, %{submission_id: s.id})
+
+      assert [resumed] =
+               Enum.reject(all_enqueued(worker: SubmissionIntegrations), &(&1.id == original.id))
+
+      assert :ok = SubmissionIntegrations.perform(original)
+      refute_received {:local_delivery, _}
+      assert :ok = SubmissionIntegrations.perform(resumed)
       assert_receive {:local_delivery, _}
+      refute_received {:local_delivery, _}
     end)
   end
 

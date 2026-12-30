@@ -74,6 +74,31 @@ defmodule FormDelegateWeb.FormEmailIntegrationControllerTest do
 
   describe "verify/3" do
     @tag :as_inserted_user
+    test "does not verify an email integration on a deleted form", %{
+      conn: conn,
+      jwt: jwt,
+      user: user,
+      team: team
+    } do
+      form = insert(:form, user: user, team: team)
+      integration = insert_email_integration(form)
+
+      form
+      |> Ecto.Changeset.change(deleted_at: DateTime.utc_now(), deletion_generation: 1)
+      |> Repo.update!()
+
+      assert_error_sent 404, fn ->
+        conn
+        |> put_req_header("authorization", "bearer: " <> jwt)
+        |> post(
+          Routes.team_form_email_integration_path(conn, :verify, team.id, form.id, integration.id)
+        )
+      end
+
+      assert Repo.reload!(integration).email_provider_status == :unconfigured
+    end
+
+    @tag :as_inserted_user
     test "verifies provider and returns updated status fields", %{
       conn: conn,
       jwt: jwt,

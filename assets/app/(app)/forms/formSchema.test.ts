@@ -27,6 +27,42 @@ describe('form name validation', () => {
   }
 });
 
+describe('success page settings', () => {
+  for (const schema of [createFormSchema, updateFormSchema]) {
+    it('preserves a custom destination, clears it when blank, and rejects unsupported URLs', () => {
+      const fields = {
+        id: '93708631-5494-4484-80ab-c8d9e8235d77',
+        name: 'Contact',
+        email_integrations: [],
+      };
+      const url = 'https://example.test/thanks?source=contact#received';
+      const form = schema.parse({
+        ...fields,
+        callback_success_url: url,
+        callback_success_includes_data: true,
+      });
+      assert.equal(form.callback_success_url, url);
+      assert.equal(form.callback_success_includes_data, true);
+      assert.equal(
+        schema.parse({ ...fields, callback_success_url: '' })
+          .callback_success_url,
+        null
+      );
+      for (const invalid of [
+        '/thanks',
+        'mailto:hello@example.test',
+        'https://',
+      ]) {
+        assert.equal(
+          schema.safeParse({ ...fields, callback_success_url: invalid })
+            .success,
+          false
+        );
+      }
+    });
+  }
+});
+
 const providerCases = [
   {
     provider: 'resend',

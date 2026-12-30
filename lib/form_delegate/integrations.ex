@@ -1,6 +1,7 @@
 defmodule FormDelegate.Integrations do
   import Ecto.Query, warn: false
 
+  alias FormDelegate.Forms
   alias FormDelegate.Integrations.EmailIntegration
   alias FormDelegate.Integrations.EmailProviders.{Postmark, Resend, SMTP, SendGrid}
   alias FormDelegate.Repo
@@ -33,36 +34,49 @@ defmodule FormDelegate.Integrations do
   def get_form_email_integration(form_id, email_integration_id)
       when is_binary(form_id) and is_binary(email_integration_id) do
     Repo.one(
-      from integration in EmailIntegration,
-        where:
-          integration.id == ^email_integration_id and integration.form_id == ^form_id and
-            integration.integration_type == :email,
-        preload: [:email_integration_recipients]
+      from i in email_integration_query(email_integration_id), where: i.form_id == ^form_id
     )
   end
 
-  @spec verify_email_integration_provider(Ecto.UUID.t() | %EmailIntegration{}) ::
-          {:ok, %EmailIntegration{}} | {:error, verification_error() | Ecto.Changeset.t()}
-  def verify_email_integration_provider(email_integration_id)
-      when is_binary(email_integration_id) do
-    email_integration =
-      Repo.one!(
-        from integration in EmailIntegration,
-          where:
-            integration.id == ^email_integration_id and integration.integration_type == :email
-      )
-
-    verify_email_integration_provider(email_integration)
+  defp email_integration_query(id) do
+    from i in EmailIntegration,
+      join: form in ^Forms.active_query(),
+      on: form.id == i.form_id,
+      where: i.id == ^id and i.integration_type == :email,
+      preload: [:email_integration_recipients]
   end
 
-  def verify_email_integration_provider(%EmailIntegration{} = email_integration) do
+  @spec verify_email_integration_provider(Ecto.UUID.t() | %EmailIntegration{}) ::
+          {:ok, %EmailIntegration{}}
+          | {:error, :not_found | verification_error() | Ecto.Changeset.t()}
+  def verify_email_integration_provider(email_integration) do
     verify_email_integration_provider(email_integration, @provider_modules)
   end
 
-  @spec verify_email_integration_provider(%EmailIntegration{}, map()) ::
-          {:ok, %EmailIntegration{}} | {:error, verification_error() | Ecto.Changeset.t()}
-  def verify_email_integration_provider(%EmailIntegration{} = email_integration, provider_modules)
-      when is_map(provider_modules) do
+  @spec verify_email_integration_provider(Ecto.UUID.t() | %EmailIntegration{}, map()) ::
+          {:ok, %EmailIntegration{}}
+          | {:error, :not_found | verification_error() | Ecto.Changeset.t()}
+  def verify_email_integration_provider(%EmailIntegration{id: id}, provider_modules) do
+    verify_email_integration_provider(id, provider_modules)
+  end
+
+  def verify_email_integration_provider(id, provider_modules)
+      when is_binary(id) and is_map(provider_modules) do
+    # An integration fetched before deletion must not verify a hidden form.
+    # Commit the invalid status on provider failure, just as for a successful check.
+    Repo.transaction(fn ->
+      case Repo.one(from i in email_integration_query(id), lock: "FOR UPDATE") do
+        nil -> {:error, :not_found}
+        integration -> verify_provider(integration, provider_modules)
+      end
+    end)
+    |> case do
+      {:ok, result} -> result
+      {:error, reason} -> {:error, reason}
+    end
+  end
+
+  defp verify_provider(email_integration, provider_modules) do
     started_at = System.monotonic_time()
 
     result =

@@ -1,27 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 
-import localFont from 'next/font/local';
-
+import { fontVariables } from './(site)/_components/fonts';
 import './globals.css';
-
-const lato = localFont({
-  src: [
-    { path: './fonts/lato/Lato-Bold.ttf', weight: '700', style: 'normal' },
-    {
-      path: './fonts/lato/Lato-BoldItalic.ttf',
-      weight: '700',
-      style: 'italic',
-    },
-    { path: './fonts/lato/Lato-Black.ttf', weight: '900', style: 'normal' },
-    {
-      path: './fonts/lato/Lato-BlackItalic.ttf',
-      weight: '900',
-      style: 'italic',
-    },
-  ],
-  display: 'swap',
-  variable: '--font-lato',
-});
 
 export const metadata: Metadata = {
   applicationName: 'Form Delegate',
@@ -37,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#b83f38',
+  themeColor: '#13203a',
 };
 
 export default function RootLayout({
@@ -48,9 +28,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${lato.variable} bg-[#fbf6ea] selection:bg-[#f2c7c2] selection:text-[#431715]`}
+      className={`${fontVariables} bg-fd-cream font-sans selection:bg-fd-peach selection:text-fd-navy`}
     >
-      <body className="group/app min-w-[320px] antialiased max-lg:data-[menu-open=true]:overflow-hidden">
+      <body className="group/app min-w-[320px] antialiased data-[menu-open=true]:overflow-hidden">
         {children}
       </body>
     </html>

@@ -1,24 +1,12 @@
 'use client';
 
-import { useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
 
 import { deleteForm } from './actions';
 
 import { Button as ActionButton } from '../_components/button';
-
-function DeleteButton() {
-  const { pending } = useFormStatus();
-  return (
-    <ActionButton
-      type="submit"
-      disabled={pending}
-      size="small"
-      variant={'danger'}
-    >
-      {pending ? 'Deleting…' : 'Delete form'}
-    </ActionButton>
-  );
-}
+import { useHydrated } from '../submissions/localTime';
+import EditorSection, { editorErrorClass } from './editorSection';
 
 export default function DeleteFormSection({
   formId,
@@ -27,38 +15,48 @@ export default function DeleteFormSection({
   formId: string;
   formName: string;
 }) {
+  // Wait for the confirmation handler before allowing a native submit.
+  const hydrated = useHydrated();
+  const [error, formAction, pending] = useActionState<string | null>(
+    deleteForm.bind(null, formId),
+    null
+  );
   return (
-    <section
-      className="mt-8 max-w-5xl rounded-xl border border-[#edccc7] bg-white p-5 sm:p-6"
-      aria-labelledby="delete-form-heading"
+    <EditorSection
+      id="delete-form-heading"
+      title="Delete form"
+      description={
+        <p>
+          This form will stop accepting submissions immediately. You can restore
+          it with its submissions and settings for 7 days. After that, the form
+          and its files will be permanently deleted.
+        </p>
+      }
     >
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <h2
-            id="delete-form-heading"
-            className="text-sm font-semibold text-brand-deep"
-          >
-            Delete form
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-muted">
-            Permanently remove this form. Your website will no longer be able to
-            submit to this endpoint.
-          </p>
-        </div>
-        <form
-          action={deleteForm.bind(null, formId)}
-          onSubmit={(event) => {
-            if (
-              !window.confirm(
-                `Permanently delete “${formName}”? This cannot be undone.`
-              )
+      <form
+        action={formAction}
+        onSubmit={(event) => {
+          if (
+            !window.confirm(
+              `Delete “${formName}”? You can restore it for 7 days from Recently deleted.`
             )
-              event.preventDefault();
-          }}
+          )
+            event.preventDefault();
+        }}
+      >
+        <ActionButton
+          type="submit"
+          disabled={!hydrated || pending}
+          variant="danger"
         >
-          <DeleteButton />
-        </form>
-      </div>
-    </section>
+          {pending ? 'Deleting…' : 'Delete this form'}
+        </ActionButton>
+        {error && (
+          <p role="alert" className={`mt-3 ${editorErrorClass}`}>
+            {error}
+          </p>
+        )}
+      </form>
+    </EditorSection>
   );
 }

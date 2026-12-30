@@ -17,6 +17,8 @@ export function getBackendValidationMessages(body): Array<string> {
 
 function getBackendErrorTypeMessage(type): string | null {
   switch (type) {
+    case 'PLAN_GRACE_LIMIT_EXCEEDED':
+      return 'Your team has reached its plan limit. Review usage in account billing.';
     case 'EMAIL_PROVIDER_VERIFICATION_FAILED_INVALID_CREDENTIALS':
       return 'Email provider verification failed: invalid credentials. Check the provider secret and account credentials, then try again.';
     case 'EMAIL_PROVIDER_VERIFICATION_FAILED_CONNECTION_FAILED':

@@ -1,10 +1,11 @@
 defmodule FormDelegateWeb.FormController do
   use FormDelegateWeb, :controller
   plug FormDelegateWeb.Plugs.LoadCurrentTeam
-  plug FormDelegateWeb.Plugs.SetPlan when action in [:create, :delete]
+  plug FormDelegateWeb.Plugs.SetPlan when action == :create
 
   alias FormDelegate.BillingCounts
   alias FormDelegate.{Forms, Forms.Form}
+  alias FormDelegate.Submissions.DeliveryLog
   alias FormDelegateWeb.Authorizer
 
   action_fallback FormDelegateWeb.FallbackController
@@ -54,7 +55,7 @@ defmodule FormDelegateWeb.FormController do
     with %Form{} = form <- Forms.get_form!(id),
          :ok <-
            Authorizer.authorize(:show_form, current_user, current_team, current_membership, form) do
-      render(conn, "show.json", form: form)
+      render(conn, "show.json", form: form, delivery_summary: DeliveryLog.summary(form))
     end
   end
 
@@ -76,7 +77,7 @@ defmodule FormDelegateWeb.FormController do
     end
   end
 
-  def delete(%{assigns: %{plan: plan}} = conn, %{"id" => id}, current_user) do
+  def delete(conn, %{"id" => id}, current_user) do
     current_team = conn.assigns.current_team
     current_membership = conn.assigns.current_membership
 
@@ -89,13 +90,41 @@ defmodule FormDelegateWeb.FormController do
              current_membership,
              form
            ),
-         {:ok, %Form{} = _form} <-
-           BillingCounts.delete_form_with_usage(form, plan, fn ->
-             Forms.delete_form(form)
-           end) do
+         {:ok, %Form{} = deleted} <- Forms.delete_form(current_team, form) do
       conn
       |> put_resp_header("content-type", "application/json")
+      |> put_resp_header("x-deletion-generation", Integer.to_string(deleted.deletion_generation))
       |> send_resp(:no_content, "")
     end
   end
+
+  def deleted(conn, _params, current_user) do
+    with :ok <-
+           Authorizer.authorize(:show_user_forms, current_user, conn.assigns.current_membership) do
+      json(conn, %{data: Forms.list_deleted_forms_of_team(conn.assigns.current_team)})
+    end
+  end
+
+  def restore(conn, %{"id" => id} = params, current_user) do
+    with :ok <- Authorizer.authorize(:restore_form, current_user, conn.assigns.current_membership),
+         {:ok, generation} <- deletion_generation(params),
+         {:ok, %Form{}} <- Forms.restore_form(conn.assigns.current_team, id, generation) do
+      send_resp(conn, :no_content, "")
+    end
+  end
+
+  def purge(conn, %{"id" => id} = params, current_user) do
+    with :ok <- Authorizer.authorize(:purge_form, current_user, conn.assigns.current_membership),
+         {:ok, generation} <- deletion_generation(params),
+         {:ok, %Form{}} <- Forms.purge_form(conn.assigns.current_team, id, generation) do
+      send_resp(conn, :accepted, "")
+    end
+  end
+
+  defp deletion_generation(%{"deletion_generation" => generation})
+       when is_integer(generation) and generation > 0,
+       do: {:ok, generation}
+
+  defp deletion_generation(_params),
+    do: {:error, :bad_request, %{type: "INVALID_DELETION_GENERATION"}}
 end

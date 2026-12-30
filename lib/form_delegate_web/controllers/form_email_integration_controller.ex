@@ -39,6 +39,9 @@ defmodule FormDelegateWeb.FormEmailIntegrationController do
       nil ->
         {:error, :not_found}
 
+      {:error, :not_found} ->
+        {:error, :not_found}
+
       {:error, verification_error} ->
         {:error, :bad_request, %{type: Integrations.verification_error_type(verification_error)}}
     end

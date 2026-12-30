@@ -6,6 +6,16 @@ defmodule FormDelegateWeb.FallbackController do
   """
   use FormDelegateWeb, :controller
 
+  @conflicts %{
+    stale_form_deletion: "STALE_FORM_DELETION",
+    form_deletion_expired: "FORM_DELETION_EXPIRED",
+    form_limit_exceeded: "FORM_LIMIT_EXCEEDED",
+    delivery_not_failed: "DELIVERY_NOT_FAILED",
+    submission_held: "SUBMISSION_HELD",
+    integration_removed: "INTEGRATION_REMOVED",
+    integration_disabled: "INTEGRATION_DISABLED"
+  }
+
   def call(conn, {:error, :unauthorized, %{type: type}}) do
     conn
     |> put_status(:unauthorized)
@@ -69,6 +79,13 @@ defmodule FormDelegateWeb.FallbackController do
     |> render(:"400", %{type: "INVALID_OR_EXPIRED_CAPTCHA"})
   end
 
+  def call(conn, {:error, :user_owns_forms}) do
+    conn
+    |> put_status(:bad_request)
+    |> put_view(FormDelegateWeb.ErrorView)
+    |> render(:"400", %{type: "USER_OWNS_FORMS"})
+  end
+
   def call(conn, {:error, :last_team_member}) do
     conn
     |> put_status(:bad_request)
@@ -95,6 +112,27 @@ defmodule FormDelegateWeb.FallbackController do
     |> put_status(:bad_request)
     |> put_view(FormDelegateWeb.ErrorView)
     |> render(:"400", %{type: "ALREADY_TEAM_MEMBER"})
+  end
+
+  def call(conn, {:error, reason}) when is_map_key(@conflicts, reason) do
+    conn
+    |> put_status(:conflict)
+    |> put_view(FormDelegateWeb.ErrorView)
+    |> render(:"409", %{type: Map.fetch!(@conflicts, reason)})
+  end
+
+  def call(conn, {:error, :delivery_retry_unavailable}) do
+    conn
+    |> put_status(:service_unavailable)
+    |> put_view(FormDelegateWeb.ErrorView)
+    |> render(:"503", %{type: "DELIVERY_RETRY_UNAVAILABLE"})
+  end
+
+  def call(conn, {:error, :form_purge_unavailable}) do
+    conn
+    |> put_status(:service_unavailable)
+    |> put_view(FormDelegateWeb.ErrorView)
+    |> render(:"503", %{type: "FORM_PURGE_UNAVAILABLE"})
   end
 
   def call(conn, {:error, :plan_grace_limit_exceeded}) do

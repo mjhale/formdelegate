@@ -1,12 +1,5 @@
-import {
-  PageHeaderSkeleton,
-  SubmissionsSkeleton,
-} from '../_components/skeletons';
+import { SubmissionsSkeleton } from '../_components/skeletons';
+
 export default function Loading() {
-  return (
-    <>
-      <PageHeaderSkeleton />
-      <SubmissionsSkeleton />
-    </>
-  );
+  return <SubmissionsSkeleton />;
 }

@@ -34,7 +34,7 @@ jobs:
       - name: Set up pnpm and Node.js
         uses: pnpm/setup@v1
         with:
-          runtime: node@24.22.1
+          runtime: node@24.24.0
           cache: true
           package-json-file: assets/package.json
           cache-dependency-path: assets/pnpm-lock.yaml

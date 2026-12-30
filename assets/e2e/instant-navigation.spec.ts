@@ -11,7 +11,7 @@ test.describe('marketing navigation', () => {
       async () => {
         await page.goto('/pricing');
         await expect(
-          page.getByRole('heading', { name: 'Pricing Information' })
+          page.getByRole('heading', { name: 'Start free.' })
         ).toBeVisible();
       },
       { baseURL }
@@ -22,10 +22,13 @@ test.describe('marketing navigation', () => {
     await page.goto('/');
 
     await instant(page, async () => {
-      await page.locator('nav a[href="/pricing"]:visible').click();
+      await page
+        .getByRole('navigation', { name: 'Primary' })
+        .getByRole('link', { name: 'Pricing' })
+        .click();
       await page.waitForURL((url) => url.pathname === '/pricing');
       await expect(
-        page.getByRole('heading', { name: 'Pricing Information' })
+        page.getByRole('heading', { name: 'Start free.' })
       ).toBeVisible();
     });
   });

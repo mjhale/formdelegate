@@ -11,6 +11,13 @@ defmodule FormDelegateWeb.ChangesetView do
     Ecto.Changeset.traverse_errors(changeset, &translate_error/1)
   end
 
+  def render("error.html", assigns) do
+    FormDelegateWeb.ErrorView.render(
+      "submission_error.html",
+      Map.put(assigns, :message, "Check the form fields and submit again.")
+    )
+  end
+
   def render("error.json", %{changeset: changeset}) do
     %{
       error: %{

@@ -325,9 +325,10 @@ defmodule FormDelegateWeb.OnboardingFlowTest do
   end
 
   @tag :as_inserted_user
-  test "API intake stores attachment bytes locally and accounts for storage", %{
+  test "API intake stores attachments and enforces the team's aggregate storage ceiling", %{
     jwt: jwt,
-    team: team
+    team: team,
+    user: user
   } do
     root =
       Path.join(
@@ -387,6 +388,70 @@ defmodule FormDelegateWeb.OnboardingFlowTest do
     assert counts.storage_count == byte_size(body)
     assert counts.submission_count == 1
     assert Repo.get!(Form, form_id).submission_count == 1
+
+    form = Repo.get!(Form, form_id)
+
+    form
+    |> Form.changeset(%{
+      callback_success_url: "https://example.test/thanks#files",
+      callback_success_includes_data: true
+    })
+    |> Repo.update!()
+
+    second = %{upload | filename: "second.txt"}
+
+    redirect =
+      build_conn()
+      |> put_req_header("accept", "text/html")
+      |> post("/v1/submissions/#{form_id}", %{message: "Two files", document: [upload, second]})
+      |> redirected_to()
+      |> URI.parse()
+
+    urls = for {"document", url} <- URI.query_decoder(redirect.query), do: url
+    assert Enum.sort(Enum.map(urls, &Path.basename/1)) == ["probe.txt", "second.txt"]
+    assert redirect.fragment == "files"
+
+    assert BillingCounts.get_latest_billing_count_of_team(team.id).storage_count ==
+             3 * byte_size(body)
+
+    plan =
+      FormDelegate.Plans.get_free_plan()
+      |> Ecto.Changeset.change(limit_storage: 1_000_000_000)
+      |> Repo.update!()
+
+    stored_files = Path.wildcard(Path.join(root, "uploads/submissions/*/document/*"))
+    assert length(stored_files) == 3
+
+    ceiling = 2_250_000_000
+    {:ok, _} = BillingCounts.update_billing_count(counts, %{storage_count: ceiling - 1})
+    File.write!(source, "x")
+    other_form = insert(:form, team: team, user: user)
+    other_path = "/v1/submissions/#{other_form.id}"
+    files = [upload, %{upload | filename: "second.txt"}]
+
+    assert %{"error" => %{"type" => "PLAN_GRACE_LIMIT_EXCEEDED"}} =
+             post(json(), other_path, %{message: "Two bytes", document: files})
+             |> json_response(503)
+
+    assert Repo.reload!(counts).storage_count == ceiling - 1
+    assert Repo.aggregate(Attachment, :count) == 3
+    assert Repo.reload!(other_form).submission_count == 0
+    assert Path.wildcard(Path.join(root, "uploads/submissions/*/document/*")) == stored_files
+
+    assert json_response(post(json(), other_path, %{message: "Last byte", document: upload}), 202)
+
+    assert %{used_bytes: ^ceiling, grace_limit_bytes: ^ceiling, status: :blocked} =
+             BillingCounts.usage_summary(team, plan).usage.storage
+
+    assert %{"error" => %{"type" => "PLAN_GRACE_LIMIT_EXCEEDED"}} =
+             post(json(), "/v1/submissions/#{form_id}", %{message: "Over by one", file: upload})
+             |> json_response(503)
+
+    assert Repo.reload!(counts).storage_count == ceiling
+    assert Repo.reload!(counts).submission_count == 3
+    assert Repo.aggregate(Attachment, :count) == 4
+    assert Repo.aggregate(Submission, :count) == 3
+    assert Repo.get!(Form, form_id).submission_count == 2
   end
 
   defp configured_form(jwt, team, overrides \\ %{}) do

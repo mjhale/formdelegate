@@ -1,6 +1,7 @@
 export type FormFilterMetadata = {
   id: string;
   name: string;
+  submission_count?: number;
 };
 
 export function formFilterSummary(

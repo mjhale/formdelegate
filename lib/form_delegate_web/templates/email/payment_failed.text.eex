@@ -1,0 +1,7 @@
+Hello,
+
+The latest payment for your Form Delegate subscription did not go through. Your payment provider may retry it automatically.
+
+To keep your plan, check or update your payment method from the billing page:
+
+<%= @billing_url %>

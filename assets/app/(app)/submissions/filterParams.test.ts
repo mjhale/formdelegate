@@ -6,8 +6,12 @@ import {
   clearSubmissionFormFilters,
   paginateSubmissionParams,
   parseSubmissionFormIds,
+  parseSubmissionView,
   searchSubmissionParams,
+  setFailedDeliveryFilter,
   setSubmissionFormFilters,
+  setSubmissionView,
+  submissionsHref,
 } from './filterParams';
 
 describe('submission filter parameters', () => {
@@ -36,7 +40,89 @@ describe('submission filter parameters', () => {
 
     assert.equal(
       params.toString(),
-      'page=3&query=sender%40example.com&form%5B%5D=second&form%5B%5D=first'
+      'view=inbox&page=3&query=sender%40example.com&form%5B%5D=second&form%5B%5D=first'
+    );
+  });
+
+  it('reads the view from the address, including the old review address', () => {
+    assert.equal(parseSubmissionView(), 'inbox');
+    assert.equal(parseSubmissionView({ view: 'spam' }), 'spam');
+    assert.equal(parseSubmissionView({ view: 'review' }), 'review');
+    assert.equal(parseSubmissionView({ review: 'true' }), 'review');
+    assert.equal(parseSubmissionView({ view: 'everything' }), 'inbox');
+  });
+
+  it('keeps the view through filters, search and pagination', () => {
+    const params = setSubmissionView(new URLSearchParams('page=3'), 'spam');
+    const search = searchSubmissionParams(
+      setSubmissionFormFilters(params, ['one']),
+      'test'
+    );
+    assert.equal(
+      paginateSubmissionParams(search, 2).toString(),
+      'view=spam&form%5B%5D=one&query=test&page=2'
+    );
+  });
+
+  it('gives Inbox the address without a view', () => {
+    const params = setSubmissionView(
+      new URLSearchParams('review=true&view=spam&query=test&page=2'),
+      'inbox'
+    );
+    assert.equal(submissionsHref(params), '/submissions?query=test');
+    assert.equal(submissionsHref(new URLSearchParams()), '/submissions');
+  });
+
+  it('combines failed deliveries with search, forms and paging only in the inbox', () => {
+    const current = new URLSearchParams('page=4&query=test&form[]=one');
+    const filtered = setFailedDeliveryFilter(current, true);
+    assert.equal(
+      filtered.toString(),
+      'query=test&form%5B%5D=one&delivery=failed'
+    );
+    const changed = searchSubmissionParams(
+      setSubmissionFormFilters(filtered, ['two', 'three']),
+      'needle'
+    );
+    const paged = paginateSubmissionParams(changed, 2);
+    assert.equal(paged.get('delivery'), 'failed');
+    assert.equal(paged.get('page'), '2');
+    paged.set('teamId', 'alert-team');
+    for (const other of [
+      setFailedDeliveryFilter(paged, false),
+      setSubmissionView(paged, 'review'),
+      setSubmissionView(paged, 'spam'),
+    ]) {
+      assert.equal(other.has('delivery'), false);
+      assert.equal(other.has('teamId'), false);
+      assert.equal(other.has('page'), false);
+      assert.equal(other.get('query'), 'needle');
+      assert.deepEqual(other.getAll('form[]'), ['two', 'three']);
+    }
+  });
+
+  it('forwards only the supported Inbox delivery filter to list and export', () => {
+    const filters = {
+      page: 2,
+      query: 'needle',
+      formIds: ['one'],
+      delivery: 'failed',
+    };
+    assert.equal(
+      buildSubmissionApiSearchParams(filters).toString(),
+      'view=inbox&page=2&delivery=failed&query=needle&form%5B%5D=one'
+    );
+    for (const view of ['review', 'spam'] as const) {
+      assert.equal(
+        buildSubmissionApiSearchParams({ ...filters, view }).has('delivery'),
+        false
+      );
+    }
+    assert.equal(
+      buildSubmissionApiSearchParams({ ...filters, delivery: 'other' }).has(
+        'delivery'
+      ),
+      false
     );
   });
 

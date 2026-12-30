@@ -10,7 +10,7 @@ defmodule FormDelegate.Integrations.EmailDispatcherTest do
 
     def post(url, headers, body) do
       send(self(), {:http_post, url, headers, body})
-      {:ok, 200, %{}}
+      Process.get(:http_response, {:ok, 200, %{}})
     end
   end
 
@@ -52,7 +52,7 @@ defmodule FormDelegate.Integrations.EmailDispatcherTest do
   defmodule SMTPDeliveryClientCapture do
     def deliver(params, email) do
       send(self(), {:smtp_deliver, params, email})
-      :ok
+      Process.get(:smtp_response, :ok)
     end
   end
 
@@ -137,12 +137,17 @@ defmodule FormDelegate.Integrations.EmailDispatcherTest do
     assert body["personalizations"] |> hd() |> Map.fetch!("subject") == "New Form Submission"
     assert body["content"] |> Enum.any?(&(&1["type"] == "text/plain"))
     assert body["content"] |> Enum.any?(&(&1["type"] == "text/html"))
+
+    Process.put(:http_response, {:ok, 403, %{"message" => "private"}})
+
+    assert {:error, {:retryable, "auth", nil}} =
+             EmailDispatcher.deliver_submission_email(integration, email)
   end
 
-  test "returns unsupported provider error when provider is unknown" do
+  test "returns a safe rejection when the provider is unknown" do
     integration = %EmailIntegration{email_provider: nil}
 
-    assert {:error, "unsupported email provider"} =
+    assert {:error, {:retryable, "rejected", nil}} =
              EmailDispatcher.deliver_submission_email(integration, %Email{})
   end
 
@@ -172,5 +177,20 @@ defmodule FormDelegate.Integrations.EmailDispatcherTest do
     assert params.port == 587
     assert params.from_address == "mailer@example.com"
     assert delivered_email.subject == "New Form Submission"
+
+    for {reason, code} <- [
+          {"smtp AUTH PLAIN failed: unexpected SMTP status 535", "auth"},
+          {"smtp AUTH PLAIN failed: smtp read failed: :timeout", "timeout"},
+          {"smtp AUTH LOGIN failed: smtp write failed: :closed", "connection"},
+          {"smtp read failed: :timeout", "timeout"},
+          {"smtp connection failed: :nxdomain", "dns"},
+          {"unexpected SMTP status 550", "rejected"},
+          {"invalid SMTP response line: private", "connection"}
+        ] do
+      Process.put(:smtp_response, {:error, reason})
+
+      assert {:error, {:retryable, ^code, nil}} =
+               EmailDispatcher.deliver_submission_email(integration, email)
+    end
   end
 end

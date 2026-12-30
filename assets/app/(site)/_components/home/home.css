@@ -1,0 +1,411 @@
+/* Dialog locks and motion preferences apply across the whole demo. */
+body:has(.fd-home dialog:modal) {
+  overflow: hidden;
+}
+.fd-home :is(button, a) {
+  touch-action: manipulation;
+}
+.fd-home [tabindex='-1']:focus:not(:focus-visible) {
+  outline: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fd-home *,
+  .fd-home ::before,
+  .fd-home ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* File one request at a time behind the tray. */
+@media (prefers-reduced-motion: no-preference) {
+  .fd-home .inbox-art[data-arrival='playing'] {
+    --drop-time: 600ms;
+  }
+  .fd-home .relay-slip {
+    --release: translate(10px, -76px) rotate(6deg);
+  }
+  .fd-home .stems-slip {
+    --release: translate(-7px, -80px) rotate(-6deg);
+  }
+  .fd-home .inbox-art[data-arrival='ready'] .request-slip {
+    opacity: 0;
+  }
+  .fd-home .inbox-art[data-arrival='playing'] .request-slip {
+    transform-box: fill-box;
+    transform-origin: 50% 80%;
+    animation: file-request var(--drop-time) backwards;
+  }
+  /* The second sheet waits for the first to land and settle. */
+  .fd-home .inbox-art[data-arrival='playing'] .stems-slip {
+    animation-delay: calc(var(--drop-time) + 140ms);
+  }
+  @keyframes file-request {
+    0% {
+      opacity: 0;
+      transform: var(--release);
+      animation-timing-function: cubic-bezier(0.36, 0.04, 0.68, 0.39);
+    }
+    16% {
+      opacity: 1;
+    }
+    67% {
+      transform: translateY(4px);
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.35, 1);
+    }
+    83% {
+      transform: translateY(-1.5px);
+      animation-timing-function: ease-in-out;
+    }
+    100% {
+      transform: translateY(0);
+    }
+  }
+}
+
+/* Snap the five rows of tiles to whole pixels. When stacked, snap the
+   nine columns instead. Keep the unsnapped size as a fallback. */
+@media (min-width: 976px) {
+  .fd-home .hero-grid {
+    --hero-height: calc((min(1200px, 100vw) - 48px) * 0.4828125);
+    min-height: var(--hero-height);
+    min-height: round(nearest, var(--hero-height), 5px);
+  }
+}
+@media (max-width: 719px) {
+  .fd-home .hero-art {
+    width: 100%;
+    width: round(up, 100%, 9px);
+  }
+}
+
+/* One request's journey. Side by side, the steps share a clock and --at says
+   when each begins; the card that lands in a drawing starts 384 units to the
+   left, inside the one before. Stacked, each step keeps its own time and its
+   card drops in from above. Everything rests where objects.tsx draws it. */
+.fd-home .steps {
+  --at: 0s;
+  --from-x: -384px;
+  --swift: cubic-bezier(0.32, 0.72, 0, 1);
+  /* A light spring: one small overshoot, then still. */
+  --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+@supports (animation-timing-function: linear(0, 1)) {
+  .fd-home .steps {
+    --spring: linear(
+      0,
+      0.0088,
+      0.0347 2.8%,
+      0.1405 6%,
+      0.6085 16.2%,
+      0.8292 22%,
+      0.9882 27.9%,
+      1.0443 31.4%,
+      1.0787 35.2%,
+      1.0905 39.3%,
+      1.0823 44.6%,
+      1.0151 60.5%,
+      0.9951 69.6%,
+      0.9925 77%,
+      1
+    );
+  }
+}
+@media (width >= 960px) {
+  .fd-home .steps > :nth-child(2) {
+    --at: 1.6s;
+    --from-y: 100px;
+  }
+  .fd-home .steps > :nth-child(3) {
+    --at: 3.3s;
+    --from-y: -121px;
+  }
+}
+@media (width < 960px) {
+  .fd-home .steps {
+    --at: 0.1s;
+    --from-x: 0px;
+    --from-y: -64px;
+  }
+}
+@keyframes type-text {
+  from {
+    clip-path: inset(-4px 100% -4px 0);
+  }
+  to {
+    clip-path: inset(-4px 0);
+  }
+}
+@keyframes reach {
+  from {
+    opacity: 0;
+    translate: 74px 58px;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@keyframes press-send {
+  40% {
+    scale: 0.955;
+  }
+}
+@keyframes tap {
+  40% {
+    scale: 0.86;
+  }
+}
+@keyframes swap-out {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  8%,
+  92% {
+    opacity: 0;
+  }
+}
+@keyframes swap-in {
+  8%,
+  92% {
+    opacity: 1;
+  }
+}
+@keyframes glide {
+  from {
+    translate: var(--from-x) 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 var(--from-y);
+  }
+  22% {
+    opacity: 1;
+  }
+}
+/* A card in flight is nearer: it grows, then settles onto the page. */
+@keyframes lift {
+  from {
+    scale: 0.72;
+  }
+  55% {
+    scale: 1.05;
+  }
+}
+@keyframes make-room {
+  from {
+    translate: 0 -64px;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+  25% {
+    opacity: 1;
+  }
+}
+@keyframes turn-away {
+  from {
+    opacity: 0;
+    translate: calc(var(--from-x) * 0.6 - 60px) -30px;
+    animation-timing-function: cubic-bezier(0.3, 0.6, 0.3, 1);
+  }
+  20% {
+    opacity: 1;
+  }
+  58%,
+  66% {
+    translate: 0 -34px;
+    rotate: 3deg;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.7, 0.4);
+  }
+}
+@keyframes catch {
+  35% {
+    translate: 0 5px;
+  }
+}
+@keyframes buzz {
+  20%,
+  60% {
+    rotate: -1.4deg;
+  }
+  40%,
+  80% {
+    rotate: 1.4deg;
+  }
+}
+@keyframes draw-route {
+  from {
+    clip-path: inset(-4px 100% -4px 0);
+  }
+  to {
+    clip-path: inset(-4px 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* A drawn transform already names its own center. */
+  .fd-home .steps svg g:not([transform]) {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /* Fill in the form and send it. */
+  .fd-home .run .typed {
+    animation: type-text 0.45s calc(var(--at) + 0.15s) steps(10) backwards;
+  }
+  .fd-home .run .typed-2 {
+    animation-duration: 0.35s;
+    animation-delay: calc(var(--at) + 0.62s);
+  }
+  .fd-home .run .typed-3 {
+    animation-duration: 0.28s;
+    animation-delay: calc(var(--at) + 0.97s);
+  }
+  .fd-home .run .cursor {
+    animation:
+      reach 0.75s calc(var(--at) + 0.65s) var(--swift) backwards,
+      tap 0.24s calc(var(--at) + 1.42s) ease-in-out;
+  }
+  .fd-home .run .send {
+    animation: press-send 0.3s calc(var(--at) + 1.44s) ease-in-out;
+  }
+  .fd-home .run .send-label {
+    animation: swap-out 1.8s calc(var(--at) + 1.6s) linear;
+  }
+  .fd-home .run .sent-label {
+    animation: swap-in 1.8s calc(var(--at) + 1.6s) linear;
+  }
+
+  /* The card flies in along the dotted route and lands. */
+  .fd-home .run .route {
+    animation: draw-route 0.7s calc(var(--at) + 0.08s) var(--swift) backwards;
+  }
+  .fd-home .run .glide {
+    animation: glide 0.8s var(--at) cubic-bezier(0.5, 0, 0.2, 1) backwards;
+  }
+  .fd-home .run .rise {
+    animation:
+      rise 0.8s var(--at) cubic-bezier(0.65, 0, 0.25, 1) backwards,
+      lift 0.95s var(--at) ease-in-out backwards;
+  }
+
+  /* The list makes room and spam is turned away. */
+  .fd-home .run .older {
+    animation: make-room 0.75s calc(var(--at) + 0.4s) var(--spring) backwards;
+  }
+  .fd-home .run .older-2 {
+    animation-delay: calc(var(--at) + 0.46s);
+  }
+  .fd-home .run .saved {
+    animation: pop 0.55s calc(var(--at) + 0.85s) var(--spring) backwards;
+  }
+  .fd-home .run .spam {
+    animation: turn-away 0.95s calc(var(--at) + 0.75s) backwards;
+  }
+  .fd-home .run .folder {
+    animation: catch 0.36s calc(var(--at) + 1.64s) ease-out;
+  }
+
+  /* The phone buzzes, and the request goes on to other tools. */
+  .fd-home .run .phone {
+    animation: buzz 0.34s calc(var(--at) + 0.72s) linear;
+  }
+  .fd-home .run .chip {
+    animation: pop 0.65s calc(var(--at) + 1s) var(--spring) backwards;
+  }
+  .fd-home .run .chip-2 {
+    animation-delay: calc(var(--at) + 1.12s);
+  }
+  .fd-home .hold * {
+    animation-play-state: paused !important;
+  }
+}
+
+@media (hover: hover) {
+  .fd-home .steps .send rect {
+    transition: fill 160ms;
+  }
+  .fd-home .steps li:has(button:hover) .send rect {
+    fill: #a93a33;
+  }
+}
+
+/* The active underline drives the five-second rotation. */
+@media (scripting: none) {
+  .fd-home .idea-tools {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Until the first layout has been observed, paint only the inbox line.
+     WebKit can otherwise transition all six from visible on a cold load. */
+  .fd-home .ideas[data-visible] .idea {
+    transition:
+      opacity 240ms 120ms ease-out,
+      transform 340ms 100ms cubic-bezier(0.2, 0.72, 0.2, 1);
+  }
+  .fd-home .ideas[data-visible] .idea[inert] {
+    transform: translateY(0.48em);
+    transition:
+      opacity 140ms ease-in,
+      visibility 0s 140ms,
+      transform 0s 150ms;
+  }
+  .fd-home .ideas[data-visible] .idea-marks svg {
+    transition: transform 330ms cubic-bezier(0.2, 0.9, 0.28, 1.35);
+  }
+  .fd-home .idea-clock {
+    animation: read-example 5s linear both;
+  }
+  .fd-home .ideas:not([data-visible='true'][data-playing='true']) .idea-clock,
+  .fd-home .ideas p:focus-within + .idea-tools .idea-clock,
+  .fd-home .idea-marks:focus-within .idea-clock,
+  .fd-home:has(dialog:modal) .idea-clock {
+    animation-play-state: paused;
+  }
+  @media (width < 40rem) {
+    body:has(header nav[aria-label='Menu']) .fd-home .idea-clock {
+      animation-play-state: paused;
+    }
+  }
+  @media (hover: hover) {
+    .fd-home .ideas p:hover + .idea-tools .idea-clock {
+      animation-play-state: paused;
+    }
+  }
+  .fd-home .idea-marks input:checked + svg .groove {
+    animation: cue-record 0.8s ease-out;
+  }
+  .fd-home .idea-marks input:checked + svg .wink {
+    transform-origin: 8px 1px;
+    animation: wink 0.23s 0.48s ease-in-out;
+  }
+  .fd-home .idea-marks input:checked + svg .petals {
+    animation: quarter-turn 0.56s cubic-bezier(0.2, 0.72, 0.28, 1);
+  }
+  @keyframes read-example {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes cue-record {
+    from {
+      transform: rotate(-360deg);
+    }
+  }
+  @keyframes wink {
+    50% {
+      transform: scaleY(0.14);
+    }
+  }
+  @keyframes quarter-turn {
+    from {
+      transform: rotate(-90deg);
+    }
+  }
+}

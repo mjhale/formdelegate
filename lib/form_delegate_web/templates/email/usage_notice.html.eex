@@ -1,0 +1,52 @@
+<tr>
+  <td align="center" valign="top">
+    <table border="0" cellpadding="10" cellspacing="0" width="100%" id="emailBody">
+      <tr>
+        <td align="left" valign="top">
+          Hello,
+        </td>
+      </tr>
+      <%= case @threshold do %>
+        <% "warning" -> %>
+          <tr>
+            <td align="left" valign="top">
+              Your team has used <%= @used %> of the <%= @limit %> included in its plan for this billing period.
+            </td>
+          </tr>
+          <tr>
+            <td align="left" valign="top">
+              Nothing is being rejected. Once you pass the included amount, Form Delegate keeps accepting up to <%= @grace_limit %> and rejects anything beyond that.
+            </td>
+          </tr>
+        <% "over_limit" -> %>
+          <tr>
+            <td align="left" valign="top">
+              Your team has used <%= @used %>, which is more than the <%= @limit %> included in its plan for this billing period.
+            </td>
+          </tr>
+          <tr>
+            <td align="left" valign="top">
+              Nothing is being rejected yet. Form Delegate keeps accepting up to <%= @grace_limit %> and rejects anything beyond that.
+            </td>
+          </tr>
+        <% "blocked" -> %>
+          <tr>
+            <td align="left" valign="top">
+              Your team has reached <%= @grace_limit %>, the most Form Delegate accepts on its plan in one billing period. The plan includes <%= @limit %>.
+            </td>
+          </tr>
+          <tr>
+            <td align="left" valign="top">
+              <%= if @resource == "storage" do %>New submissions with file uploads are being rejected and are not stored.<% else %>New submissions are being rejected and are not stored.<% end %>
+              This continues until you change plans or the billing period ends.
+            </td>
+          </tr>
+      <% end %>
+      <tr>
+        <td align="left" valign="top">
+          <a href="<%= @billing_url %>" target="_blank" rel="noopener">Review usage and plans</a>
+        </td>
+      </tr>
+    </table>
+  </td>
+</tr>

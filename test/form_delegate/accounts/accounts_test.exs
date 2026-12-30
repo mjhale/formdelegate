@@ -220,6 +220,47 @@ defmodule FormDelegate.AccountsTest do
       assert_raise Ecto.NoResultsError, fn -> Accounts.get_user!(user.id) end
     end
 
+    test "preloading a user's forms excludes recently deleted forms" do
+      {user, team, _membership} = insert_user_with_membership()
+      %{id: active_id} = insert(:form, user: user, team: team)
+
+      insert(:form,
+        user: user,
+        team: team,
+        deleted_at: DateTime.utc_now(),
+        deletion_generation: 1
+      )
+
+      assert [%{id: ^active_id}] = Repo.preload(user, :forms).forms
+    end
+
+    test "delete_user/1 blocks owners until their forms are permanently removed" do
+      user = user_fixture()
+      add_team_member(user, is_billing_account: true)
+      [%{team: team}] = user.memberships
+      form = insert(:form, user: user, team: team)
+
+      assert {:error, :user_owns_forms} = Accounts.delete_user(user)
+
+      form = Repo.update!(change(form, deleted_at: DateTime.utc_now(), deletion_generation: 1))
+      assert {:error, :user_owns_forms} = Accounts.delete_user(user)
+
+      form = Repo.update!(change(form, purge_started_at: DateTime.utc_now()))
+      assert {:error, :user_owns_forms} = Accounts.delete_user(user)
+      assert Repo.reload!(form).user_id == user.id
+
+      Repo.delete!(form)
+      assert {:ok, %User{}} = Accounts.delete_user(user)
+    end
+
+    test "delete_user/1 checks ownership across teams before membership restrictions" do
+      user = user_fixture()
+      insert(:form, user: user)
+
+      assert {:error, :user_owns_forms} = Accounts.delete_user(user)
+      assert %User{} = Accounts.get_user!(user.id)
+    end
+
     test "delete_user/1 blocks deleting the final team member" do
       user = user_fixture()
 

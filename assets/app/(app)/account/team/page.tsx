@@ -15,6 +15,7 @@ import {
   teamMembershipsCacheTag,
 } from 'utils/cacheTags';
 import { getProfileContext } from 'utils/profile';
+import { serverApiHost } from 'utils/serverApiHost';
 
 import { TeamManagementSkeleton } from '../../_components/skeletons';
 import TeamManagement from './teamManagement';
@@ -70,7 +71,7 @@ async function fetchTeamMemberships(
   teamId: string
 ): Promise<TeamMembership[]> {
   const response = await fetch(
-    `${process.env.NEXT_PUBLIC_API_HOST}/v1/teams/${teamId}/memberships`,
+    `${serverApiHost}/v1/teams/${teamId}/memberships`,
     {
       cache: 'no-store',
       headers: {
@@ -94,7 +95,7 @@ async function fetchTeamInvitations(
   teamId: string
 ): Promise<TeamInvitation[]> {
   const response = await fetch(
-    `${process.env.NEXT_PUBLIC_API_HOST}/v1/teams/${teamId}/invitations`,
+    `${serverApiHost}/v1/teams/${teamId}/invitations`,
     {
       cache: 'no-store',
       headers: {

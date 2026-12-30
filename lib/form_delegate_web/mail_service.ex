@@ -2,9 +2,36 @@ defmodule FormDelegateWeb.MailService do
   use Bamboo.Mailer, otp_app: :form_delegate
   require Logger
 
-  def deliver_job(email, %Oban.Job{id: id} = job) do
+  @doc """
+  Sends each recipient a separate copy, so none sees another's address.
+
+  After trying everyone, a retryable failure returns `{:partial, reason}`
+  if any copy was accepted, or `{:error, reason}` if none was accepted.
+  A recipient the provider refuses for good does not hold back the others.
+  """
+  def deliver_job_to_each(recipients, %Oban.Job{} = job, build) do
+    results =
+      Enum.map(recipients, fn recipient ->
+        # Each copy needs its own key. A retry repeats the key, so Resend
+        # does not send again to a recipient it has already accepted.
+        digest = :crypto.hash(:sha256, String.downcase(recipient))
+        suffix = "/" <> Base.url_encode64(binary_part(digest, 0, 12), padding: false)
+        deliver_job(build.(recipient), job, suffix)
+      end)
+
+    retry = Enum.find(results, &match?({:error, _}, &1))
+
+    case {retry, :ok in results} do
+      {{:error, reason}, true} -> {:partial, reason}
+      {nil, true} -> :ok
+      {_, false} -> retry || List.first(results)
+    end
+  end
+
+  def deliver_job(email, %Oban.Job{id: id} = job, key_suffix \\ "") do
     # A fresh job represents a new explicit send attempt. Retries keep its key.
-    email = Bamboo.Email.put_private(email, :resend_key, "platform/#{job.worker}/#{id}")
+    email =
+      Bamboo.Email.put_private(email, :resend_key, "platform/#{job.worker}/#{id}#{key_suffix}")
 
     case deliver_email(email) do
       {:ok, _, %{provider: :resend, id: message_id}} ->

@@ -33,7 +33,7 @@ defmodule FormDelegate.Accounts.User do
 
     field :is_admin, :boolean, default: false
 
-    has_many :forms, FormDelegate.Forms.Form, on_delete: :delete_all
+    has_many :forms, FormDelegate.Forms.Form, where: [deleted_at: nil]
     has_many :memberships, Membership, on_delete: :delete_all
     has_many :sent_team_invitations, FormDelegate.Teams.TeamInvitation, foreign_key: :inviter_id
 

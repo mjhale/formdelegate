@@ -19,16 +19,21 @@ defmodule FormDelegate.Integrations.Webhooks.HTTPClient do
                {:ok, status, _headers, ^ref} <- :hackney.start_response(ref) do
             {:ok, status}
           else
-            {:error, _reason} -> {:error, :request_failed}
+            {:error, reason} -> transport_error(reason)
           end
         after
           :hackney.close(ref)
         end
 
-      {:error, _reason} ->
-        {:error, :request_failed}
+      {:error, reason} ->
+        transport_error(reason)
     end
   end
+
+  defp transport_error(reason) when reason in [:timeout, :connect_timeout, :recv_timeout],
+    do: {:error, :timeout}
+
+  defp transport_error(_), do: {:error, :connection}
 
   def options(host) do
     [

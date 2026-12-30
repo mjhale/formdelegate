@@ -6,8 +6,9 @@ defmodule FormDelegateWeb.FormView do
     %{data: render_many(forms, FormView, "form.json")}
   end
 
-  def render("show.json", %{form: form}) do
-    %{data: render_one(form, FormView, "form.json")}
+  def render("show.json", %{form: form} = assigns) do
+    data = render_one(form, FormView, "form.json")
+    %{data: Map.merge(data, Map.take(assigns, [:delivery_summary]))}
   end
 
   def render("form.json", %{form: form}) do

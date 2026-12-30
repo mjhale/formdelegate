@@ -43,8 +43,14 @@ defmodule FormDelegateWeb.Authorizer do
     :ok
   end
 
-  def authorize(:show_user_forms, %User{} = _current_user, %Membership{} = _membership) do
+  def authorize(action, %User{}, %Membership{})
+      when action in [:show_user_forms, :restore_form] do
     :ok
+  end
+
+  # Only an admin of this team may skip the restore window.
+  def authorize(:purge_form, %User{}, %Membership{} = membership) do
+    if membership.is_billing_account, do: :ok, else: {:error, :forbidden}
   end
 
   def authorize(
@@ -56,6 +62,12 @@ defmodule FormDelegateWeb.Authorizer do
   end
 
   def authorize(:show_user_submissions, %User{} = _current_user, %Membership{} = _membership) do
+    :ok
+  end
+
+  # Every member may export and delete, as every member may review.
+  def authorize(action, %User{} = _current_user, %Membership{} = _membership)
+      when action in [:export_submissions, :delete_submissions] do
     :ok
   end
 
@@ -136,44 +148,14 @@ defmodule FormDelegateWeb.Authorizer do
   end
 
   def authorize(
-        :show_form,
-        %User{} = current_user,
-        %Team{} = current_team,
+        action,
+        %User{} = user,
+        %Team{} = team,
         %Membership{} = membership,
         %Form{} = form
-      ) do
-    if current_user.is_admin or
-         (membership.team_id == current_team.id and form_team_id(form) == current_team.id) do
-      :ok
-    else
-      {:error, :forbidden}
-    end
-  end
-
-  def authorize(
-        :update_form,
-        %User{} = current_user,
-        %Team{} = current_team,
-        %Membership{} = membership,
-        %Form{} = form
-      ) do
-    if current_user.is_admin or
-         (membership.team_id == current_team.id and form_team_id(form) == current_team.id) do
-      :ok
-    else
-      {:error, :forbidden}
-    end
-  end
-
-  def authorize(
-        :delete_form,
-        %User{} = current_user,
-        %Team{} = current_team,
-        %Membership{} = membership,
-        %Form{} = form
-      ) do
-    if current_user.is_admin or
-         (membership.team_id == current_team.id and form_team_id(form) == current_team.id) do
+      )
+      when action in [:show_form, :update_form, :delete_form] do
+    if membership.user_id == user.id and membership.team_id == team.id and form.team_id == team.id do
       :ok
     else
       {:error, :forbidden}
@@ -197,13 +179,15 @@ defmodule FormDelegateWeb.Authorizer do
   end
 
   def authorize(
-        :update_submission_state,
+        action,
         %User{} = current_user,
         %Team{} = current_team,
         %Membership{} = membership,
         %Submission{} = submission
-      ) do
-    if current_user.is_admin or
+      )
+      when action in [:update_submission_state, :delete_submission] do
+    # A delete releases storage only in the team named in the request.
+    if (action == :update_submission_state and current_user.is_admin) or
          (membership.team_id == current_team.id and
             form_team_id(submission.form) == current_team.id) do
       :ok

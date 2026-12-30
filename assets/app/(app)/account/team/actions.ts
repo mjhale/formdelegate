@@ -2,6 +2,7 @@
 
 import { revalidatePath, updateTag } from 'next/cache';
 import { cookies } from 'next/headers';
+import { redirect, unstable_rethrow } from 'next/navigation';
 import { z } from 'zod';
 
 import {
@@ -12,10 +13,12 @@ import {
 } from 'utils/cacheTags';
 import {
   CURRENT_TEAM_COOKIE,
-  fetchProfile,
+  expiredSessionUrl,
+  fetchSignedInProfile,
   getProfileContext,
   setCurrentTeamCookie,
 } from 'utils/profile';
+import { serverApiHost } from 'utils/serverApiHost';
 
 export interface TeamManagementActionState {
   errors: Record<string, string[]>;
@@ -79,6 +82,7 @@ export async function teamManagementAction(
         return await cancelInvitation(formData, intent);
     }
   } catch (error) {
+    unstable_rethrow(error);
     return actionError('Unable to update team.', intent);
   }
 }
@@ -247,7 +251,7 @@ async function teamRequest(
   path: string,
   options: RequestInit
 ) {
-  return fetch(`${process.env.NEXT_PUBLIC_API_HOST}${path}`, {
+  const response = await fetch(`${serverApiHost}${path}`, {
     ...options,
     cache: 'no-store',
     headers: {
@@ -257,6 +261,8 @@ async function teamRequest(
       ...options.headers,
     },
   });
+  if (response.status === 401) redirect(await expiredSessionUrl());
+  return response;
 }
 
 async function refreshTeamState(
@@ -264,7 +270,7 @@ async function refreshTeamState(
   userId: string,
   preferredTeamId: string
 ) {
-  const profile = await fetchProfile(accessToken, userId);
+  const profile = await fetchSignedInProfile(accessToken, userId);
 
   const selectedMembership =
     profile.memberships.find(

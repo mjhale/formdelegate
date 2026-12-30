@@ -12,6 +12,11 @@ import {
   InvitationAccountSwitchLink,
   TeamInvitationAuthContext,
 } from '_components/teamInvitationAuthContext';
+import { tapLinkClass } from '../../(site)/_components/formStyles';
+import AuthCard, {
+  authNoteClass,
+  authTitleClass,
+} from '../_components/authCard';
 import LoginForm from './form';
 
 export default function LoginPage({
@@ -43,54 +48,39 @@ async function LoginPageContent({
 
   return (
     <>
-      <div className="mb-4 flex h-32 items-center justify-center align-middle">
-        <Link
-          href="/"
-          className="block max-w-40 text-center text-4xl font-black lowercase italic leading-7 text-neutral-100 no-underline [font-family:var(--font-lato)] hover:text-white active:animate-scale-increase-fast md:max-w-[4em] md:text-5xl md:leading-8"
-        >
-          Form Delegate
-        </Link>
-      </div>
-      <div className="mx-4 rounded-md border bg-white p-6 text-black md:mx-0 md:rounded-lg">
+      <AuthCard>
         {isInvitationLogin ? (
-          <TeamInvitationAuthContext action="login" className="mb-5" />
+          <TeamInvitationAuthContext action="login" className="mb-6" />
         ) : (
-          <h1 className="mb-4 text-center text-2xl font-light">Sign In</h1>
+          <h1 className={authTitleClass}>Sign In</h1>
         )}
         <LoginForm
           destination={safeDestination}
           submitLabel={isInvitationLogin ? 'Sign in to accept' : 'Login'}
         />
-        {isInvitationLogin ? (
-          <p className="mx-auto max-w-xs pt-4 text-right text-sm text-slate-600">
-            Forgot your password?{' '}
-            <Link href={resetHref} className="font-semibold underline">
-              Reset it
-            </Link>
-            , then return to this invitation.
-          </p>
-        ) : (
-          <p className="mx-auto max-w-xs pt-4 text-right text-sm text-slate-600">
-            Forgot your password?{' '}
-            <Link href={resetHref} className="text-sm font-semibold">
-              Reset it
-            </Link>
-          </p>
-        )}
-      </div>
+        <p className="pt-5 text-right text-sm text-fd-slate">
+          Forgot your password?{' '}
+          <Link href={resetHref} className={tapLinkClass}>
+            Reset it
+          </Link>
+          {isInvitationLogin ? ', then return to this invitation.' : null}
+        </p>
+      </AuthCard>
       {isInvitationLogin ? (
-        <InvitationAccountSwitchLink
-          href={signupHref}
-          label="Need a Form Delegate account for this invitation?"
-          linkText="Create one instead"
-        />
+        <div className="mt-6">
+          <InvitationAccountSwitchLink
+            href={signupHref}
+            label="Need a Form Delegate account for this invitation?"
+            linkText="Create one instead"
+          />
+        </div>
       ) : (
-        <div className="mt-4 flex justify-center text-sm font-medium text-gray-800">
-          Don't have an account?
-          <Link href={signupHref} className="pl-1 underline">
+        <p className={authNoteClass}>
+          Don't have an account?{' '}
+          <Link href={signupHref} className={tapLinkClass}>
             Sign up
           </Link>
-        </div>
+        </p>
       )}
     </>
   );
@@ -98,17 +88,10 @@ async function LoginPageContent({
 
 function LoginPageFallback() {
   return (
-    <>
-      <div className="mb-4 flex h-32 items-center justify-center">
-        <span className="block max-w-40 text-center text-4xl font-black lowercase italic leading-7 text-neutral-100 [font-family:var(--font-lato)] md:max-w-[4em] md:text-5xl md:leading-8">
-          Form Delegate
-        </span>
-      </div>
-      <div className="mx-4 rounded-md border bg-white p-6 text-black md:mx-0 md:rounded-lg">
-        <div className="mx-auto h-7 w-24 animate-pulse rounded-sm bg-slate-200" />
-        <div className="mx-auto mt-6 h-40 max-w-xs animate-pulse rounded-sm bg-slate-100" />
-      </div>
-    </>
+    <AuthCard>
+      <div className="mx-auto h-8 w-28 animate-pulse rounded-md bg-[#eef1f5]" />
+      <div className="mt-6 h-52 animate-pulse rounded-[10px] bg-[#f4f6f9]" />
+    </AuthCard>
   );
 }
 

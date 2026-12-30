@@ -19,6 +19,9 @@ defmodule FormDelegate.Services.Resend do
       {:ok, status, body, _headers} ->
         classify(status, body)
 
+      {:error, reason} when reason in [:timeout, :dns] ->
+        {:error, {:retryable, reason}}
+
       {:error, _} ->
         {:error, {:retryable, :resend_connection_failed}}
     end
@@ -29,8 +32,10 @@ defmodule FormDelegate.Services.Resend do
   defp classify(409, %{"name" => "concurrent_idempotent_requests"}),
     do: {:error, {:retryable, :resend_concurrent_request}}
 
-  defp classify(status, _) when status == 429 or status in 500..599,
-    do: {:error, {:retryable, :resend_unavailable}}
+  defp classify(429, _), do: {:error, {:retryable, :resend_unavailable}}
+
+  defp classify(status, _) when status in 500..599,
+    do: {:error, {:retryable, :resend_server_error}}
 
   # A changed payload under the same key is terminal. Never generate a new key
   # for this retry: only a new explicit send attempt should receive a new key.

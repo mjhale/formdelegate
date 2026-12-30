@@ -5,8 +5,9 @@
 # IMPORTANT: Node.js Version Maintenance
 # Keep the frontend image aligned with .tool-versions and frontend validation CI.
 # To ensure security and compatibility, regularly update the NODE_VERSION ARG to the latest LTS version.
-ARG NODE_VERSION=24.22.1-slim
+ARG NODE_VERSION=24.24.0-slim
 ARG PNPM_VERSION=12.3.4
+ARG INTERNAL_API_HOST=http://formdelegate-api-1:4000
 
 FROM --platform=$BUILDPLATFORM node:${NODE_VERSION} AS pnpm-base
 
@@ -41,6 +42,7 @@ COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 
 ENV NODE_ENV=production
+ARG INTERNAL_API_HOST
 ARG NEXT_PUBLIC_API_HOST
 ARG NEXT_PUBLIC_SUPPORT_TICKET_ENDPOINT
 ARG NEXT_PUBLIC_CONTACT_FORM_ENDPOINT
@@ -74,6 +76,8 @@ WORKDIR /app
 
 # Set production environment variables
 ENV NODE_ENV=production
+ARG INTERNAL_API_HOST
+ENV INTERNAL_API_HOST=${INTERNAL_API_HOST}
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 

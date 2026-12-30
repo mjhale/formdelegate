@@ -53,6 +53,12 @@ priv/static
 # Ignore Waffle uploads in dev
 priv/waffle
 
+# Review screenshots, mockups and other local output
+/output/
+
+# Next.js build output from the mock-API preview server
+/assets/.next-mock/
+
 # Misc
 /.env
 .env.local

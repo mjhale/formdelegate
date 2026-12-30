@@ -8,6 +8,7 @@ defmodule FormDelegate.Accounts do
   alias FormDelegate.Repo
   alias FormDelegate.Accounts.Registration
   alias FormDelegate.Accounts.User
+  alias FormDelegate.Forms.Form
   alias FormDelegate.Memberships.Membership
 
   require Logger
@@ -22,7 +23,21 @@ defmodule FormDelegate.Accounts do
 
   """
   def list_users do
-    User |> order_by(:id) |> Repo.all() |> Repo.preload(user_preloads())
+    user_profiles() |> order_by(:id) |> Repo.all() |> Repo.preload(user_preloads())
+  end
+
+  @doc "Fetches a profile with the number of active forms its owner can still use."
+  def get_user_profile!(id) do
+    user_profiles() |> Repo.get!(id) |> Repo.preload(user_preloads())
+  end
+
+  # The legacy users.form_count column is not maintained. Count the filtered
+  # association only for profile responses, keeping authentication lightweight.
+  defp user_profiles do
+    from user in User,
+      left_join: form in assoc(user, :forms),
+      group_by: user.id,
+      select_merge: %{form_count: count(form.id)}
   end
 
   @doc """
@@ -195,7 +210,8 @@ defmodule FormDelegate.Accounts do
   end
 
   @doc """
-  Deletes a User.
+  Deletes a user once all owned forms have been permanently removed and
+  their team memberships can be removed.
 
   ## Examples
 
@@ -203,11 +219,18 @@ defmodule FormDelegate.Accounts do
       {:ok, %User{}}
 
       iex> delete_user(user)
-      {:error, %Ecto.Changeset{}}
+      {:error, :user_owns_forms}
 
   """
   def delete_user(%User{} = user) do
     Repo.transaction(fn ->
+      # Lock the owner against new form references until deletion completes.
+      user = Repo.one!(from u in User, where: u.id == ^user.id, lock: "FOR UPDATE")
+
+      if Repo.exists?(from f in Form, where: f.user_id == ^user.id) do
+        Repo.rollback(:user_owns_forms)
+      end
+
       memberships = lock_user_team_memberships(user)
 
       with :ok <- validate_user_membership_removal(user, memberships),

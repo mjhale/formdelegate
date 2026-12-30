@@ -11,6 +11,7 @@ test('Resend setup needs only owned credentials and sender with standard notific
     { name: 'current_team_id', value: 'team-e2e', url: baseURL! },
   ]);
   await page.goto('/forms/new');
+  await page.locator('#email-integrations-heading').click();
   await page
     .getByRole('button', { name: 'Add Email Integration', exact: true })
     .click();

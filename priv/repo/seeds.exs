@@ -14,12 +14,12 @@ alias FormDelegate.Submissions.Submission
 alias FormDelegate.Teams.Team
 
 # Scrub prior data before seeding
+Repo.delete_all(Submission)
+Repo.delete_all(Form)
 Repo.delete_all(Membership)
 Repo.delete_all(User)
 Repo.delete_all(Team)
 Repo.delete_all(BillingCount)
-Repo.delete_all(Submission)
-Repo.delete_all(Form)
 Repo.delete_all(Plan)
 
 # Seed Users
@@ -60,27 +60,19 @@ Repo.insert!(%Membership{
   is_billing_account: true
 })
 
-# Create billing count tracker for teams
-Repo.insert!(%BillingCount{
-  team: admin_team,
-  # pre-set the counter based on seed data
-  submission_count: 3,
-  form_count: 2
-})
-
-Repo.insert!(%BillingCount{
-  team: user_team,
-  # pre-set the counter based on seed data
-  submission_count: 1,
-  form_count: 1
-})
+# Start a billing period for each team with its seeded usage.
+for attrs <- [
+      %{team_id: admin_team.id, submission_count: 3, form_count: 2},
+      %{team_id: user_team.id, submission_count: 1, form_count: 1}
+    ] do
+  %BillingCount{}
+  |> BillingCount.create_changeset(attrs)
+  |> Repo.insert!()
+end
 
 # Plans
 Repo.insert!(%Plan{
   name: "Free",
-  limit_submissions: 100,
-  limit_forms: 5,
-  limit_storage: 5_000_000,
   stripe_product_id: "prod_LbAPNMP79ulNj4"
 })
 
@@ -89,8 +81,8 @@ Repo.insert!(%Plan{
   name: "Professional",
   limit_submissions: 5000,
   limit_forms: 0,
-  # 10 GB
-  limit_storage: 10_000_000_000,
+  # 20 GB
+  limit_storage: 20_000_000_000,
   stripe_product_id: "prod_KVODnj3MBjuDTJ",
   stripe_price_id: "price_1JqNR8AZx7ESoF8IrQIAiTGr"
 })
@@ -100,8 +92,8 @@ Repo.insert!(%Plan{
   name: "Enterprise",
   limit_submissions: 100_000,
   limit_forms: 0,
-  # 100 GB
-  limit_storage: 100_000_000_000,
+  # 1 TB
+  limit_storage: 1_000_000_000_000,
   stripe_product_id: "prod_Pw8LFemakwJiNG",
   stripe_price_id: "price_1P6G51AZx7ESoF8IEhPmTT4u"
 })

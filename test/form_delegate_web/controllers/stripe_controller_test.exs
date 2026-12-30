@@ -1,5 +1,6 @@
 defmodule FormDelegateWeb.StripeControllerTest do
   use FormDelegateWeb.ConnCase
+  use Bamboo.Test
 
   alias FormDelegate.Repo
   alias FormDelegate.Teams.Team
@@ -274,6 +275,42 @@ defmodule FormDelegateWeb.StripeControllerTest do
         assert subscription.stripe_subscription_status == "active"
         assert %DateTime{} = subscription.ends_at
       end
+    end
+
+    test "invoice.payment_failed emails the team's billing admins", %{team: team, plan: plan} do
+      {:ok, _} =
+        Subscriptions.create_subscription(%{
+          stripe_subscription_id: "sub_failed",
+          stripe_subscription_status: "past_due",
+          team_id: team.id,
+          plan_id: plan.id
+        })
+
+      assert :ok =
+               StripeHandler.handle_event(%Stripe.Event{
+                 type: "invoice.payment_failed",
+                 data: %{object: %Stripe.Invoice{id: "in_failed", subscription: "sub_failed"}}
+               })
+
+      assert_receive {:delivered_email, email}
+      assert email.subject == "Your Form Delegate payment did not go through"
+      assert Enum.map(email.to, &elem(&1, 1)) == ["billing@test.com"]
+      assert email.text_body =~ "/account/billing"
+    end
+
+    test "invoice.payment_failed for an unknown subscription is acknowledged without email" do
+      for invoice <- [
+            %Stripe.Invoice{id: "in_unknown", subscription: "sub_missing"},
+            %Stripe.Invoice{id: "in_no_subscription"}
+          ] do
+        assert :ok =
+                 StripeHandler.handle_event(%Stripe.Event{
+                   type: "invoice.payment_failed",
+                   data: %{object: invoice}
+                 })
+      end
+
+      refute_receive {:delivered_email, _email}
     end
 
     test "customer.subscription.created creates a subscription", %{team: team, plan: plan} do

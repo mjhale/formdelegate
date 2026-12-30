@@ -39,6 +39,19 @@ defmodule FormDelegate.Integrations.WebhookTest do
     assert uri.query == "token=abc"
   end
 
+  test "an invalid webhook URL fails permanently before DNS or HTTP" do
+    integration = %WebhookIntegration{
+      url: "http://hooks.vendor.com/event",
+      signing_secret: String.duplicate("s", 32)
+    }
+
+    assert {:error, {:permanent, "unsafe_destination", nil}} =
+             WebhookDispatcher.deliver(integration, %FormDelegate.Submissions.Submission{})
+
+    refute_received {:resolved, _}
+    refute_received {:webhook_request, _, _, _}
+  end
+
   test "all DNS answers must be public including IPv6 and DNS is repeated" do
     for addresses <- [
           [{93, 184, 215, 14}, {127, 0, 0, 1}],
@@ -50,7 +63,21 @@ defmodule FormDelegate.Integrations.WebhookTest do
     end
 
     Application.put_env(:form_delegate, :webhook_test_addresses, {:error, :timeout})
-    assert {:error, _} = Target.validate("https://hooks.vendor.com")
+    assert {:error, :timeout} = Target.validate("https://hooks.vendor.com")
+  end
+
+  test "the resolver reports a timeout apart from other DNS failures" do
+    v4 = {93, 184, 215, 14}
+    v6 = {0x2606, 0x2800, 0x21F, 0xCB07, 0x6820, 0x80DA, 0xAF6B, 0x8B2C}
+
+    assert {:ok, [^v4, ^v6]} = Target.DNS.combine([{:ok, [v4]}, {:ok, [v6]}])
+    assert {:ok, [^v4]} = Target.DNS.combine([{:ok, [v4]}, {:error, :nodata}])
+    assert {:ok, []} = Target.DNS.combine([{:error, :nxdomain}, {:error, :nxdomain}])
+
+    # One slow lookup is a timeout even when the other record type answered.
+    assert {:error, :timeout} = Target.DNS.combine([{:ok, [v4]}, {:error, :timeout}])
+    assert {:error, :timeout} = Target.DNS.combine([{:error, :timeout}, {:error, :servfail}])
+    assert {:error, :dns_failed} = Target.DNS.combine([{:ok, [v4]}, {:error, :servfail}])
   end
 
   test "special IP ranges cannot be destinations" do
@@ -84,7 +111,7 @@ defmodule FormDelegate.Integrations.WebhookTest do
       signing_secret: secret
     }
 
-    assert :ok = WebhookDispatcher.deliver(integration, submission)
+    assert {:ok, %{response_status: 204}} = WebhookDispatcher.deliver(integration, submission)
 
     assert_receive {:webhook_request,
                     %{uri: %{host: "hooks.vendor.com"}, address: {93, 184, 215, 14}}, headers,
@@ -112,10 +139,16 @@ defmodule FormDelegate.Integrations.WebhookTest do
     assert id == submission.id and form_id == submission.form_id
     refute String.contains?(raw, secret)
     Application.put_env(:form_delegate, :webhook_test_response, {:ok, 302})
-    assert {:error, _} = WebhookDispatcher.deliver(integration, submission)
+
+    assert {:error, {:retryable, "rejected", 302}} =
+             WebhookDispatcher.deliver(integration, submission)
+
     Application.put_env(:form_delegate, :webhook_test_addresses, {:ok, [{10, 0, 0, 1}]})
     assert_receive {:webhook_request, _, _, _}
-    assert {:error, _} = WebhookDispatcher.deliver(integration, submission)
+
+    assert {:error, {:permanent, "unsafe_destination", nil}} =
+             WebhookDispatcher.deliver(integration, submission)
+
     refute_receive {:webhook_request, _, _, _}
   end
 

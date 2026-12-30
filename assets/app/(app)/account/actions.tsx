@@ -6,6 +6,7 @@ import { z } from 'zod';
 
 import { profileCacheTag } from 'utils/cacheTags';
 import { getProfileContext } from 'utils/profile';
+import { serverApiHost } from 'utils/serverApiHost';
 
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 
@@ -40,7 +41,7 @@ export async function fetchCheckoutSession(planPriceId: string) {
   const { accessToken, selectedTeam } = await getProfileContext();
 
   const checkoutSessionRequest = await fetch(
-    `${process.env.NEXT_PUBLIC_API_HOST}/v1/teams/${selectedTeam.id}/stripe/checkout-sessions`,
+    `${serverApiHost}/v1/teams/${selectedTeam.id}/stripe/checkout-sessions`,
     {
       method: 'POST',
       headers: {
@@ -59,7 +60,7 @@ export async function fetchStripePortalUrl() {
   const { accessToken, selectedTeam } = await getProfileContext();
 
   const stripePortalRequest = await fetch(
-    `${process.env.NEXT_PUBLIC_API_HOST}/v1/teams/${selectedTeam.id}/stripe/portal`,
+    `${serverApiHost}/v1/teams/${selectedTeam.id}/stripe/portal`,
     {
       headers: {
         Accept: 'application/json',
@@ -96,7 +97,7 @@ export async function updateUserAction(_currentState, formData: FormData) {
 
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_HOST}/v1/users/${validatedData.data.id}`,
+      `${serverApiHost}/v1/users/${validatedData.data.id}`,
       {
         body: JSON.stringify({
           user: {
@@ -144,7 +145,7 @@ export async function updatePasswordAction(_currentState, formData: FormData) {
 
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_HOST}/v1/users/${validatedData.data.id}/change-password`,
+      `${serverApiHost}/v1/users/${validatedData.data.id}/change-password`,
       {
         body: JSON.stringify({
           user: {
@@ -205,6 +206,7 @@ export async function updatePasswordAction(_currentState, formData: FormData) {
   revalidatePath('/account');
 
   return {
+    ok: true,
     message: 'Password updated.',
     errors: {},
   };

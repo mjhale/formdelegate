@@ -1,0 +1,246 @@
+/* The video, captions and transcript must fit the same viewport.
+   In portrait the transcript takes height instead of width. */
+#cinema {
+  --warm: #fbb594;
+  --marker: #ff6843;
+  --ratio: 1.77778;
+  --bar: var(--cc-height);
+  --head: 58px;
+  --track: 52px;
+  --foot: 48px;
+  --edge: 28px;
+  --cc-height: 52px;
+  --side: 0px;
+  --below: 0px;
+  --picture: calc(
+    100dvh - var(--edge) - 2px - var(--head) - var(--foot) - var(--below) -
+      var(--track) - var(--bar)
+  );
+  --stage: clamp(402px, calc(var(--picture) * var(--ratio)), 1180px);
+}
+#cinema[data-shape='square'] {
+  --ratio: 1;
+}
+#cinema.reading {
+  --side: min(34vw, 336px);
+}
+#cinema[data-film='showcase'] {
+  --marker: #ffc2da;
+}
+#cinema[data-captions='false'] {
+  --bar: 0px;
+}
+#cinema .fx-cap {
+  width: min(calc(100vw - var(--edge)), calc(var(--stage) + var(--side)));
+}
+#cinema :focus-visible {
+  outline: 3px solid #f5b589;
+  outline-offset: -3px;
+}
+
+@media (max-width: 840px) and (min-height: 561px), (orientation: portrait) {
+  #cinema.reading {
+    --side: 0px;
+    --below: min(28dvh, 300px);
+  }
+  #cinema.reading .fx-cap {
+    width: min(calc(100vw - var(--edge)), 820px);
+  }
+  #cinema #fx-script {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: var(--below);
+    border-left: none;
+  }
+}
+@media (max-width: 655px) {
+  #cinema {
+    --edge: 0px;
+    --head: 52px;
+    --track: 48px;
+  }
+  #cinema .fx-cap {
+    width: 100vw;
+  }
+}
+
+/* Move the inbox link into the top bar on short landscape screens. */
+@media (max-height: 560px) and (orientation: landscape) {
+  #cinema {
+    --edge: 0px;
+    --head: 44px;
+    --track: 44px;
+    --foot: 0px;
+    --cc-height: 32px;
+    --picture: calc(100dvh - var(--head) - var(--track) - var(--bar));
+  }
+  #cinema.reading {
+    --side: min(38vw, 330px);
+    --cc-height: 42px;
+  }
+  #cinema .fx-cap {
+    width: 100vw;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  #cinema .fx-screen {
+    aspect-ratio: unset;
+    height: var(--picture);
+  }
+  #cinema .fx-track {
+    padding: 0 6px;
+    gap: 0;
+  }
+  #cinema .fx-top {
+    padding-inline: 14px 5px;
+  }
+  #cinema #fx-name {
+    font-size: 16px;
+  }
+  #cinema #fx-marker {
+    display: none;
+  }
+  #cinema #fx-text {
+    font-size: 13px;
+    min-height: 44px;
+  }
+  #cinema #fx-caption {
+    font-size: 16px;
+    line-height: 1.14;
+    padding-inline: 6px;
+  }
+  #cinema #fx-script {
+    font-size: 13px;
+  }
+  #cinema .fx-row {
+    gap: 8px;
+    padding-inline: 9px;
+  }
+  #cinema .fx-foot {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    height: var(--head);
+    padding: 0;
+  }
+  #cinema .fx-foot button {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  #cinema .fx-foot a:not([hidden]) + button {
+    display: none;
+  }
+  #cinema #fx-position {
+    margin-inline: 6px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) and (max-width: 690px) {
+  #cinema #fx-text span,
+  #cinema #fx-total {
+    display: none;
+  }
+  #cinema #fx-text {
+    width: 42px;
+    min-height: 44px;
+  }
+  #cinema .fx-foot button {
+    font-size: 12px;
+  }
+  #cinema .fx-foot {
+    left: 52%;
+  }
+  #cinema.reading #fx-caption {
+    font-size: 15px;
+  }
+}
+@media (max-width: 510px) and (orientation: landscape) {
+  #cinema .fx-foot button {
+    font-size: 0;
+    gap: 0;
+  }
+  #cinema .fx-foot button::before {
+    content: 'Inbox';
+    font-size: 14px;
+    margin-right: 6px;
+  }
+}
+
+/* At high zoom, keep the text beside the picture and the controls below both. */
+@media (width < 460px) and (orientation: landscape) {
+  #cinema.reading {
+    --side: 50vw;
+  }
+  #cinema.reading #fx-caption,
+  #cinema.reading .fx-track {
+    width: 100vw;
+  }
+  #cinema #fx-script {
+    bottom: calc(var(--bar) + var(--track));
+  }
+}
+
+/* Native fullscreen and caption controls are browser-specific. */
+#cinema #fx-player:fullscreen {
+  width: 100%;
+  height: 100%;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: black;
+  justify-content: center;
+}
+#cinema #fx-player:fullscreen .fx-screen {
+  flex: 1;
+  aspect-ratio: unset;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  background: black;
+}
+#cinema #fx-player:fullscreen video {
+  background: black;
+}
+#cinema #fx-player:fullscreen #fx-caption {
+  font-size: clamp(16px, 2.12cqi, 32px);
+}
+#fx-video::cue {
+  color: white;
+  background-color: #0c172de8;
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* The same fill follows the playhead on WebKit and Firefox. */
+#fx-position {
+  --fill: linear-gradient(
+    90deg,
+    var(--warm) 0 var(--pct),
+    #566071 var(--pct) 100%
+  );
+}
+#fx-position::-webkit-slider-runnable-track {
+  background: var(--fill);
+  border-radius: 10px;
+  height: 5px;
+}
+#fx-position::-webkit-slider-thumb {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 5px #0003;
+}
+#fx-position::-moz-range-track {
+  height: 5px;
+  border-radius: 6px;
+  background: var(--fill);
+}
+#fx-position::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: white;
+  border: none;
+}
