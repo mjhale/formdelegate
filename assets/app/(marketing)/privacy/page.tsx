@@ -199,7 +199,6 @@ export default async function PrivacyPage() {
               <li>GitHub (USA) - Code repository provider</li>
               <li>Digital Ocean (USA) - Cloud storage provider</li>
               <li>hCaptcha (USA) - Spam detection provider</li>
-              <li>Akismet (USA) - Spam detection provider</li>
               <li>
                 Cloudflare (USA) - Domain registrar and DDoS mitigation provider
               </li>
