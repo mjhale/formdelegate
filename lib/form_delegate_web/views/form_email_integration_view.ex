@@ -6,18 +6,6 @@ defmodule FormDelegateWeb.FormEmailIntegrationView do
     FormEmailIntegrationView
   }
 
-  def render("index.json", %{email_integrations: email_integrations}) do
-    %{
-      data:
-        render_many(
-          email_integrations,
-          FormEmailIntegrationView,
-          "form_email_integration.json",
-          as: :email_integration
-        )
-    }
-  end
-
   def render("show.json", %{email_integration: email_integration}) do
     %{
       data:

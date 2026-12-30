@@ -11,10 +11,6 @@ defmodule FormDelegateWeb.Authorizer do
     :ok
   end
 
-  def authorize(:create_form, %User{} = _current_user) do
-    :ok
-  end
-
   def authorize(:create_plan, %User{} = current_user) do
     if current_user.is_admin do
       :ok
@@ -31,30 +27,6 @@ defmodule FormDelegateWeb.Authorizer do
     end
   end
 
-  def authorize(:show_integration, %User{} = _current_user) do
-    :ok
-  end
-
-  def authorize(:show_integrations, %User{} = _current_user) do
-    :ok
-  end
-
-  def authorize(:show_user_forms, %User{} = _current_user) do
-    :ok
-  end
-
-  def authorize(:show_recent_submission_activity, %User{} = _current_user) do
-    :ok
-  end
-
-  def authorize(:show_user_submissions, %User{} = _current_user) do
-    :ok
-  end
-
-  def authorize(:show_user_subscriptions, %User{} = _current_user) do
-    :ok
-  end
-
   def authorize(:show_users, %User{} = current_user) do
     if current_user.is_admin do
       :ok
@@ -65,14 +37,6 @@ defmodule FormDelegateWeb.Authorizer do
 
   def authorize(:show_plans, %User{} = _current_user) do
     :ok
-  end
-
-  def authorize(:update_integration, %User{} = current_user) do
-    if current_user.is_admin do
-      :ok
-    else
-      {:error, :forbidden}
-    end
   end
 
   def authorize(:create_form, %User{} = _current_user, %Membership{} = _membership) do
@@ -113,46 +77,6 @@ defmodule FormDelegateWeb.Authorizer do
 
   def authorize(:create_portal, %User{} = current_user, %Membership{} = membership) do
     if current_user.is_admin or membership.is_billing_account do
-      :ok
-    else
-      {:error, :forbidden}
-    end
-  end
-
-  def authorize(:show_form, %User{} = current_user, %Form{} = form) do
-    if form.user_id == current_user.id or current_user.is_admin do
-      :ok
-    else
-      {:error, :forbidden}
-    end
-  end
-
-  def authorize(:update_form, %User{} = current_user, %Form{} = form) do
-    if form.user_id == current_user.id or current_user.is_admin do
-      :ok
-    else
-      {:error, :forbidden}
-    end
-  end
-
-  def authorize(:delete_form, %User{} = current_user, %Form{} = form) do
-    if form.user_id == current_user.id or current_user.is_admin do
-      :ok
-    else
-      {:error, :forbidden}
-    end
-  end
-
-  def authorize(:show_submission, %User{} = current_user, %Submission{} = submission) do
-    if submission.form.user_id == current_user.id do
-      :ok
-    else
-      {:error, :forbidden}
-    end
-  end
-
-  def authorize(:update_submission_state, %User{} = current_user, %Submission{} = submission) do
-    if submission.form.user_id == current_user.id do
       :ok
     else
       {:error, :forbidden}

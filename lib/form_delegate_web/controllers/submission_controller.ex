@@ -25,8 +25,6 @@ defmodule FormDelegateWeb.SubmissionController do
     apply(__MODULE__, action_name(conn), args)
   end
 
-  # @TODO: Responds with /submissions/:submission_id link alongside 202
-  # @TODO: Allow user to specify redirect after submission
   def create(%{assigns: %{form: form, plan: plan}} = conn, params, current_user) do
     with :ok <- Authorizer.authorize(:create_submission, current_user),
          :ok <- authorize_submission_source(conn, form),
@@ -63,7 +61,7 @@ defmodule FormDelegateWeb.SubmissionController do
     # @TODO: Allow submissions without storing attachments if certain storage limits are reached
     case create_submission_with_usage(form, plan, merged_params) do
       {:ok, %Submission{form: %Form{callback_success_url: callback_success_url}} = submission} ->
-        process_accepted_submission(conn, form, submission, callback_success_url)
+        process_accepted_submission(conn, submission, callback_success_url)
 
       {:error, %Ecto.Changeset{errors: [form_id: _form_id_error]}} ->
         Logger.debug("FD: Submission create changeset error for form #{params["form_id"]}")
@@ -77,7 +75,7 @@ defmodule FormDelegateWeb.SubmissionController do
     end
   end
 
-  defp process_accepted_submission(conn, _form, submission, callback_success_url) do
+  defp process_accepted_submission(conn, submission, callback_success_url) do
     submission =
       case Moderation.classify(submission) do
         {:ok, classified} ->

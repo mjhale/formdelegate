@@ -6,13 +6,6 @@ defmodule FormDelegateWeb.FallbackController do
   """
   use FormDelegateWeb, :controller
 
-  def call(conn, {:error, :unauthorized}) do
-    conn
-    |> put_status(:unauthorized)
-    |> put_view(FormDelegateWeb.ErrorView)
-    |> render(:"401")
-  end
-
   def call(conn, {:error, :unauthorized, %{type: type}}) do
     conn
     |> put_status(:unauthorized)
@@ -109,13 +102,6 @@ defmodule FormDelegateWeb.FallbackController do
     |> put_status(:service_unavailable)
     |> put_view(FormDelegateWeb.ErrorView)
     |> render(:"503", %{type: "PLAN_GRACE_LIMIT_EXCEEDED"})
-  end
-
-  def call(conn, {:error, :plan_limit_exceeded}) do
-    conn
-    |> put_status(:service_unavailable)
-    |> put_view(FormDelegateWeb.ErrorView)
-    |> render(:"503", %{type: "PLAN_LIMIT_EXCEEDED"})
   end
 
   def call(conn, {:error, :welcome_email_unavailable}) do

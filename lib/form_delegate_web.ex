@@ -37,10 +37,6 @@ defmodule FormDelegateWeb do
         root: "lib/form_delegate_web/templates",
         namespace: FormDelegateWeb
 
-      # Import convenience functions from controllers
-      import Phoenix.Controller, only: [get_flash: 2, view_module: 1]
-
-      alias FormDelegateWeb.Router.Helpers, as: Routes
       import FormDelegateWeb.ErrorHelpers
       use Gettext, backend: FormDelegateWeb.Gettext
     end
@@ -51,13 +47,6 @@ defmodule FormDelegateWeb do
       use Phoenix.Router
       import Plug.Conn
       import Phoenix.Controller
-    end
-  end
-
-  def channel do
-    quote do
-      use Phoenix.Channel
-      use Gettext, backend: FormDelegateWeb.Gettext
     end
   end
 
