@@ -1,41 +1,38 @@
 # Form Delegate
 
-[Form Delegate](https://formdelegate.com) is a service that allows users to process and manage HTML form submissions.
-It is ideal for static websites and in situations where form processing requires considerable
-effort.
+[Form Delegate](https://formdelegate.com) collects HTML form submissions for a team inbox.
+Register, confirm your email using the welcome message, then create a form and copy its endpoint.
+Replace `YOUR_FORM_ID` in this example with the form UUID.
 
-Using this service requires signing up for an account and creating an endpoint for your
-submissions. Your generated endpoint will look similar to:
-
-`https://www.formdelegate.com/f/6b7bed67-adc5-44cb-ac9d-e37aa1943735`
-
-As an example of using Form Delegate, consider this existing HTML form:
-
-```
-<form action="https://www.cdc.gov/DCS/" method="post">
-    <input name="Subject" placeholder="Enter a subject" required="required" type="text" value="" />
-
-    <select name="From" required="required">
-      <option value="0">Select:</option>
-      <option value="1">Clinician</option>
-      <option value="2">Media</option>
-      <option value="3">Educator</option>
-      <option value="4">General Public</option>
-    </select>
-
-    <textarea name="Question" cols="60" maxlength="2000" required="required" rows="6" title="Question"></textarea>
-  </form>
+```html
+<form action="https://www.formdelegate.com/f/YOUR_FORM_ID" method="post">
+  <label>Email <input type="email" name="email" required /></label>
+  <label>Message <textarea name="message" required></textarea></label>
+  <button type="submit">Send</button>
+</form>
 ```
 
-To use this form with Form Delegate, replace the first line with:
+Use `enctype="multipart/form-data"` for file uploads. Next.js proxies `/f/:form_id` to the public
+Phoenix route `POST /v1/submissions/:form_id`. Send form fields at the top level. An unconfirmed
+form owner causes a `403` before storage, usage accounting, or delivery.
 
-```
-<form action="https://www.formdelegate.com/f/6b7bed67-adc5-44cb-ac9d-e37aa1943735" method="post">
-```
+Without a custom success URL, HTML submissions redirect to `/submissions/success` and requests
+with `Accept: application/json` receive `202` and `{"submission":"Accepted"}`. Setting
+`callback_success_url` redirects both formats. A successful response acknowledges intake.
+Check the team inbox for the submission ID and moderation result.
 
-And that's it. You can configure your endpoint to automatically send an email when a new submission is
-received, and you can also set up integration hooks with services such as Zapier. Submissions are
-automatically filtered for spam via [Akismet](https://akismet.com/).
+## Moderation and delivery
+
+The built-in classifier runs locally. Set `spam_filter_mode` on each form to control delivery.
+
+- `balanced` (default) accepts clean submissions and holds suspicious content for review or as spam.
+- `review_all` holds every submission for manual approval.
+- `off` accepts submissions without a spam hold.
+
+Accepted and approved submissions can trigger [email notifications](#email-provider-verification-byo-credentials)
+and [signed outbound webhooks](docs/outbound-webhooks.md). Configure up to three webhooks per form
+with a public HTTPS URL and a separate signing secret for each receiver. Oban handles delivery
+and retries. Recipients should deduplicate webhook events by submission ID.
 
 ## Inbox Reply Feature Flag
 
@@ -91,7 +88,8 @@ Host rules use normalized hostnames rather than URLs:
 - `example.com` matches only that exact host.
 - `*.example.com` matches descendants such as `www.example.com`, but not the apex `example.com`.
 - Schemes, ports, paths, credentials, queries, and fragments are not valid host rules.
-- Restricted forms reject requests when both `Origin` and `Referer` are absent or unusable.
+- Restricted forms require 1–50 host rules. The API checks `Origin` first and uses `Referer`
+  only when `Origin` is absent. Missing, malformed, or disallowed sources are rejected.
 
 Rejected JSON submissions return `403` with `SUBMISSION_SOURCE_NOT_ALLOWED`. HTML submissions
 receive a generic non-redirecting error page. A rejection creates no submission or attachment,
@@ -105,39 +103,36 @@ when stronger abuse protection is required. Exact page allowlists are not suppor
 CORS is separate: `CORS_ORIGINS` controls whether browser JavaScript can read API responses, while
 the per-form source policy controls whether the API accepts and persists a submission.
 
-## TODO
-
-- Integrate Stripe payments into frontend
-- Refactor notification and alert system
-
 ## Email Provider Verification (BYO Credentials)
 
-Form email integrations now require user-owned provider credentials.
-Integrations are verified against the configured provider before they can become `verified`.
+Each enabled entry in `form.email_integrations` needs a provider, its configuration and secrets,
+and at least one `email_integration_recipients` entry with `type: "to"` and an email address.
+Keep secrets on the server. Responses omit `email_provider_secrets`.
 
-### Supported Providers
-
-- `smtp`
-- `postmark`
-- `sendgrid`
-- `resend`
+| `email_provider` | Required `email_provider_config` fields | `email_provider_secrets` field |
+| --- | --- | --- |
+| `smtp` | `from_address`, `host`, `port`, `username` | `password` |
+| `postmark` | `from_address` | `server_token` |
+| `sendgrid` | `from_address` | `api_key` |
+| `resend` | `from_address` | `api_key` |
 
 ### Form Create/Update Verification Trigger
 
-When creating/updating forms with enabled email integrations, set:
+To verify an enabled integration when creating or updating a form, set both fields on that integration.
 
 - `email_provider_status: "pending_verification"`
 - `verify_provider: true`
 
-The backend will verify credentials during the same request and either:
-
-- Persist integration with `email_provider_status: "verified"` and `email_provider_last_verified_at`
-- Return `400` with typed verification error and roll back the mutation
+On success the backend sets `email_provider_status` to `verified` and records
+`email_provider_last_verified_at`. A failed provider check rolls back the mutation and returns
+`400` with a typed error. Invalid fields, including attempts to set `verified` directly, return
+`422`. Resend verification sends a test message to the Resend simulator.
 
 ### Manual Verification Endpoint
 
-Authenticated users can verify an integration directly:
+Use the team route for the selected team. The shorter route uses the earliest membership.
 
+- `POST /v1/teams/:team_id/forms/:form_id/email_integrations/:id/verify`
 - `POST /v1/forms/:form_id/email_integrations/:id/verify`
 
 Successful response returns the updated integration with:
@@ -158,49 +153,89 @@ Successful response returns the updated integration with:
 
 ## Local Development
 
-Form Delegate uses Elixir and [Phoenix](http://www.phoenixframework.org/) for the API, JavaScript and [React](https://reactjs.org/) for the frontend, and [Postgres](https://www.postgresql.org/) for the database.
+Install PostgreSQL separately. From the repository root, run `asdf install` with the Erlang,
+Elixir and Node.js plugins to use the versions pinned in [`.tool-versions`](.tool-versions).
+The project uses Erlang 28.5, Elixir 1.19.5 for OTP 28, and Node.js 24.22.1. Run
+`npm install --global pnpm@12.3.4` to match [`assets/package.json`](assets/package.json).
 
-To install the necessary dependencies on your machine:
+### Phoenix API
 
-- _Recommended: Install [asdf-vm](https://github.com/asdf-vm/asdf) to manage versions of [Erlang](https://github.com/asdf-vm/asdf-erlang), [Elixir](https://github.com/asdf-vm/asdf-elixir), and [Node.js](https://github.com/asdf-vm/asdf-nodejs)._
-- Install Erlang: `asdf install erlang 26.2.4`
-- Install Elixir\*: `asdf install elixir 1.16.2-otp-26`
-- Install Node.js: `asdf install nodejs latest`
-- Install Postgres (see the [official installation instructions](https://www.postgresql.org/download/))
+Start PostgreSQL. [Development configuration](config/dev.exs) defaults to `form_delegate_dev`
+on localhost with the username and password `postgres`. Check that `DATABASE_URL` is unset
+or points to your local development database before running migrations.
 
-_\* By default, asdf-vm will install Elixir with a binary compiled for the oldest OTP release supported
-by that version. To get the benefits of a more recent OTP you must specify which OTP you would like to
-use._
+```bash
+export FRONTEND_URL=http://localhost:3000
+mix deps.get
+mix ecto.create
+mix ecto.migrate
+mix phx.server
+```
 
-**To start the Phoenix app:**
+The API runs at `http://localhost:4000/v1`. In development, hCaptcha uses a mock and Bamboo
+captures account emails at [sent emails](http://localhost:4000/sent_emails). Setting
+`MAIL_DELIVERY=resend` opts into real account mail and requires `RESEND_API_KEY` and a verified
+sender in `MAIL_FROM`. Form integrations have separate credentials and can contact real providers.
 
-- Install dependencies with `mix deps.get`
-- Create and migrate your database with `mix ecto.create && mix ecto.migrate`
-- Ensure the [necessary environment variables](./.sample.env) are set via `set -a && source .env && set +a`
-- Start the Phoenix endpoint with `mix phx.server`
-- Start a local Stripe listener with `stripe listen --forward-to localhost:4000/webhooks/stripe --api-key sk_test_...`
+For Stripe testing, run `stripe listen --forward-to localhost:4000/webhooks/stripe` with the
+Stripe CLI in test mode. Set `STRIPE_SECRET` and the listener’s `STRIPE_WEBHOOK_SECRET` before
+starting Phoenix. Checkout needs a plan with a matching test price ID.
 
-Now you can visit [`localhost:4000`](http://localhost:4000) from your browser.
+### Next.js frontend
 
-You can also download
-our [Postman collection of API actions](./.postman_collection.json) and [import it into your environment](https://learning.postman.com/docs/postman/collections/importing-and-exporting-data/#importing-data-into-postman). Alternatively, you can open our
-collection by following this link:
+In another terminal, run these commands from the repository root.
 
-[![Run in Postman](https://run.pstmn.io/button.svg)](https://app.getpostman.com/run-collection/e7b20dafc2a25c1f5d20)
+```bash
+cd assets
+pnpm install --frozen-lockfile
+pnpm dev
+```
 
-**To start the React app:**
+Open [localhost:3000](http://localhost:3000). For a different host or port, set
+`NEXT_PUBLIC_API_HOST` (API origin without `/v1`) and `NEXT_PUBLIC_FORM_ORIGIN` (public frontend
+origin without a path) in `assets/.env.development.local`. Keep `FRONTEND_URL` in sync for email
+links and redirects. For browser signups with the development hCaptcha mock, set
+`NEXT_PUBLIC_CAPTCHA_SITE_KEY=10000000-ffff-ffff-ffff-000000000001` in the same file to use
+hCaptcha’s test widget. See [`.sample.env`](.sample.env) for the contact and support settings.
 
-- Install dependencies with `npm install --prefix ./assets`
-- Start the React development server with `npm run dev --prefix ./assets`
+### Trying the API with Postman
 
-Now you can visit [`localhost:3000`](http://localhost:3000) from your browser.
+Import the [Postman collection](./.postman_collection.json) and select a private environment.
+The collection defaults to `base_url=http://localhost:4000/v1`. Keep passwords, bearer tokens,
+and provider secrets in local environment values. Send requests individually against test data.
+The collection includes deletions, billing changes, and requests that trigger external delivery.
+
+1. Set `email` and `password` (at least eight characters). Send **Register** for a new account
+   or **Log in** for an existing one. Both save `access_token` and `user_id`. The sample
+   `captcha` works with the development mock. Duplicate signup returns `422` with an email
+   error under `error.errors.user.email`.
+2. Send **Get my profile** to save `team_id`. To switch teams, use a team ID from
+   `data.memberships`. Protected requests inherit `Authorization: Bearer {{access_token}}`.
+3. Follow the welcome link or copy its token into `confirmation_token` and send **Confirm email**.
+   **Resend confirmation** uses the signed-in account and takes no body. It returns `202` for
+   `sent` or `already_queued`, `200` for `already_verified`, or `429` with `Retry-After` when
+   throttled. The welcome email counts toward the 60-second cooldown, five sends per hour,
+   and ten per day.
+4. Send **Create form** to save `form_id`, then **Submit JSON** or **Submit multipart form**.
+   Public intake sends no bearer token. For restricted forms, set `origin` to an allowed origin.
+5. Send **List submissions** and copy the desired `data[].id` into `submission_id` before
+   reviewing or moderating it. Filter with `form`, repeated `form[]`, or `query`. An invalid
+   form filter returns `400 INVALID_FORM_FILTER`.
+
+### Checks
+
+Run `mix test` and `mix format --check-formatted` from the repository root. Use a dedicated
+test database and unset `DATABASE_URL` so the [test configuration](config/test.exs) applies.
+From `assets/`, run `pnpm test`, `pnpm lint`, `pnpm format:check`, and `pnpm typecheck`.
+For browser tests, install Chromium with `pnpm exec playwright install chromium` and run
+`pnpm test:e2e`.
 
 ## Running Your Own Instance
 
 Form Delegate is self-hosted with container images. The Phoenix API and Next.js frontend are
 published as separate images and are intended to run behind a reverse proxy such as Traefik.
 
-The runtime stack should include:
+The deployment requires the following components.
 
 - The Phoenix API container, published as `ghcr.io/mjhale/formdelegate-api`
 - The Next.js frontend container, published as `ghcr.io/mjhale/formdelegate-web`
@@ -208,22 +243,18 @@ The runtime stack should include:
 - A reverse proxy for HTTPS, routing, compression, and redirects
 - An S3-compatible object storage service for submission files
 
-Additionally, Form Delegate uses the following services:
-
-- [Akismet](https://akismet.com/) for spam detection
+The application also uses these services.
 
 - [hCaptcha](https://www.hcaptcha.com/) for serving CAPTCHAs
-
-- [Amazon S3](https://aws.amazon.com/s3/) for block storage of submission files
-
 - [Resend](https://resend.com/) for transactional email delivery
+- [Stripe](https://stripe.com/) for subscription billing and the customer portal
 
 _Note: Production domains, CORS origins, frontend URLs, and public form endpoints must match your
 own deployment. Update environment variables rather than reusing the official Form Delegate domains._
 
 ### Container Environment
 
-Set the API container environment from your Compose stack or container orchestrator:
+Set these API environment variables in your Compose stack or container orchestrator.
 
 - `DATABASE_URL`
 - `POOL_SIZE`
@@ -231,7 +262,6 @@ Set the API container environment from your Compose stack or container orchestra
 - `GUARDIAN_SECRET`
 - `RESEND_API_KEY`
 - `MAIL_FROM`
-- `AKISMET_API_KEY`
 - `HCAPTCHA_SECRET_API_KEY`
 - `AWS_ACCESS_KEY_ID`
 - `AWS_SECRET_ACCESS_KEY`
@@ -247,25 +277,22 @@ Set the API container environment from your Compose stack or container orchestra
 - `PHX_HOST`
 - `PORT`
 
-Build the frontend image with the public Next.js environment values for your deployment:
+Pass these public values to the Next.js image build.
 
 - `NEXT_PUBLIC_API_HOST`
 - `NEXT_PUBLIC_SUPPORT_TICKET_ENDPOINT`
 - `NEXT_PUBLIC_CONTACT_FORM_ENDPOINT`
 - `NEXT_PUBLIC_CAPTCHA_SITE_KEY`
-- `NEXT_PUBLIC_DEPLOYMENT_ENV`
-- `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
+- `NEXT_PUBLIC_FORM_ORIGIN` for copied form links. Set this to your public frontend origin.
+  If omitted or blank, it defaults to `https://www.formdelegate.com`.
 
 ### First Run
 
-On the server, this deployment is managed from:
-
-```bash
-cd ~/lentiira/stacks/formdelegate
-```
+These commands assume your own Compose stack with an `api` service, a `db` service and a
+`migrate` service that runs `/app/bin/migrate` under the `tools` profile.
 
 Create a `.env` file next to `compose.yaml` using `.sample.env` as the variable checklist. For the
-bundled Postgres service, `DATABASE_URL` should point at the Compose service host, for example:
+Postgres service, `DATABASE_URL` should point at the Compose service host, for example:
 
 ```bash
 DATABASE_URL=ecto://formdelegate:replace_me@db:5432/formdelegate_prod
@@ -283,45 +310,23 @@ Then start the stack:
 docker compose up -d
 ```
 
-Set up your initial data via a remote shell in the API container:
+Register and confirm the first account through the frontend. Registration creates the team,
+billing account membership, and usage counters. To grant site administration privileges, open
+a remote shell and use the confirmed account’s exact email address.
 
 ```bash
 docker compose exec api /app/bin/form_delegate remote
 ```
 
-Then run:
-
-```
-team = FormDelegate.Repo.insert!(%FormDelegate.Teams.Team{})
-```
-
-```
-FormDelegate.Repo.insert!(%FormDelegate.Accounts.User{
-  name: "Your Name",
-  email: "hello@yourname.com",
-  password_hash: Pbkdf2.hash_pwd_salt("a randomly generated password"),
-  confirmed_at: DateTime.utc_now(),
-  team: team,
-  is_admin: true
-})
+```elixir
+alias FormDelegate.{Accounts.User, Repo}
+%User{confirmed_at: %DateTime{}} = user = Repo.get_by!(User, email: "owner@example.com")
+user |> Ecto.Changeset.change(is_admin: true) |> Repo.update!()
 ```
 
-```
-FormDelegate.BillingCounts.create_billing_count(%FormDelegate.BillingCounts.BillingCount{}, %{
-  team_id: team.id
-})
-```
-
-```
-FormDelegate.Repo.insert!(%FormDelegate.Plans.Plan{
-  name: "Free",
-  limit_submissions: 100,
-  limit_forms: 5,
-  limit_storage: 1000000000,
-  # Replace with your Stripe product ID
-  stripe_product_id: ""
-})
-```
+The API uses a fallback Free plan when no database row named `Free` exists. Use the administrator
+plan requests to configure limits and Stripe product and price IDs. Team administrators can
+manage subscriptions and view usage under **Account → Billing**.
 
 ### Deployment Checklist
 
@@ -357,7 +362,7 @@ podman manifest rm ghcr.io/mjhale/formdelegate-api:latest 2>/dev/null || true
 podman manifest rm ghcr.io/mjhale/formdelegate-web:latest 2>/dev/null || true
 ```
 
-Build both architectures into local manifest lists:
+Replace the example domains, form IDs and captcha site key before building both architectures.
 
 ```bash
 podman build \
@@ -368,12 +373,11 @@ podman build \
 podman build \
   --platform linux/amd64,linux/arm64 \
   --manifest ghcr.io/mjhale/formdelegate-web:latest \
-  --build-arg NEXT_PUBLIC_API_HOST=https://api.formdelegate.com \
-  --build-arg NEXT_PUBLIC_SUPPORT_TICKET_ENDPOINT=https://www.formdelegate.com/f/ce88c8f2-f9a2-4e59-b3d5-72d69e4eb17c \
-  --build-arg NEXT_PUBLIC_CONTACT_FORM_ENDPOINT=https://www.formdelegate.com/f/7c052c73-c5e2-488c-bead-4625b6a7c8d7 \
+  --build-arg NEXT_PUBLIC_API_HOST=https://api.example.com \
+  --build-arg NEXT_PUBLIC_SUPPORT_TICKET_ENDPOINT=https://forms.example.com/f/YOUR_SUPPORT_FORM_ID \
+  --build-arg NEXT_PUBLIC_CONTACT_FORM_ENDPOINT=https://forms.example.com/f/YOUR_CONTACT_FORM_ID \
   --build-arg NEXT_PUBLIC_CAPTCHA_SITE_KEY=captcha_public_key \
-  --build-arg NEXT_PUBLIC_DEPLOYMENT_ENV=production \
-  --build-arg NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_replace_me \
+  --build-arg NEXT_PUBLIC_FORM_ORIGIN=https://forms.example.com \
   ./assets
 ```
 
@@ -416,5 +420,5 @@ to avoid Erlang JIT issues during `mix` compilation.
 
 - Official website: https://formdelegate.com
 - Phoenix Docs: https://hexdocs.pm/phoenix
-- React Docs: https://reactjs.org/docs
+- React Docs: https://react.dev/learn
 - Source: https://github.com/mjhale/formdelegate
