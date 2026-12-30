@@ -31,7 +31,6 @@ export default defineConfig({
         NEXT_PUBLIC_API_HOST: `http://127.0.0.1:${apiPort}`,
         NEXT_PUBLIC_CAPTCHA_SITE_KEY: 'test-site-key',
         NEXT_PUBLIC_CONTACT_FORM_ENDPOINT: `http://127.0.0.1:${apiPort}/forms/contact`,
-        NEXT_PUBLIC_DEPLOYMENT_ENV: 'test',
         NEXT_PUBLIC_SUPPORT_TICKET_ENDPOINT: `http://127.0.0.1:${apiPort}/forms/support`,
         WATCHPACK_POLLING: 'true',
       },
