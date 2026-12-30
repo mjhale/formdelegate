@@ -16,7 +16,7 @@ export function proxy(req: NextRequest) {
   const isProtectedRoute =
     path !== '/submissions/success' &&
     protectedRoutes.some((route) => path.startsWith(route));
-  const isPublicRoute = publicRoutes.find((route) => path.startsWith(route));
+  const isPublicRoute = publicRoutes.some((route) => path.startsWith(route));
 
   const accessToken = req.cookies.get('access_token')?.value;
   const userId = req.cookies.get('user_id')?.value;
@@ -27,12 +27,7 @@ export function proxy(req: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (
-    isPublicRoute &&
-    accessToken &&
-    userId &&
-    !req.nextUrl.pathname.startsWith('/dashboard')
-  ) {
+  if (isPublicRoute && accessToken && userId) {
     return NextResponse.redirect(new URL('/dashboard', req.nextUrl));
   }
 
