@@ -362,6 +362,47 @@
 							}
 						}
 					]
+				},
+				{
+					"name": "List deleted forms",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/teams/{{team_id}}/forms/deleted",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"description": "Find the form ID, deletion_generation and restore_deadline. A deleted form can be restored for seven days."
+					}
+				},
+				{
+					"name": "Restore form",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/teams/{{team_id}}/forms/{{form_id}}/restore",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"description": "Set form_id and replace 1 with the current deletion_generation from List deleted forms. Send it as an integer. A successful restore returns 204.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"deletion_generation\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
 				}
 			]
 		},
@@ -399,7 +440,7 @@
 								"value": "application/json"
 							}
 						],
-						"description": "The form owner must have a confirmed email. With no callback URL, expect 202 even for held submissions. List submissions to find the stored ID."
+						"description": "The form owner must have a confirmed email. Successful JSON responses return 202 even for held submissions or a custom success page. Use List submissions to find the stored ID."
 					}
 				},
 				{
@@ -440,7 +481,7 @@
 								"value": "{{origin}}"
 							}
 						],
-						"description": "The form owner must have a confirmed email. With no callback URL, expect 202 even for held submissions. List submissions to find the stored ID."
+						"description": "The form owner must have a confirmed email. Successful JSON responses return 202 even for held submissions or a custom success page. Use List submissions to find the stored ID."
 					}
 				},
 				{
@@ -469,6 +510,48 @@
 							}
 						],
 						"description": "For several forms, repeat form[] with one UUID per entry instead of using form."
+					}
+				},
+				{
+					"name": "Count inbox items",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/teams/{{team_id}}/submissions?summary=counts",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"description": "Returns review, spam and unread counts, including unread totals by form for the signed-in member."
+					}
+				},
+				{
+					"name": "List failed deliveries",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/teams/{{team_id}}/submissions?view=inbox&delivery=failed",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"description": "Use inbox, review or spam for view. Omit view to include all submissions with a failed delivery."
+					}
+				},
+				{
+					"name": "Export submissions",
+					"request": {
+						"method": "GET",
+						"url": "{{base_url}}/teams/{{team_id}}/submissions/export?form={{form_id}}&format=csv",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"description": "Download matching submissions across all pages. Change format to json for newline-delimited JSON. Remove form to export across the team."
 					}
 				},
 				{
@@ -522,6 +605,47 @@
 							}
 						],
 						"description": "Approving a held submission can trigger email and webhook delivery."
+					}
+				},
+				{
+					"name": "Mark as read",
+					"request": {
+						"method": "PUT",
+						"url": "{{base_url}}/teams/{{team_id}}/submissions/read",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"description": "Set read to false to mark unread. This changes only the signed-in member’s read status.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"ids\": [\n    \"{{submission_id}}\"\n  ],\n  \"read\": true\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Retry failed delivery",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/teams/{{team_id}}/submissions/{{submission_id}}/deliveries/{{delivery_id}}/retry",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"description": "From Get submission, set delivery_id to a data.deliveries[].id with can_retry true. Check the current destination before sending. A 202 queues another attempt using the current integration settings."
 					}
 				}
 			]
@@ -1060,7 +1184,7 @@
 					}
 				},
 				{
-					"name": "Delete form and submissions",
+					"name": "Move form to deleted forms",
 					"request": {
 						"method": "DELETE",
 						"url": "{{base_url}}/teams/{{team_id}}/forms/{{form_id}}",
@@ -1069,7 +1193,76 @@
 								"key": "Accept",
 								"value": "application/json"
 							}
-						]
+						],
+						"description": "Hides the form and its submissions for seven days before permanent cleanup. The 204 response includes X-Deletion-Generation."
+					}
+				},
+				{
+					"name": "Purge deleted form",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/teams/{{team_id}}/forms/{{form_id}}/purge",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"description": "Irreversible. Team admins only. Check form_id and replace 1 with the current deletion_generation from List deleted forms. A 202 ends the restore window and queues permanent cleanup.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"deletion_generation\": 1\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
+					}
+				},
+				{
+					"name": "Delete submission",
+					"request": {
+						"method": "DELETE",
+						"url": "{{base_url}}/teams/{{team_id}}/submissions/{{submission_id}}",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"description": "Check submission_id before sending. Submission deletion has no restore endpoint."
+					}
+				},
+				{
+					"name": "Bulk delete submissions",
+					"request": {
+						"method": "POST",
+						"url": "{{base_url}}/teams/{{team_id}}/submissions/bulk-delete",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"description": "Supply up to 100 submission IDs for the selected team. This cannot be undone. The response reports the number deleted.",
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"ids\": [\n    \"{{submission_id}}\"\n  ]\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						}
 					}
 				},
 				{
@@ -1190,6 +1383,11 @@
 		},
 		{
 			"key": "submission_id",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "delivery_id",
 			"value": "",
 			"type": "string"
 		},
