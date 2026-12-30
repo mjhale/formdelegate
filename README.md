@@ -227,8 +227,29 @@ The collection includes deletions, billing changes, and requests that trigger ex
 4. Send **Create form** to save `form_id`, then **Submit JSON** or **Submit multipart form**.
    Public intake sends no bearer token. For restricted forms, set `origin` to an allowed origin.
 5. Send **List submissions** and copy the desired `data[].id` into `submission_id` before
-   reviewing or moderating it. Filter with `form`, repeated `form[]`, or `query`. An invalid
-   form filter returns `400 INVALID_FORM_FILTER`.
+   reviewing or moderating it. **Mark as read** affects only the signed-in member. Set
+   `read` to `false` in the request to mark it unread again.
+
+#### Filtering, export and retries
+
+Filter submissions by `view` (`inbox`, `review`, or `spam`), `delivery=failed`, `query`, or
+`form`. For multiple forms, repeat `form[]` with one UUID per entry. An invalid form filter
+returns `400 INVALID_FORM_FILTER`. **Export submissions** applies the same filters across all
+pages. Use `format=csv` for CSV or `format=json` for newline-delimited JSON.
+
+To retry a failure, use **Get submission** and find an entry in `data.deliveries` with
+`can_retry: true`. Check the current destination, copy the entry’s `id` to `delivery_id`,
+and send **Retry failed delivery**. A `202` means the retry was queued.
+
+#### Deletion and recovery
+
+Deleting a form hides it and its submissions for seven days. To recover it, send **List
+deleted forms**, set `form_id` and replace the example `deletion_generation` in **Restore
+form** with the integer from that row before `restore_deadline`. Team administrators can
+use **Purge deleted form** to end the recovery period immediately and queue permanent cleanup.
+
+Individual and bulk submission deletions have no restore window. **Bulk delete submissions**
+accepts up to 100 IDs at a time.
 
 ### Checks
 
@@ -294,10 +315,10 @@ Pass these public values to the Next.js image build.
 - `NEXT_PUBLIC_FORM_ORIGIN` for copied form links. Set this to your public frontend origin.
   If omitted or blank, it defaults to `https://www.formdelegate.com`.
 
-Server-side frontend requests use `INTERNAL_API_HOST` at runtime. The web image
-defaults to `http://formdelegate-api-1:4000` on the production Docker network.
-Override it when the API has a different internal address. Outside the image,
-the frontend falls back to `NEXT_PUBLIC_API_HOST`.
+The web image defaults `INTERNAL_API_HOST` to `http://formdelegate-api-1:4000`. If your API
+has a different internal address, pass it as a build argument so the `/f/:form_id` rewrite
+points to the correct host. The image also uses this value for server-side requests at
+runtime. Outside the image, the frontend falls back to `NEXT_PUBLIC_API_HOST`.
 
 ### First Run
 
