@@ -70,10 +70,6 @@ defmodule FormDelegate.Factory do
     }
   end
 
-  def make_admin(user) do
-    %{user | is_admin: true}
-  end
-
   def set_password(user, password) do
     user
     |> User.registration_changeset(%{"password" => password})

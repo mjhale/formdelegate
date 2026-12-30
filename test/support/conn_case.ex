@@ -49,18 +49,10 @@ defmodule FormDelegateWeb.ConnCase do
 
     user =
       cond do
-        tags[:as_admin] ->
-          Factory.build(:user, is_admin: true)
-          |> Factory.set_password(Factory.valid_user_password())
-
         tags[:as_inserted_admin] ->
           Factory.build(:user, is_admin: true)
           |> Factory.set_password(Factory.valid_user_password())
           |> Factory.insert()
-
-        tags[:as_user] ->
-          Factory.build(:user, is_admin: false)
-          |> Factory.set_password(Factory.valid_user_password())
 
         tags[:as_inserted_user] ->
           Factory.build(:user)
@@ -115,8 +107,6 @@ defmodule FormDelegateWeb.ConnCase do
   end
 
   defp ensure_membership_exists(nil), do: nil
-
-  defp ensure_membership_exists(%{id: user_id}) when is_nil(user_id), do: nil
 
   defp ensure_membership_exists(%{id: user_id}) do
     case Repo.one(from m in Membership, where: m.user_id == ^user_id, limit: 1) do
