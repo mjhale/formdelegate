@@ -29,6 +29,7 @@ export default defineConfig({
       env: {
         NEXT_DIST_DIR: '.next/e2e',
         NEXT_PUBLIC_API_HOST: `http://127.0.0.1:${apiPort}`,
+        NEXT_PUBLIC_FORM_ORIGIN: process.env.NEXT_PUBLIC_FORM_ORIGIN || '',
         NEXT_PUBLIC_CAPTCHA_SITE_KEY: 'test-site-key',
         NEXT_PUBLIC_CONTACT_FORM_ENDPOINT: `http://127.0.0.1:${apiPort}/forms/contact`,
         NEXT_PUBLIC_SUPPORT_TICKET_ENDPOINT: `http://127.0.0.1:${apiPort}/forms/support`,
