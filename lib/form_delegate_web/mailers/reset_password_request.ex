@@ -11,7 +11,7 @@ defmodule FormDelegateWeb.Mailers.ResetPasswordRequest do
     |> assign(:user, user)
     |> assign(
       :reset_password_frontend_url,
-      "#{frontend_url()}/reset?token=#{user.reset_password_token}"
+      "#{frontend_url()}/reset-password?token=#{user.reset_password_token}"
     )
     |> render(:reset_password)
   end
