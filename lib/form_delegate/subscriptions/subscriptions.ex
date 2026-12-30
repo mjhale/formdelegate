@@ -5,23 +5,11 @@ defmodule FormDelegate.Subscriptions do
 
   import Ecto.Query, warn: false
 
-  require Logger
-
   alias FormDelegate.Repo
   alias FormDelegate.Subscriptions.Subscription
   alias FormDelegate.Teams.Team
 
   @active_statuses ["active", "trialing"]
-
-  @doc """
-  Returns the list of subscriptions.
-  ## Examples
-      iex> list_subscriptions()
-      [%Subscription{}, ...]
-  """
-  def list_subscriptions do
-    Repo.all(Subscription)
-  end
 
   @doc """
   Gets a single subscription.
@@ -93,10 +81,6 @@ defmodule FormDelegate.Subscriptions do
     |> Repo.preload([:plan, :team])
   end
 
-  def active_statuses, do: @active_statuses
-
-  def active_subscription_status?(status), do: status in @active_statuses
-
   def get_active_subscription_for_team(%Team{id: team_id}) do
     Repo.one(
       from s in Subscription,
@@ -123,21 +107,5 @@ defmodule FormDelegate.Subscriptions do
     %Subscription{}
     |> Subscription.changeset(attrs)
     |> Repo.insert()
-  end
-
-  @doc """
-  Deletes a Subscription.
-
-  ## Examples
-
-      iex> delete_subscription(subscription)
-      {:ok, %Subscription{}}
-
-      iex> delete_subscription(subscription)
-      {:error, %Ecto.Changeset{}}
-
-  """
-  def delete_subscription(%Subscription{} = subscription) do
-    Repo.delete(subscription)
   end
 end

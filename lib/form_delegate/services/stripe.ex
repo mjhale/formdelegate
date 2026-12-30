@@ -1,6 +1,5 @@
 defmodule FormDelegate.Services.Stripe do
   @callback create_customer(map()) :: {:ok, map()} | {:error, any()}
-  @callback delete_customer(String.t()) :: {:ok, map()} | {:error, any()}
   @callback create_checkout_session(map()) :: {:ok, map()} | {:error, any()}
   @callback create_billing_portal_session(map()) :: {:ok, map()} | {:error, any()}
   @callback retrieve_subscription(String.t()) :: {:ok, map()} | {:error, any()}
@@ -12,9 +11,6 @@ defmodule FormDelegate.Services.Stripe.Impl do
 
   @impl true
   def create_customer(params), do: Stripe.Customer.create(params)
-
-  @impl true
-  def delete_customer(id), do: Stripe.Customer.delete(id)
 
   @impl true
   def create_checkout_session(params), do: Stripe.Checkout.Session.create(params)
@@ -35,11 +31,6 @@ defmodule FormDelegate.Services.Stripe.Mock do
   @impl true
   def create_customer(_params) do
     {:ok, %Stripe.Customer{id: "cus_mock123"}}
-  end
-
-  @impl true
-  def delete_customer(_id) do
-    {:ok, %{deleted: true}}
   end
 
   @impl true

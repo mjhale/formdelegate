@@ -4,7 +4,6 @@ defmodule FormDelegateWeb.StripeController do
   plug FormDelegateWeb.Plugs.LoadCurrentTeam
 
   require Logger
-  require IEx
   require Protocol
 
   alias FormDelegate.Accounts.User
