@@ -44,10 +44,6 @@ defmodule FormDelegate.Accounts.User do
 
   @confirmation_token_lifetime 5 * 86_400
 
-  @doc "Seconds a confirmation token remains valid after `confirmation_sent_at`."
-  @spec confirmation_token_lifetime() :: pos_integer()
-  def confirmation_token_lifetime, do: @confirmation_token_lifetime
-
   @doc "Seconds until the confirmation token expires; zero when missing or expired."
   @spec confirmation_token_remaining(t(), DateTime.t()) :: non_neg_integer()
   def confirmation_token_remaining(user, now \\ DateTime.utc_now())
@@ -78,15 +74,6 @@ defmodule FormDelegate.Accounts.User do
     |> validate_required([:password])
     |> validate_length(:password, min: 8)
     |> put_password_hash()
-    |> put_confirmation_token()
-    |> put_confirmation_sent_at()
-  end
-
-  @doc false
-  def new_confirmation_changeset(%User{} = user) do
-    # @TODO: Set confirmation_sent_at on mailer action
-    user
-    |> change()
     |> put_confirmation_token()
     |> put_confirmation_sent_at()
   end

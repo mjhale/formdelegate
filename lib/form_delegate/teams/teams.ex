@@ -8,24 +8,6 @@ defmodule FormDelegate.Teams do
   alias FormDelegate.Teams.{Team, TeamInvitation}
 
   @doc """
-  Creates a team.
-
-  ## Examples
-
-      iex> create_team(%{field: value})
-      {:ok, %Team{}}
-
-      iex> create_team(%{field: bad_value})
-      {:error, %Ecto.Changeset{}}
-
-  """
-  def create_team(attrs \\ %{}) do
-    %Team{}
-    |> Team.changeset(attrs)
-    |> Repo.insert()
-  end
-
-  @doc """
   Returns the list of teams.
 
   ## Examples
@@ -36,12 +18,6 @@ defmodule FormDelegate.Teams do
   """
   def list_teams do
     Team |> order_by(:id) |> Repo.all()
-  end
-
-  def get_team!(id) do
-    Team
-    |> Repo.get!(id)
-    |> Repo.preload(team_preloads())
   end
 
   def get_team_for_user(%User{is_admin: true}, id) do

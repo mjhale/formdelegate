@@ -13,24 +13,6 @@ defmodule FormDelegate.Forms do
   alias FormDelegate.Teams.Team
 
   @doc """
-  Returns the list of forms.
-
-  ## Examples
-
-      iex> list_forms_of_user(user)
-      [%Form{}, ...]
-
-  """
-  def list_forms_of_user(%User{} = user) do
-    Repo.all(
-      from f in Form,
-        where: f.user_id == ^user.id,
-        preload: [:webhook_integrations, email_integrations: [:email_integration_recipients]],
-        order_by: f.inserted_at
-    )
-  end
-
-  @doc """
   Returns the list of forms belonging to a team.
 
   ## Examples
@@ -162,19 +144,6 @@ defmodule FormDelegate.Forms do
   """
   def delete_form(%Form{} = form) do
     Repo.delete(form)
-  end
-
-  @doc """
-  Returns an `%Ecto.Changeset{}` for tracking form changes.
-
-  ## Examples
-
-      iex> change_form(form)
-      %Ecto.Changeset{source: %Form{}}
-
-  """
-  def change_form(%Form{} = form) do
-    Form.changeset(form, %{})
   end
 
   defp cast_webhooks(changeset) do

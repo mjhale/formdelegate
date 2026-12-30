@@ -18,13 +18,9 @@ defmodule FormDelegate.SubmissionsTest do
     insert(:submission, form: form, inserted_at: now)
     insert(:submission)
 
-    for activity <- [
-          Submissions.get_submission_activity_of_user(form.user),
-          Submissions.get_submission_activity_of_team(form.team)
-        ] do
-      assert %{submission_count: 1} = Enum.find(activity, &(&1.day == today))
-      assert length(activity) == 366
-    end
+    activity = Submissions.get_submission_activity_of_team(form.team)
+    assert %{submission_count: 1} = Enum.find(activity, &(&1.day == today))
+    assert length(activity) == 366
   end
 
   test "increments the correct form once for each persisted submission" do

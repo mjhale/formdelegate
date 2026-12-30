@@ -6,37 +6,10 @@ defmodule FormDelegate.Submissions do
   import Ecto.Query, warn: false
 
   alias Ecto.{Changeset, Multi}
-  alias FormDelegate.Accounts.User
   alias FormDelegate.Forms.Form
   alias FormDelegate.Submissions.{FlaggedType, Submission}
   alias FormDelegate.Repo
   alias FormDelegate.Teams.Team
-
-  @doc """
-  Returns a paginated list of submissions for a user.
-
-  ## Examples
-
-      iex> list_submissions_of_user(user, params)
-      [%Submission{}, ...]
-
-  """
-  def list_submissions_of_user(%User{} = user, params) do
-    query =
-      from s in Submission,
-        inner_join: form in Form,
-        on: form.user_id == ^user.id and form.id == s.form_id,
-        order_by: [desc: s.inserted_at],
-        preload: [
-          :attachments,
-          :flagged_type,
-          form:
-            {form, [:webhook_integrations, email_integrations: [:email_integration_recipients]]}
-        ]
-
-    query
-    |> Repo.paginate(params)
-  end
 
   @doc """
   Returns a paginated list of submissions for a team.
@@ -61,50 +34,6 @@ defmodule FormDelegate.Submissions do
 
       {:ok, page}
     end
-  end
-
-  @doc """
-  Returns a paginated list of submissions from a search.
-
-  @TODO: Allow searches of particular forms.
-
-  ## Examples
-
-      iex> list_search_submissions_of_user(user, params)
-      [%Submission{}, ...]
-
-  """
-  def list_search_submissions_of_user(%User{} = user, params) do
-    query =
-      from s in Submission,
-        inner_join: form in Form,
-        on: form.user_id == ^user.id and form.id == s.form_id,
-        where:
-          ilike(s.sender, ^"%#{params["query"]}%") or
-            fragment("?::text ilike ?", s.fields, ^"%#{params["query"]}%"),
-        order_by: [desc: s.inserted_at],
-        preload: [
-          :attachments,
-          :flagged_type,
-          form:
-            {form, [:webhook_integrations, email_integrations: [:email_integration_recipients]]}
-        ]
-
-    query
-    |> Repo.paginate(params)
-  end
-
-  @doc """
-  Returns a paginated list of matching submissions for a team.
-
-  ## Examples
-
-      iex> list_search_submissions_of_team(team, params)
-      {:ok, %Scrivener.Page{entries: [%Submission{}, ...]}}
-
-  """
-  def list_search_submissions_of_team(%Team{} = team, params) do
-    list_submissions_of_team(team, params)
   end
 
   defp team_submissions_query(%Team{} = team) do
@@ -171,35 +100,6 @@ defmodule FormDelegate.Submissions do
   end
 
   defp cast_form_filter_ids(_form_ids), do: {:error, :invalid_form_filter}
-
-  @doc """
-  Returns the daily count of recent submission activity of a user for past 365 days.
-
-  ## Examples
-
-      iex> get_submission_activity_of_user(user)
-      [%{day, count}, ...]
-
-  """
-  def get_submission_activity_of_user(%User{} = user) do
-    query =
-      from s in Submission,
-        inner_join: form in Form,
-        on: form.user_id == ^user.id and form.id == s.form_id,
-        right_join:
-          day in fragment(
-            "SELECT generate_series((CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date - INTERVAL '365 days', (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date, '1 day') :: date AS d"
-          ),
-        on: day.d == fragment("(? AT TIME ZONE 'UTC')::date", s.inserted_at),
-        group_by: day.d,
-        order_by: day.d,
-        select: %{
-          day: fragment("date(?)", day.d),
-          submission_count: count(s.id)
-        }
-
-    Repo.all(query)
-  end
 
   @doc """
   Returns the daily count of recent submission activity for a team for past 365 days.
