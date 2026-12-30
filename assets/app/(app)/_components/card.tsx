@@ -58,20 +58,3 @@ export function CardDescription({
     />
   );
 }
-
-// A labelled row inside a card: the label and hint on the left, the value or
-// action on the right. Rows after the first get a hairline above.
-export function CardRow({
-  className,
-  ...props
-}: ComponentPropsWithoutRef<'div'>) {
-  return (
-    <div
-      className={clsx(
-        'flex flex-wrap items-center gap-x-6 gap-y-2.5 px-5 py-4 [&+&]:border-t [&+&]:border-fd-line',
-        className
-      )}
-      {...props}
-    />
-  );
-}
