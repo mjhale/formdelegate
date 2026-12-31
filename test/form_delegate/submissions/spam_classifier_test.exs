@@ -91,6 +91,59 @@ defmodule FormDelegate.Submissions.SpamClassifierTest do
              SpamClassifier.classify(%Submission{body: body, fields: %{"message" => body}})
   end
 
+  test "multiple descriptions of the same pitch do not inflate a review into spam" do
+    pitch = "Try our demo and claim your free trial today https://demo.example/info"
+
+    submission = %Submission{fields: %{"subject" => pitch, "message" => pitch <> "!"}}
+
+    assert %{status: :review, assessment: %{"score" => 3, "reasons" => ["unsolicited_outreach"]}} =
+             SpamClassifier.classify(submission)
+
+    assert %{status: :review, assessment: %{"reasons" => ["suspicious_download"]}} =
+             classify(
+               "Install the downloader at https://file.example/start and enter your password to download the complete catalog."
+             )
+  end
+
+  test "unrelated fields cannot be assembled into a pitch" do
+    submission = %Submission{
+      fields: %{
+        "job" => "Get paid $99,000 per year",
+        "hobby" => "watching videos",
+        "subject" => "Can I get a free trial?",
+        "feedback" => "Reply YES"
+      }
+    }
+
+    assert %{status: :accepted} = SpamClassifier.classify(submission)
+  end
+
+  test "a subject restating the pitch or download instructions contributes no extra weight" do
+    for {subject, body, reason} <- [
+          {"Buy now!", "We help retailers. Start your free trial at https://trial.example/signup",
+           "unsolicited_outreach"},
+          {"Enter your password",
+           "Install the downloader at https://files.example/app and enter your password.",
+           "suspicious_download"}
+        ] do
+      submission = %Submission{fields: %{"subject" => subject, "message" => body}}
+
+      assert %{status: :review, assessment: %{"score" => 3, "reasons" => [^reason]}} =
+               SpamClassifier.classify(submission)
+    end
+  end
+
+  test "a matching campaign and an independent earnings signal are both explained" do
+    offer = %Submission{
+      body: "Earn $8,000,000 a month reading articles online https://demo.example/rewards"
+    }
+
+    assert %{status: :spam, assessment: %{"score" => 6, "reasons" => reasons}} =
+             SpamClassifier.classify(offer, %{feedback: :campaign})
+
+    assert Enum.sort(reasons) == ["similar_spam_campaign", "unrealistic_earnings"]
+  end
+
   test "fingerprints are stable across field order and whitespace but distinguish content" do
     a = %Submission{body: " Hello  WORLD ", fields: %{"a" => "One", "b" => "Two"}}
     b = %Submission{body: "hello world", fields: %{"b" => "two", "a" => "one"}}

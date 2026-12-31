@@ -3,26 +3,23 @@ defmodule FormDelegate.Submissions.SpamClassifier do
   Versioned, local-only heuristics. Scores are rule weights, not probabilities.
   Weak signals and incomplete inspection require review; no content is discarded.
   """
+  alias FormDelegate.Submissions.Solicitation
+
   @version "builtin-v2"
   @max_bytes 32_768
-  @solicitation ~r/\b(?:buy (?:now|cheap)|guaranteed (?:profit|returns?|income)|double your (?:money|bitcoin)|claim your (?:prize|winnings)|earn money (?:fast|online)|seo (?:services|backlinks)|cheap (?:viagra|cialis))\b/u
-  @credentials ~r/\b(?:send|enter|confirm|verify) (?:us |your )?(?:password|seed phrase|private key|credit card number)\b/u
   @urls ~r/(?:https?:\/\/|www\.)[^\s<>]+/u
 
   def classify(submission, signals \\ %{}, mode \\ :balanced) do
-    {text, incomplete?} = inspectable_text(submission)
-    urls = length(Regex.scan(@urls, text))
+    {fields, incomplete?} = inspectable_fields(submission)
     feedback = Map.get(signals, :feedback)
 
     reasons =
       []
       |> add(incomplete?, "inspection_limit", 0)
-      |> add(text == "" and not incomplete?, "empty_content", 0)
+      |> add(fields == [] and not incomplete?, "empty_content", 0)
       |> add(feedback == :exact, "manual_spam_match", 3)
       |> add(feedback == :campaign, "similar_spam_campaign", 3)
-      |> add(Regex.match?(@solicitation, text), "commercial_solicitation", 3)
-      |> add(Regex.match?(@credentials, text), "credential_request", 3)
-      |> add(urls >= 4, "many_links", 3)
+      |> content_reasons(fields)
       |> add(Map.get(signals, :duplicates, 0) >= 2, "repeated_content", 0)
       |> add(Map.get(signals, :recent_from_ip, 0) >= 10, "submission_burst", 0)
 
@@ -56,6 +53,17 @@ defmodule FormDelegate.Submissions.SpamClassifier do
   defp decision(_, _, _, []), do: :accepted
   defp decision(_, _, _, _), do: :review
 
+  # Each field needs its own context. Repetition within or across fields
+  # cannot turn a single reason into two independent signals.
+  defp content_reasons(reasons, fields) do
+    links = length(Regex.scan(@urls, Enum.join(fields, "\n")))
+
+    fields
+    |> Solicitation.reasons()
+    |> Enum.reduce(reasons, fn code, acc -> add(acc, true, code, 3) end)
+    |> add(links >= 4, "many_links", 3)
+  end
+
   # Hash the complete canonical content, not just the inspected prefix. Field names
   # are included so structurally different forms do not collapse into one message.
   def fingerprint(submission) do
@@ -73,7 +81,7 @@ defmodule FormDelegate.Submissions.SpamClassifier do
     |> Base.encode16(case: :lower)
   end
 
-  defp inspectable_text(submission) do
+  defp inspectable_fields(submission) do
     # Intake fields are authoritative; database preview defaults ("Anonymous")
     # must not turn a blank submission into legitimate content.
     fields = submission.fields || %{}
@@ -87,12 +95,11 @@ defmodule FormDelegate.Submissions.SpamClassifier do
       end)
 
     # Never feed unbounded strings to Unicode normalization or regexes.
-    values = Enum.filter(values, &(is_binary(&1) and byte_size(&1) <= @max_bytes))
-
     if raw_bytes > @max_bytes do
-      {"", true}
+      {[], true}
     else
-      {values |> Enum.map(&normalize/1) |> Enum.uniq() |> Enum.sort() |> Enum.join("\n"), false}
+      {values |> Enum.map(&normalize/1) |> Enum.reject(&(&1 == "")) |> Enum.uniq() |> Enum.sort(),
+       false}
     end
   end
 
