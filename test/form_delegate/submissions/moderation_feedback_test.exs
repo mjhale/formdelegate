@@ -55,10 +55,51 @@ defmodule FormDelegate.Submissions.ModerationFeedbackTest do
     assert classify(form, @variant, "new").moderation_status == :accepted
   end
 
-  test "deleted submissions do not contribute feedback", %{form: form} do
+  test "only the same form can learn a distinctive campaign, without leaking prior data", %{
+    form: form
+  } do
+    source = classify(form, @pitch)
+    review(source, :spam)
+    sibling = insert(:form, user: form.user, team: form.team)
+    assert classify(sibling, @variant, "other").moderation_status == :accepted
+
+    result = classify(form, @variant, "other")
+    assert result.moderation_status == :review
+
+    assert Map.keys(result.spam_assessment) |> Enum.sort() ==
+             ~w(decision engine mode reasons score)
+
+    assert result.spam_assessment["reasons"] == ["similar_spam_campaign"]
+    assert is_nil(result.integrations_enqueued_at)
+
+    review(result, :approved)
+    assert classify(form, @variant, "third").moderation_status == :accepted
+    review(source, :approved)
+    assert classify(form, @pitch).moderation_status == :accepted
+  end
+
+  test "deleted submissions contribute neither exact nor campaign feedback", %{form: form} do
     reviewed = classify(form, @pitch) |> review(:spam)
     reviewed |> change(deleted_at: DateTime.utc_now()) |> Repo.update!()
     assert classify(form, @pitch).moderation_status == :accepted
+    assert classify(form, @variant, "other").moderation_status == :accepted
+  end
+
+  test "short reviews do not crowd meaningful campaign evidence out of the comparison", %{
+    form: form
+  } do
+    classify(form, @pitch) |> review(:spam)
+
+    insert_list(45, :submission,
+      form: form,
+      body: "Thanks, call me.",
+      moderation_status: :approved,
+      reviewed_at: DateTime.utc_now(),
+      reviewed_by_id: form.user_id
+    )
+
+    assert classify(form, @variant, "new").moderation_status == :review
+    assert classify(form, @pitch).spam_assessment["reasons"] == ["manual_spam_match"]
   end
 
   test "approvals suppress learned evidence without overriding independent risk signals", %{

@@ -19,6 +19,7 @@ defmodule FormDelegate.Submissions.SpamClassifier do
       |> add(incomplete?, "inspection_limit", 0)
       |> add(text == "" and not incomplete?, "empty_content", 0)
       |> add(feedback == :exact, "manual_spam_match", 3)
+      |> add(feedback == :campaign, "similar_spam_campaign", 3)
       |> add(Regex.match?(@solicitation, text), "commercial_solicitation", 3)
       |> add(Regex.match?(@credentials, text), "credential_request", 3)
       |> add(urls >= 4, "many_links", 3)
@@ -100,7 +101,8 @@ defmodule FormDelegate.Submissions.SpamClassifier do
 
   defp fingerprint_value(value), do: normalize(value)
 
-  defp normalize(value) when is_binary(value) do
+  @doc false
+  def normalize(value) when is_binary(value) do
     value
     |> String.normalize(:nfkc)
     |> String.downcase()
@@ -109,7 +111,7 @@ defmodule FormDelegate.Submissions.SpamClassifier do
     |> String.trim()
   end
 
-  defp normalize(_), do: ""
+  def normalize(_), do: ""
   defp add(reasons, true, code, weight), do: reasons ++ [%{code: code, weight: weight}]
   defp add(reasons, false, _, _), do: reasons
 end
