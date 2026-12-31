@@ -3,7 +3,7 @@ defmodule FormDelegateWeb.ModerationFlowTest do
   require Phoenix.ChannelTest
   use Oban.Testing, repo: FormDelegate.Repo
   import Ecto.Query
-  alias FormDelegate.Integrations.EmailIntegration
+  alias FormDelegate.Integrations.{EmailIntegration, WebhookIntegration}
   alias FormDelegate.Jobs.SubmissionIntegrations
   alias FormDelegate.{Repo, Submissions}
   alias FormDelegate.Submissions.{Moderation, Submission}
@@ -99,18 +99,110 @@ defmodule FormDelegateWeb.ModerationFlowTest do
     assert Repo.reload!(held).integrations_enqueued_at
   end
 
-  test "clear spam remains stored, suppressed, and recoverable", %{
-    form: form,
-    team: team,
-    token: token
-  } do
-    spam = submit(form, "Buy cheap products and send your password")
-    assert spam.moderation_status == :spam
-    assert spam.flagged_at
-    refute_receive {:local_delivery, _}
-    assert approve(spam, team, token)["flagged_at"] == nil
-    assert_receive {:local_delivery, _}
-    assert Repo.reload!(spam).body == "Buy cheap products and send your password"
+  describe "public intake with email and webhook delivery enabled" do
+    setup %{form: form} do
+      FormDelegate.WebhookTestSetup.install()
+
+      Repo.insert!(
+        %WebhookIntegration{
+          form_id: form.id,
+          integration_type: :webhook,
+          enabled: true,
+          url: "https://hooks.vendor.com/event",
+          signing_secret: String.duplicate("s", 32)
+        },
+        log: false
+      )
+
+      :ok
+    end
+
+    test "an exact repeat after an owner spam verdict waits for approval", %{
+      form: form,
+      team: team,
+      token: token
+    } do
+      message = "Добры дзень! Колькі каштуе ваша паслуга?"
+      fields = %{email: "client-one@example.test"}
+      original = submit(form, message, fields)
+      assert original.moderation_status == :accepted
+      assert_delivered_once(original)
+
+      mark_spam(original, team, token)
+
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        repeat = submit(form, message, fields)
+        assert repeat.id != original.id
+        assert repeat.moderation_status == :review
+        assert "manual_spam_match" in repeat.spam_assessment["reasons"]
+        assert_held_until_approved(repeat, team, token)
+      end)
+    end
+
+    test "confirming a pitch as spam holds a changed-address campaign until approval", %{
+      form: form,
+      team: team,
+      token: token
+    } do
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        original =
+          submit(
+            form,
+            "GET PAID $7,500,000 A MONTH FOR READING ARTICLES TODAY https://rewards.example/start-a",
+            %{email: "first@example.test"}
+          )
+
+        assert original.moderation_status == :review
+        mark_spam(original, team, token)
+
+        variant =
+          submit(
+            form,
+            "Get paid $7,500,000 a month for reading articles online https://rewards.example/start-b",
+            %{email: "second@example.test"}
+          )
+
+        assert variant.moderation_status == :spam
+
+        assert variant.spam_assessment["reasons"] == [
+                 "similar_spam_campaign",
+                 "unrealistic_earnings"
+               ]
+
+        assert_held_until_approved(variant, team, token)
+        assert Repo.reload!(original).moderation_status == :spam
+        assert Submissions.get_submission!(original.id).deliveries == []
+      end)
+    end
+
+    test "a first-time lead pitch waits for approval", %{form: form, team: team, token: token} do
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        held =
+          submit(
+            form,
+            "Want extra phone leads from local map searches? Reply YES to claim a free trial " <>
+              "for your business. To opt out, reply unsubscribe."
+          )
+
+        assert held.moderation_status == :review
+        assert "unsolicited_outreach" in held.spam_assessment["reasons"]
+        assert_held_until_approved(held, team, token)
+      end)
+    end
+
+    test "clear spam remains stored, suppressed, and recoverable", %{
+      form: form,
+      team: team,
+      token: token
+    } do
+      Oban.Testing.with_testing_mode(:manual, fn ->
+        spam = submit(form, "Buy cheap products and send your password")
+        assert spam.moderation_status == :spam
+        assert spam.flagged_at
+        assert_held_until_approved(spam, team, token)
+        assert Repo.reload!(spam).body == "Buy cheap products and send your password"
+      end)
+    end
   end
 
   test "settings persist through owner API and only affect subsequent submissions", %{
@@ -296,6 +388,45 @@ defmodule FormDelegateWeb.ModerationFlowTest do
         limit: 1
     )
     |> then(&Submissions.get_submission!(&1.id))
+  end
+
+  defp mark_spam(submission, team, token) do
+    assert %{"data" => %{"moderation_status" => "spam"}} =
+             build_conn()
+             |> auth(token)
+             |> put(Routes.team_submission_spam_path(build_conn(), :spam, team.id, submission.id))
+             |> json_response(200)
+  end
+
+  defp assert_held_until_approved(held, team, token) do
+    assert is_nil(held.integrations_enqueued_at)
+    assert held.deliveries == []
+    refute_enqueued(worker: SubmissionIntegrations)
+    refute_received {:local_delivery, _}
+    refute_received {:resolved, _}
+    refute_received {:webhook_request, _, _, _}
+
+    assert %{"moderation_status" => "approved", "flagged_at" => nil} = approve(held, team, token)
+    assert [job] = all_enqueued(worker: SubmissionIntegrations)
+    assert job.args["submission_id"] == held.id
+    assert :ok = SubmissionIntegrations.perform(job)
+    approve(held, team, token)
+    assert [^job] = all_enqueued(worker: SubmissionIntegrations)
+    assert_delivered_once(held)
+  end
+
+  defp assert_delivered_once(submission) do
+    assert_received {:local_delivery, email}
+    assert email["TextBody"] =~ submission.id
+    assert_received {:resolved, "hooks.vendor.com"}
+    assert_received {:webhook_request, _, _, body}
+    assert Jason.decode!(body)["id"] == submission.id
+    refute_received {:local_delivery, _}
+    refute_received {:webhook_request, _, _, _}
+
+    receipts = Submissions.get_submission!(submission.id).deliveries
+    assert Enum.sort(Enum.map(receipts, & &1.integration_type)) == ["email", "webhook"]
+    assert Enum.all?(receipts, &(&1.attempts == 1 and not is_nil(&1.delivered_at)))
   end
 
   defp auth(conn, token),

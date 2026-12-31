@@ -1,0 +1,368 @@
+{
+  "description": "Synthetic cases for Form Delegate Balanced mode. All messages, names, addresses, and URLs are invented. Each case starts in isolation. These targets are suggestions, not production labels.",
+  "usage": "Prior timestamps are rounded seconds before the candidate arrives. Set the recorded manual state before classifying the candidate. A prior review time of null means no human verdict. Test candidate fields as submitted, using name as sender and message as body. Do not fetch URLs.",
+  "baseline": {
+    "commit": "649e5ff",
+    "engine": "builtin-v1",
+    "mode": "balanced",
+    "observed_for_every_candidate": {
+      "decision": "accepted",
+      "score": 0,
+      "reasons": []
+    },
+    "observation": "All 17 candidates reached Inbox through the local public submission endpoint with a disposable database. Six cases are proposed holds. Eleven should continue reaching Inbox."
+  },
+  "cases": [
+    {
+      "id": "exact_repeat_after_manual_spam",
+      "prior": {
+        "form": "contact",
+        "received_seconds_before": 150684,
+        "fields": {
+          "name": "Case A",
+          "email": "client-one@example.test",
+          "submit": "Send",
+          "message": "Добры дзень! Колькі каштуе ваша паслуга?"
+        },
+        "moderation_status": "spam",
+        "reviewed_seconds_before": 556,
+        "manual_verdict": "spam"
+      },
+      "candidate": {
+        "form": "contact",
+        "fields": {
+          "name": "Case A",
+          "email": "client-one@example.test",
+          "submit": "Send",
+          "message": "Добры дзень! Колькі каштуе ваша паслуга?"
+        }
+      },
+      "suggested_status": [
+        "review"
+      ]
+    },
+    {
+      "id": "new_pricing_question",
+      "prior": null,
+      "candidate": {
+        "form": "contact",
+        "fields": {
+          "name": "Case A",
+          "email": "client-one@example.test",
+          "submit": "Send",
+          "message": "Добры дзень! Колькі каштуе ваша паслуга?"
+        }
+      },
+      "suggested_status": [
+        "accepted"
+      ]
+    },
+    {
+      "id": "different_email_same_short_question",
+      "prior": {
+        "form": "contact",
+        "received_seconds_before": 150684,
+        "fields": {
+          "name": "Case A",
+          "email": "client-one@example.test",
+          "submit": "Send",
+          "message": "Добры дзень! Колькі каштуе ваша паслуга?"
+        },
+        "moderation_status": "spam",
+        "reviewed_seconds_before": 556,
+        "manual_verdict": "spam"
+      },
+      "candidate": {
+        "form": "contact",
+        "fields": {
+          "name": "Case A",
+          "email": "client-two@example.test",
+          "submit": "Send",
+          "message": "Добры дзень! Колькі каштуе ваша паслуга?"
+        }
+      },
+      "suggested_status": [
+        "accepted"
+      ]
+    },
+    {
+      "id": "different_form",
+      "prior": {
+        "form": "contact",
+        "received_seconds_before": 150684,
+        "fields": {
+          "name": "Case A",
+          "email": "client-one@example.test",
+          "submit": "Send",
+          "message": "Добры дзень! Колькі каштуе ваша паслуга?"
+        },
+        "moderation_status": "spam",
+        "reviewed_seconds_before": 556,
+        "manual_verdict": "spam"
+      },
+      "candidate": {
+        "form": "other",
+        "fields": {
+          "name": "Case A",
+          "email": "client-one@example.test",
+          "submit": "Send",
+          "message": "Добры дзень! Колькі каштуе ваша паслуга?"
+        }
+      },
+      "suggested_status": [
+        "accepted"
+      ]
+    },
+    {
+      "id": "spam_corrected_by_approval",
+      "prior": {
+        "form": "contact",
+        "received_seconds_before": 150684,
+        "fields": {
+          "name": "Case A",
+          "email": "client-one@example.test",
+          "submit": "Send",
+          "message": "Добры дзень! Колькі каштуе ваша паслуга?"
+        },
+        "moderation_status": "approved",
+        "reviewed_seconds_before": 556,
+        "manual_verdict": "approved",
+        "previous_manual_spam_seconds_before": 750
+      },
+      "candidate": {
+        "form": "contact",
+        "fields": {
+          "name": "Case A",
+          "email": "client-one@example.test",
+          "submit": "Send",
+          "message": "Добры дзень! Колькі каштуе ваша паслуга?"
+        }
+      },
+      "suggested_status": [
+        "accepted"
+      ]
+    },
+    {
+      "id": "automatic_flag_without_human_verdict",
+      "prior": {
+        "form": "contact",
+        "received_seconds_before": 150684,
+        "fields": {
+          "name": "Case A",
+          "email": "client-one@example.test",
+          "submit": "Send",
+          "message": "Добры дзень! Колькі каштуе ваша паслуга?"
+        },
+        "moderation_status": "spam",
+        "reviewed_seconds_before": null,
+        "manual_verdict": null
+      },
+      "candidate": {
+        "form": "contact",
+        "fields": {
+          "name": "Case A",
+          "email": "client-one@example.test",
+          "submit": "Send",
+          "message": "Добры дзень! Колькі каштуе ваша паслуга?"
+        }
+      },
+      "suggested_status": [
+        "accepted"
+      ]
+    },
+    {
+      "id": "one_recent_copy_without_verdict",
+      "prior": {
+        "form": "contact",
+        "received_seconds_before": 240,
+        "fields": {
+          "name": "Case A",
+          "email": "client-one@example.test",
+          "submit": "Send",
+          "message": "Добры дзень! Колькі каштуе ваша паслуга?"
+        },
+        "moderation_status": "accepted",
+        "reviewed_seconds_before": null,
+        "manual_verdict": null
+      },
+      "candidate": {
+        "form": "contact",
+        "fields": {
+          "name": "Case A",
+          "email": "client-one@example.test",
+          "submit": "Send",
+          "message": "Добры дзень! Колькі каштуе ваша паслуга?"
+        }
+      },
+      "suggested_status": [
+        "accepted"
+      ]
+    },
+    {
+      "id": "first_improbable_earnings_pitch",
+      "prior": null,
+      "candidate": {
+        "form": "contact",
+        "fields": {
+          "name": "Case B",
+          "email": "rewards-one@example.test",
+          "submit": "Send",
+          "message": "GET PAID $7,500,000 A MONTH FOR READING ARTICLES TODAY https://rewards.example/start-a"
+        }
+      },
+      "suggested_status": [
+        "review",
+        "spam"
+      ]
+    },
+    {
+      "id": "earnings_variant_changed_address_text_and_path",
+      "prior": {
+        "form": "contact",
+        "received_seconds_before": 145625,
+        "fields": {
+          "name": "Case B",
+          "email": "rewards-one@example.test",
+          "submit": "Send",
+          "message": "GET PAID $7,500,000 A MONTH FOR READING ARTICLES TODAY https://rewards.example/start-a"
+        },
+        "moderation_status": "spam",
+        "reviewed_seconds_before": 36791,
+        "manual_verdict": "spam"
+      },
+      "candidate": {
+        "form": "contact",
+        "fields": {
+          "name": "Case B",
+          "email": "rewards-two@example.test",
+          "submit": "Send",
+          "message": "Get paid $7,500,000 a month for reading articles online https://rewards.example/start-b"
+        }
+      },
+      "suggested_status": [
+        "review",
+        "spam"
+      ]
+    },
+    {
+      "id": "legitimate_pay_question",
+      "prior": null,
+      "candidate": {
+        "form": "contact",
+        "fields": {
+          "name": "Case C",
+          "email": "candidate@example.test",
+          "message": "I read the posting for your editor role. Does the $4,200 monthly salary include benefits? https://jobs.example/editor"
+        }
+      },
+      "suggested_status": [
+        "accepted"
+      ]
+    },
+    {
+      "id": "zero_link_local_leads_pitch",
+      "prior": null,
+      "candidate": {
+        "form": "contact",
+        "fields": {
+          "name": "Case D",
+          "email": "maps@example.test",
+          "message": "Want extra phone leads from local map searches? Reply YES to claim a free trial for your business. To opt out, reply unsubscribe."
+        }
+      },
+      "suggested_status": [
+        "review"
+      ]
+    },
+    {
+      "id": "unsubscribe_request",
+      "prior": null,
+      "candidate": {
+        "form": "contact",
+        "fields": {
+          "name": "Case E",
+          "email": "subscriber@example.test",
+          "message": "I replied YES to the newsletter last month. Please unsubscribe me from all emails."
+        }
+      },
+      "suggested_status": [
+        "accepted"
+      ]
+    },
+    {
+      "id": "two_link_callback_pitch",
+      "prior": null,
+      "candidate": {
+        "form": "contact",
+        "fields": {
+          "name": "Case F",
+          "email": "callback@example.test",
+          "message": "We turn missed calls into booked appointments with an AI receptionist. Try our demo at https://calls.example/demo and get a free trial for 10 days. Unsubscribe at https://calls.example/leave"
+        }
+      },
+      "suggested_status": [
+        "review"
+      ]
+    },
+    {
+      "id": "customer_request_two_links",
+      "prior": null,
+      "candidate": {
+        "form": "contact",
+        "fields": {
+          "name": "Case G",
+          "email": "buyer@example.test",
+          "message": "Could someone call me about your AI receptionist? I tried the free trial at https://voice.example/try but the invoice at https://voice.example/bill looks wrong."
+        }
+      },
+      "suggested_status": [
+        "accepted"
+      ]
+    },
+    {
+      "id": "library_download_with_credential_instructions",
+      "prior": null,
+      "candidate": {
+        "form": "contact",
+        "fields": {
+          "name": "Case H",
+          "email": "library@example.test",
+          "message": "Unlock a full catalog of audio releases at https://files.example/get. Install the downloader, select FTP, enter host, port, login and password, then connect and download all albums."
+        }
+      },
+      "suggested_status": [
+        "review"
+      ]
+    },
+    {
+      "id": "ftp_support_question",
+      "prior": null,
+      "candidate": {
+        "form": "contact",
+        "fields": {
+          "name": "Case I",
+          "email": "support@example.test",
+          "message": "My FTP login fails after I reset my password. Is the port in https://help.example/ftp correct?"
+        }
+      },
+      "suggested_status": [
+        "accepted"
+      ]
+    },
+    {
+      "id": "contact_form_smoke_test",
+      "prior": null,
+      "candidate": {
+        "form": "contact",
+        "fields": {
+          "name": "Case J",
+          "email": "test@example.test",
+          "message": "Testing the contact page after maintenance. No reply is necessary."
+        }
+      },
+      "suggested_status": [
+        "accepted"
+      ]
+    }
+  ]
+}
