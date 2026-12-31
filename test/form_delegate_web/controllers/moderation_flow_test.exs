@@ -188,7 +188,7 @@ defmodule FormDelegateWeb.ModerationFlowTest do
       })
 
     assert s.moderation_status == :spam
-    assert s.spam_assessment["engine"] == "builtin-v1"
+    assert s.spam_assessment["engine"] == "builtin-v2"
     assert s.fields["moderation_status"] == "approved"
   end
 

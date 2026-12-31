@@ -5,7 +5,7 @@ defmodule FormDelegate.Submissions.Moderation do
   alias FormDelegate.Forms.Form
   alias FormDelegate.Jobs.SubmissionIntegrations
   alias FormDelegate.{Repo, Submissions}
-  alias FormDelegate.Submissions.{Delivery, SpamClassifier, Submission}
+  alias FormDelegate.Submissions.{Delivery, ModerationFeedback, SpamClassifier, Submission}
 
   def classify(%Submission{} = submission) do
     Repo.transaction(fn ->
@@ -43,7 +43,12 @@ defmodule FormDelegate.Submissions.Moderation do
       end
 
       current
-      |> persist(verdict, %{reviewed_at: DateTime.utc_now(), reviewed_by_id: reviewer_id})
+      |> persist(verdict, %{
+        reviewed_at: DateTime.utc_now(),
+        reviewed_by_id: reviewer_id,
+        # Pending and legacy submissions may never have been classified.
+        content_fingerprint: current.content_fingerprint || SpamClassifier.fingerprint(current)
+      })
       |> enqueue_if_allowed(not delivery_allowed?(current))
     end)
   end
@@ -220,6 +225,8 @@ defmodule FormDelegate.Submissions.Moderation do
 
   defp reserve_delivery(_, _, _, _), do: nil
 
+  defp signals(%{form: %{spam_filter_mode: :off}}, _fingerprint), do: %{}
+
   defp signals(submission, fingerprint) do
     since = DateTime.add(DateTime.utc_now(), -600, :second)
 
@@ -246,6 +253,10 @@ defmodule FormDelegate.Submissions.Moderation do
         )
       end
 
-    %{duplicates: duplicates, recent_from_ip: burst}
+    %{
+      duplicates: duplicates,
+      recent_from_ip: burst,
+      feedback: ModerationFeedback.match(submission, fingerprint)
+    }
   end
 end

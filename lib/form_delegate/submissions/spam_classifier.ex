@@ -3,7 +3,7 @@ defmodule FormDelegate.Submissions.SpamClassifier do
   Versioned, local-only heuristics. Scores are rule weights, not probabilities.
   Weak signals and incomplete inspection require review; no content is discarded.
   """
-  @version "builtin-v1"
+  @version "builtin-v2"
   @max_bytes 32_768
   @solicitation ~r/\b(?:buy (?:now|cheap)|guaranteed (?:profit|returns?|income)|double your (?:money|bitcoin)|claim your (?:prize|winnings)|earn money (?:fast|online)|seo (?:services|backlinks)|cheap (?:viagra|cialis))\b/u
   @credentials ~r/\b(?:send|enter|confirm|verify) (?:us |your )?(?:password|seed phrase|private key|credit card number)\b/u
@@ -12,11 +12,13 @@ defmodule FormDelegate.Submissions.SpamClassifier do
   def classify(submission, signals \\ %{}, mode \\ :balanced) do
     {text, incomplete?} = inspectable_text(submission)
     urls = length(Regex.scan(@urls, text))
+    feedback = Map.get(signals, :feedback)
 
     reasons =
       []
       |> add(incomplete?, "inspection_limit", 0)
       |> add(text == "" and not incomplete?, "empty_content", 0)
+      |> add(feedback == :exact, "manual_spam_match", 3)
       |> add(Regex.match?(@solicitation, text), "commercial_solicitation", 3)
       |> add(Regex.match?(@credentials, text), "credential_request", 3)
       |> add(urls >= 4, "many_links", 3)
