@@ -541,9 +541,9 @@ export default function Form({
                 invalid={!!errors?.spam_filter_mode}
                 description={
                   <p id="spam-filter-help">
-                    Built-in filtering holds suspicious submissions in Needs
-                    review and moves spam to Spam. Neither is emailed until you
-                    approve it.
+                    The filter checks for suspicious messages using review
+                    history on this form. For submissions in Needs review or
+                    Spam, email and webhooks wait for your approval.
                   </p>
                 }
               >

@@ -2,6 +2,15 @@ import type Submission from 'types/submission';
 import LocalTime from './localTime';
 
 const reasons: Record<string, string> = {
+  manual_spam_match:
+    'A reviewer marked a matching submission as spam on this form',
+  similar_spam_campaign:
+    'A reviewer marked a similarly worded message as spam on this form',
+  unrealistic_earnings: 'Offers unusually high pay for a simple task',
+  unsolicited_outreach:
+    'Sales pitch with reply or trial instructions, or an offer to send bulk ads',
+  suspicious_download:
+    'Pairs a download link with password or login instructions',
   commercial_solicitation: 'Promotional or prize solicitation language',
   credential_request: 'Requests for sensitive credentials',
   many_links: 'Four or more links in the submitted text',
@@ -47,15 +56,19 @@ export function statusLine(
       : submission.reviewed_by_id === currentUserId
         ? ' by you'
         : ' by a teammate';
-  if (isSpam(submission))
-    return submission.reviewed_at
-      ? `Marked as spam${reviewer}`
-      : 'Caught by the spam filter';
+  if (isSpam(submission)) {
+    if (submission.reviewed_at) return `Marked as spam${reviewer}`;
+    return submission.spam_assessment?.decision === 'spam'
+      ? 'Caught by the spam filter'
+      : 'Marked as spam';
+  }
   switch (submission.moderation_status) {
     case 'approved':
       return `Approved${reviewer}`;
     case 'accepted':
-      return 'Passed the spam filter';
+      return submission.spam_assessment?.mode === 'off'
+        ? 'Spam filtering was off'
+        : 'Passed the spam filter';
     case 'review':
       return 'Held for review';
     case 'pending':
@@ -116,11 +129,16 @@ export default function ModerationDetails({
           )}
           {assessment && (
             <>
+              {submission.reviewed_at && (
+                <h4 className="mt-2 font-medium">Original spam check</h4>
+              )}
               {assessment.reasons.length > 0 ? (
                 <ul className="mt-1.5 list-disc pl-[18px] text-[#3b4658]">
                   {assessment.reasons.map((reason) => (
                     <li key={reason}>
-                      {reasons[reason] ?? reason.replaceAll('_', ' ')}
+                      {Object.hasOwn(reasons, reason)
+                        ? reasons[reason]
+                        : 'Unrecognized spam signal'}
                     </li>
                   ))}
                 </ul>

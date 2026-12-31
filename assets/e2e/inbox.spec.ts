@@ -375,6 +375,11 @@ test('moderation moves mail between views and approval reads it for the reviewer
   // Wait for the desktop reader to select the row after hydration.
   const approved = page.getByRole('button', { name: /Growth Partners/ });
   await expect(approved).toHaveAttribute('aria-pressed', 'true');
+  const review = page.getByRole('region', { name: 'Spam review' });
+  await expect(
+    review.getByText(/A reviewer marked a matching submission/)
+  ).toBeVisible();
+  await expect(review.getByText(/Delivery is on hold/)).toBeVisible();
 
   // Keep the action in flight while checking both competing verdicts.
   const approval = Promise.withResolvers<void>();
@@ -397,6 +402,16 @@ test('moderation moves mail between views and approval reads it for the reviewer
   await nav.getByRole('link', { name: /^Inbox/ }).click();
   await expect(approved).toBeVisible();
   await expect(approved.getByText('Unread')).toHaveCount(0);
+  await approved.click();
+  await page.getByText('All submitted fields', { exact: true }).click();
+  await page
+    .getByText('Sender details and spam check', { exact: true })
+    .click();
+  await expect(review.getByText('Original spam check')).toBeVisible();
+  await expect(
+    review.getByText(/A reviewer marked a matching submission/)
+  ).toBeVisible();
+  await expect(review.getByText(/Delivery is on hold/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Select submissions' }).click();
   await page.getByRole('checkbox', { name: /Select all submissions/ }).check();
   await page.getByRole('button', { name: 'Mark as spam' }).first().click();

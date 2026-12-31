@@ -50,6 +50,8 @@ describe('spam settings', () => {
     );
     assert.match(markup, /default thank-you page/);
     assert.match(markup, /Balanced/);
+    assert.match(markup, /review history on this form/i);
+    assert.match(markup, /email and webhooks/i);
   });
   it('renders persisted moderation choices and recovery guidance', () => {
     const markup = renderToStaticMarkup(
