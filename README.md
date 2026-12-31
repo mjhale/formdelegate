@@ -24,6 +24,13 @@ The built-in classifier runs locally. Set `spam_filter_mode` on each form to con
 - `review_all` holds every submission for manual approval.
 - `off` accepts submissions without a spam hold.
 
+In Balanced mode, marking a submission as spam teaches that form to hold
+matching repeats and closely related campaigns. Approving a match corrects
+that feedback. Independent content and volume checks still apply. The inbox
+shows the reasons for each hold. Both **Needs review** and **Spam** pause email
+and webhooks until approval. See the [spam filter evaluation](docs/spam-filter-evaluation.md)
+for the matching rules, limits and regression results.
+
 Accepted and approved submissions can trigger [email notifications](#email-provider-verification-byo-credentials)
 and [signed outbound webhooks](docs/outbound-webhooks.md). Configure up to three webhooks per form
 with a public HTTPS URL and a separate signing secret for each receiver. Oban handles delivery
